@@ -17,11 +17,19 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
 use std::os::windows::io::FromRawHandle;
 
+#[path = "resident_node_request.rs"]
+mod node_request;
+pub use node_request::NodeBrowser;
+#[allow(unused_imports)] // Editors construct the preset; the player reads it from the request.
+pub use node_request::NodePreset;
+
 /// What the editor asks of a resident player.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ToPlayer {
     /// Bring the browser for this target to the front.
     Open(Open),
+    /// Browse from the preset currently loaded in an editor's plugin node.
+    OpenNode(NodeBrowser),
     /// Open with editor-owned pane selections and an opaque song/track key.
     OpenFiltered {
         open: Open,

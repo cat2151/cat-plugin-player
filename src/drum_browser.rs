@@ -1,5 +1,5 @@
 //! Drum catalog metadata and persistent cursor, separate from instrument state.
-use crate::{patch_catalog::Candidate, status::PatchIdentity};
+use crate::{patch_catalog::Candidate, resident_ipc::NodeBrowser, status::PatchIdentity};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -42,6 +42,7 @@ pub(crate) struct Browser {
     pub audition_started: bool,
     pub compare_velocity: bool,
     pub main_audition: bool,
+    pub reveal_node: Option<NodeBrowser>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +71,36 @@ impl Browser {
 
     pub fn selected(&self) -> Option<&Candidate> {
         self.selected.and_then(|index| self.kits.get(index))
+    }
+
+    pub fn reveal_node_kit(&mut self, node: &NodeBrowser) {
+        let Some(preset) = &node.preset else {
+            return;
+        };
+        let index = crate::resident_node::unique_match(self.kits.iter().map(|kit| {
+            if kit.format != node.plugin.format || kit.plugin_id != node.plugin.id {
+                return 0;
+            }
+            if preset
+                .path
+                .as_deref()
+                .is_some_and(|path| kit.path == Path::new(path))
+            {
+                return 3;
+            }
+            if preset.path.as_deref() == Some(kit.display.as_str()) {
+                return 2;
+            }
+            u8::from(preset.label == kit.display)
+        }));
+        if let Some(index) = index {
+            if !self.results.contains(&index) {
+                self.saved.query.clear();
+            }
+            self.saved.selected = Some(identity(&self.kits[index]));
+            self.saved.focus = Focus::Kits;
+            self.filter();
+        }
     }
 
     pub fn filter(&mut self) {

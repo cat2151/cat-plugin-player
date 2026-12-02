@@ -48,7 +48,9 @@ impl App {
                 if self.drum_browser.editing.is_none() {
                     crate::help_overlay::show(
                         ctx,
-                        if self.resident_kit() {
+                        if self.live_resident_kit() {
+                            crate::help_overlay::Page::DrumLive
+                        } else if self.resident_kit() {
                             crate::help_overlay::Page::DrumSelect
                         } else {
                             crate::help_overlay::Page::Drum
@@ -76,7 +78,8 @@ impl App {
             return;
         }
         egui::TopBottomPanel::top("drum_search").show(ctx, |ui| {
-            if self.resident_kit() {
+            let live = self.live_resident_kit();
+            if self.resident_kit() && !live {
                 ui.horizontal(|ui| {
                     if ui.button("Enter · Select").clicked() {
                         self.confirm_resident_kit();
@@ -86,16 +89,18 @@ impl App {
                     }
                 });
             }
-            self.drum_feedback(ui);
-            let mut compare = self.drum_browser.compare_velocity;
-            if ui
-                .checkbox(&mut compare, "Vel")
-                .on_hover_ui(|ui| {
-                    crate::command_palette::shortcut_hint(ui, "Velocity", "V");
-                })
-                .changed()
-            {
-                self.toggle_drum_velocity();
+            if !live {
+                self.drum_feedback(ui);
+                let mut compare = self.drum_browser.compare_velocity;
+                if ui
+                    .checkbox(&mut compare, "Vel")
+                    .on_hover_ui(|ui| {
+                        crate::command_palette::shortcut_hint(ui, "Velocity", "V");
+                    })
+                    .changed()
+                {
+                    self.toggle_drum_velocity();
+                }
             }
             ui.separator();
             ui.horizontal(|ui| {
@@ -163,13 +168,7 @@ impl App {
         self.drum_browser.filter();
         if previous != self.drum_browser.selected {
             self.stop_drum_preview();
-            if self
-                .drum_browser
-                .selected()
-                .is_some_and(|c| !c.measurement.is_heavy_offline_load())
-            {
-                self.request_drum_audition(Audition::All, false);
-            }
+            self.request_selected_drum_kit();
         }
         self.save_drum_cursor();
     }

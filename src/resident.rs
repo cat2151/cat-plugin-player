@@ -5,7 +5,7 @@
 //! which plays it with its own plugin instances.
 use crate::{
     cli::Browser,
-    resident_ipc::{self, Open, SharedState, ToPlayer},
+    resident_ipc::{self, NodeBrowser, Open, SharedState, ToPlayer},
     resident_log, App,
 };
 use std::sync::mpsc;
@@ -15,6 +15,7 @@ pub(crate) struct Resident {
     pub(super) sender: resident_ipc::Sender,
     /// The browser on screen, or `None` while hidden.
     pub(crate) shown: Option<Open>,
+    pub(super) live_kit: bool,
     pub(super) preparation_target: Option<Open>,
     focus: Option<Browser>,
     /// Sent to the editor and not answered yet.
@@ -27,6 +28,7 @@ pub(crate) struct Resident {
         std::collections::BTreeMap<String, Option<crate::status::PatchIdentity>>,
     pub(super) playing_cache: std::collections::BTreeMap<String, crate::status::PatchIdentity>,
     pub(super) pane_cache: std::collections::BTreeMap<String, ([String; 2], String)>,
+    pending_node: Option<NodeBrowser>,
 }
 
 pub(super) fn log(message: impl std::fmt::Display) {
@@ -35,6 +37,8 @@ pub(super) fn log(message: impl std::fmt::Display) {
 
 pub(super) struct Offer {
     pub(super) browser: Browser,
+    pub(super) target: Open,
+    pub(super) live_kit: bool,
     pub(super) label: String,
     pub(super) _state: SharedState,
 }
@@ -79,6 +83,7 @@ impl Resident {
             incoming,
             sender,
             shown: None,
+            live_kit: false,
             preparation_target: None,
             focus: None,
             offered: None,
@@ -88,6 +93,7 @@ impl Resident {
             playing_cache: Default::default(),
             cursor: None,
             cursor_cache: Default::default(),
+            pending_node: None,
         }
     }
 }
@@ -124,12 +130,19 @@ impl App {
         }
         for message in messages {
             log(format_args!("received {message:?}"));
+            let resident = self.resident.as_mut().unwrap();
+            if !matches!(*message, ToPlayer::Applied(_)) {
+                resident.pending_node = None;
+            }
             match *message {
+                ToPlayer::OpenNode(node) => resident.pending_node = Some(node),
                 ToPlayer::Open(open) => {
                     self.report_resident_panes();
                     self.resident.as_mut().unwrap().panes = None;
                     self.patch_browser.random_on_open = None;
                     self.patch_browser.confirm_on_enter = false;
+                    self.patch_browser.reveal_node = None;
+                    self.effect_browser.reveal_node = None;
                     self.show_resident(open);
                 }
                 ToPlayer::OpenFiltered {
@@ -158,6 +171,14 @@ impl App {
                 ToPlayer::Applied(result) => self.resident_answered(result),
             }
         }
+        if self.resident.as_ref().is_some_and(|resident| {
+            resident.pending_node.as_ref().is_some_and(|node| {
+                self.node_is_effect(node).is_some() || (!self.scanning && !self.deferred_scan)
+            })
+        }) {
+            let node = self.resident.as_mut().unwrap().pending_node.take().unwrap();
+            self.show_node_browser(node);
+        }
         closed
     }
 
@@ -172,12 +193,15 @@ impl App {
             return;
         };
         log(format_args!("answer for {}: {result:?}", offer.label));
-        if self.resident_kit() && result.is_ok() {
+        let current = self.resident.as_ref().unwrap().shown == Some(offer.target);
+        if current && self.resident_kit() && !offer.live_kit && result.is_ok() {
             self.finish_drum_browser(true);
         }
         let kind = match offer.browser {
             Browser::Patch => {
-                self.patch_browser.requests.finish(result.is_ok());
+                self.patch_browser
+                    .requests
+                    .finish(result.is_ok() && (!offer.live_kit || current));
                 "patch"
             }
             Browser::Effect => "effect",
@@ -188,7 +212,7 @@ impl App {
         };
     }
 
-    fn show_resident(&mut self, open: Open) {
+    pub(super) fn show_resident(&mut self, open: Open) {
         if self.drum_browser.open {
             self.close_drum_browser();
         }
@@ -233,6 +257,7 @@ impl App {
         }
         if let Some(resident) = &mut self.resident {
             resident.shown = None;
+            resident.live_kit = false;
             resident.panes = None;
             resident.focus = None;
         }

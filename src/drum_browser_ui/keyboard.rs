@@ -44,18 +44,18 @@ impl App {
             return;
         }
         if take(Key::Enter) {
-            if self.resident_kit() {
+            if self.resident_kit() && !self.live_resident_kit() {
                 self.confirm_resident_kit();
             } else {
                 self.close_drum_browser();
             }
             return;
         }
-        if take(Key::P) {
+        if !self.live_resident_kit() && take(Key::P) {
             self.stop_drum_preview();
             return;
         }
-        if take(Key::V) {
+        if !self.live_resident_kit() && take(Key::V) {
             self.toggle_drum_velocity();
             return;
         }
@@ -72,12 +72,18 @@ impl App {
             self.save_drum_cursor();
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::Space)) {
-            if self.drum_browser.saved.focus == Focus::Notes {
+            if !self.live_resident_kit() && self.drum_browser.saved.focus == Focus::Notes {
                 self.request_drum_audition(Audition::All, true);
             }
             return;
         }
         if take(Key::Space) {
+            if self.live_resident_kit() {
+                if self.drum_browser.saved.focus == Focus::Kits {
+                    self.request_live_drum_kit(true);
+                }
+                return;
+            }
             let audition = if self.drum_browser.saved.focus == Focus::Notes {
                 self.drum_browser
                     .selected()

@@ -16,6 +16,7 @@ pub(crate) enum Page {
     Analysis,
     Drum,
     DrumSelect,
+    DrumLive,
 }
 
 /// A function's binds share one color; the colors alone mark the groups.
@@ -64,6 +65,8 @@ const DRUM_SELECT: &[Group] = &[
     ],
     &[("Ctrl+Shift+P", "コマンドパレット")],
 ];
+
+const DRUM_LIVE: &[Group] = &[DRUM[0], &[("Space (Kit)", "キットを読み込む")], DRUM[2]];
 
 const LIBRARY: Group = &[
     ("Ctrl+Shift+P", "コマンドパレット"),
@@ -223,6 +226,7 @@ pub(crate) fn show(ctx: &egui::Context, page: Page) {
         Page::Analysis => ANALYSIS,
         Page::Drum => DRUM,
         Page::DrumSelect => DRUM_SELECT,
+        Page::DrumLive => DRUM_LIVE,
     };
     let dark = ctx.style().visuals.dark_mode;
     egui::Area::new(id)

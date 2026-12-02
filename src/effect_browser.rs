@@ -47,6 +47,7 @@ pub(crate) struct EffectBrowser {
     last_applied: Option<(i32, Candidate)>,
     /// Saved Category / Kind / cursor, resolved once candidates name them again.
     restore: Option<EffectBrowserFilter>,
+    pub reveal_node: Option<crate::resident_ipc::NodeBrowser>,
     /// Saved target position, resolved on the first open after effects are restored.
     restore_slot: Option<usize>,
 }
@@ -65,6 +66,7 @@ fn key(candidate: &Candidate) -> EffectPresetKey {
 
 impl EffectBrowser {
     pub fn restore_panes(&mut self, panes: [String; 2], query: String) {
+        self.reveal_node = None;
         self.query = query;
         self.desired = None;
         self.selected = None;
@@ -152,6 +154,7 @@ impl EffectBrowser {
         self.window_position = None;
         self.count = None;
         self.desired = None;
+        self.reveal_node = None;
     }
 
     /// A removed or replaced slot falls back to the last effect, or to adding one.
@@ -219,6 +222,34 @@ impl EffectBrowser {
         });
         self.filter(false);
         self.reveal_applied();
+        if let Some(node) = self.reveal_node.take_if(|_| !self.candidates.is_empty()) {
+            self.reveal_node_effect(&node);
+        }
+    }
+
+    fn reveal_node_effect(&mut self, node: &crate::resident_ipc::NodeBrowser) {
+        let Some(preset) = &node.preset else { return };
+        let path = preset.path.as_deref().map(std::path::Path::new);
+        self.selected =
+            crate::resident_node::unique_match(self.candidates.iter().map(|candidate| {
+                if node.plugin.format != "CLAP" || candidate.plugin_id != node.plugin.id {
+                    return 0;
+                }
+                let source = path.is_some_and(|path| candidate.preset.path.ends_with(path))
+                    && preset
+                        .value
+                        .as_ref()
+                        .is_none_or(|value| *value == candidate.preset.value);
+                if source {
+                    return 3;
+                }
+                if candidate.preset.display == preset.label {
+                    return 2;
+                }
+                u8::from(candidate.name == preset.label || candidate.preset.value == preset.label)
+            }))
+            .filter(|index| self.results.contains(index));
+        self.scroll_to_selected = true;
     }
 
     pub fn choose_category(&mut self, category: usize) {

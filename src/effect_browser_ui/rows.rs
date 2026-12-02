@@ -131,6 +131,10 @@ fn paint_row(
     playing: bool,
 ) {
     // Fixed-height virtual rows must not expand when a name wraps.
+    crate::japanese_font::add_for_text(ui.ctx(), &candidate.name);
+    if mixed {
+        crate::japanese_font::add_for_text(ui.ctx(), &candidate.plugin_name);
+    }
     let inner = response.rect.shrink2(egui::vec2(LABEL_INSET, 1.0));
     let painter = ui.painter().with_clip_rect(inner);
     let dark = ui.visuals().dark_mode;

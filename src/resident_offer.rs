@@ -19,7 +19,7 @@ impl App {
     /// Sends a prepared patch to the editor in place of loading it here.
     pub(crate) fn offer_patch(&mut self, prepared: crate::patch_preparation::Prepared) {
         let candidate = &prepared.candidate;
-        let kit = if self.resident_kit() {
+        let kit = if self.resident_kit() && !self.live_resident_kit() {
             let layer = match self.resident.as_ref().and_then(|r| r.shown) {
                 Some(Open::Kit { layer, .. }) => layer.unwrap_or(1),
                 _ => return,
@@ -153,6 +153,8 @@ impl App {
             .map_err(|e| e.to_string())?;
         resident.offered = Some(Offer {
             browser,
+            target,
+            live_kit: resident.live_kit,
             label,
             _state: shared,
         });

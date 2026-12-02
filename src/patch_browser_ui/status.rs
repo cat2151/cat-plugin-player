@@ -40,6 +40,10 @@ impl Browser {
         if !differs && !heavy && !warning && save_error.is_none() {
             return;
         }
+        crate::japanese_font::add_for_text(ctx, status);
+        if let Some(error) = save_error {
+            crate::japanese_font::add_for_text(ctx, error);
+        }
         // egui otherwise reuses the previous panel height, clipping newly added
         // warnings for a frame. All notices occupy one truncated line.
         let style = ctx.style();

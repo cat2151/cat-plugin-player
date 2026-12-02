@@ -1,6 +1,109 @@
 use super::*;
 
 #[test]
+fn node_browser_opens_on_the_catalog_role_and_current_patch() {
+    if crate::native_library::process::isolated() {
+        return;
+    }
+    use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+    use crate::resident_ipc::{NodeBrowser, NodePreset};
+    let _library = crate::native_library::load().unwrap();
+    let (mut app, (mut editor, _input)) = app("node role cursor");
+    app.plugins = vec![plugin("synth", crate::plugin_list::PluginKind::Instrument)];
+    let node = NodeBrowser {
+        request: 7,
+        master: false,
+        plugin: crate::config::PluginKey::from_plugin(&app.plugins[0]),
+        event_input: true,
+        drum_track: None,
+        preset: Some(NodePreset {
+            label: "Bass / Round Bass".into(),
+            path: None,
+            value: None,
+        }),
+    };
+    editor.send(&ToPlayer::OpenNode(node.clone())).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while shown(&app) != Some(node.target(false)) {
+        assert!(!app.poll_resident());
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    app.patch_browser.snapshot = Some(
+        Snapshot::build(
+            vec![
+                candidate(
+                    "synth",
+                    "Synth",
+                    "Factory/Bass/Round Bass.fxp",
+                    Some("Bass"),
+                ),
+                candidate(
+                    "synth",
+                    "Synth",
+                    "Factory/Keys/Round Bass.fxp",
+                    Some("Keys"),
+                ),
+                candidate(
+                    "other",
+                    "Other",
+                    "Factory/Bass/Round Bass.fxp",
+                    Some("Bass"),
+                ),
+            ],
+            &[],
+        )
+        .unwrap(),
+    );
+    app.patch_browser.reveal_playing();
+    assert_eq!(app.patch_browser.saved_filter().role, "Bass track");
+    let cursor = app.patch_browser.saved_cursor().unwrap();
+    assert_eq!(cursor.plugin_id, "synth");
+    assert_eq!(cursor.display, "Factory/Bass/Round Bass.fxp");
+    assert!(app.patch_browser.requests.selected.is_none());
+
+    let mut drum = node.clone();
+    drum.request += 1;
+    drum.drum_track = Some(3);
+    let target = Open::Kit {
+        track: 3,
+        layer: None,
+        song: 0,
+        request: 8,
+    };
+    editor.send(&ToPlayer::OpenNode(drum.clone())).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while shown(&app) != Some(target) {
+        assert!(!app.poll_resident());
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(app.drum_browser.open && !app.patch_browser.open && !app.effect_browser.open);
+
+    for (index, id) in [
+        crate::surge_fx_states::PLUGIN_ID,
+        cmrt_core::tone3000_preset::TONE3000_PLUGIN_ID,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut fx = drum.clone();
+        fx.request += index + 1;
+        fx.master = index == 1;
+        fx.plugin.id = id.into();
+        let target = fx.target(true);
+        editor.send(&ToPlayer::OpenNode(fx)).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while shown(&app) != Some(target) {
+            assert!(!app.poll_resident());
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert!(app.effect_browser.open && !app.patch_browser.open && !app.drum_browser.open);
+    }
+}
+
+#[test]
 fn random_role_open_waits_for_catalog_and_offers_the_selected_patch_once() {
     if crate::native_library::process::isolated() {
         return;

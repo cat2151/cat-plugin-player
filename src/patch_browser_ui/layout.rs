@@ -83,6 +83,7 @@ impl Browser {
                     if !self.listing.preset(self.role, index) {
                         continue;
                     }
+                    crate::japanese_font::add_for_text(ui.ctx(), &preset.label);
                     ui.horizontal(|ui| {
                         let label = ui.selectable_label(self.preset == index, &preset.label);
                         if self.preset == index && std::mem::take(&mut self.scroll_to_preset) {

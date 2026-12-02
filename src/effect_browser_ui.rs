@@ -138,6 +138,7 @@ impl EffectBrowser {
             return;
         }
         let editing_before = editing_text(ctx);
+        crate::japanese_font::add_for_text(ctx, &self.query);
         status_panel(ctx, view);
         egui::CentralPanel::default().show(ctx, |ui| {
             if view.loading {
@@ -297,6 +298,7 @@ fn choice(ui: &mut egui::Ui, id: &str, names: &[String], current: usize) -> Opti
         .max_height(ui.available_height())
         .show(ui, |ui| {
             for (index, name) in names.iter().enumerate() {
+                crate::japanese_font::add_for_text(ui.ctx(), name);
                 if ui.selectable_label(current == index, name).clicked() && current != index {
                     chosen = Some(index);
                 }
@@ -323,6 +325,7 @@ fn status_panel(ctx: &egui::Context, view: &View) {
     if !view.busy && !warning {
         return;
     }
+    crate::japanese_font::add_for_text(ctx, view.status);
     egui::TopBottomPanel::bottom("effect_browser_status").show(ctx, |ui| {
         let text = if warning {
             egui::RichText::new(view.status).color(Color32::YELLOW)

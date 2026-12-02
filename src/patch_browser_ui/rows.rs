@@ -93,6 +93,7 @@ impl Browser {
                         let index = self.results[cell];
                         let candidate = &self.snapshot.as_ref().unwrap().candidates[index];
                         let text = &self.row_labels[cell];
+                        crate::japanese_font::add_for_text(ui.ctx(), text);
                         let response =
                             cell_response(ui, "patch_cell", index, cell_width, row_height);
                         let tint = self.row_tints[cell];

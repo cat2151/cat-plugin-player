@@ -98,6 +98,7 @@ mod resident_ipc;
 mod resident_kit;
 #[path = "../shared/resident_log.rs"]
 mod resident_log;
+mod resident_node;
 mod resident_offer;
 mod resident_panes;
 mod routing_ui;

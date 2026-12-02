@@ -44,6 +44,7 @@ pub(crate) struct Browser {
     pub scroll_to_preset: bool,
     /// Set on open; reveal the saved named cursor, or the playing patch, after loading.
     pub reveal_pending: bool,
+    pub reveal_node: Option<crate::resident_ipc::NodeBrowser>,
     /// Role to draw from once a resident browser has a filtered catalog.
     pub random_on_open: Option<usize>,
     /// The resident role workflow can advance only after its current patch applies.
@@ -144,11 +145,16 @@ impl Browser {
         self.condition_menu = false;
         self.count = None;
         self.random_on_open = None;
+        self.reveal_node = None;
         self.requests.invalidate();
     }
 
     /// Restore only the cursor, preferring its saved name over the playing patch.
     pub fn reveal_playing(&mut self) {
+        if let Some(node) = self.reveal_node.take() {
+            self.reveal_node_patch(&node);
+            return;
+        }
         if self.reveal_saved_cursor() {
             return;
         }
@@ -280,7 +286,7 @@ impl App {
                         self.patch_browser.requests.invalidate();
                     }
                     if self.patch_browser.requests.ready().is_some() {
-                        if self.resident_kit() {
+                        if self.resident_kit() && !self.live_resident_kit() {
                             self.drum_browser.prepared = Some(prepared.clone());
                             self.apply_patch(prepared);
                         } else if self.resident.is_some() {

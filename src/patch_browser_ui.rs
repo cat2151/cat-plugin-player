@@ -114,6 +114,7 @@ impl Browser {
         if !self.open {
             return;
         }
+        crate::japanese_font::add_for_text(ctx, &self.query);
         if ctx.input(|input| input.viewport().close_requested()) {
             self.close();
             return;

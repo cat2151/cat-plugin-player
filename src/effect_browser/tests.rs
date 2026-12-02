@@ -41,6 +41,46 @@ fn names(browser: &EffectBrowser) -> Vec<&str> {
 }
 
 #[test]
+fn node_cursor_uses_effect_source_with_no_audition() {
+    use crate::{
+        config::PluginKey,
+        resident_ipc::{NodeBrowser, NodePreset},
+    };
+    let mut browser = EffectBrowser {
+        reveal_node: Some(NodeBrowser {
+            request: 1,
+            master: true,
+            plugin: PluginKey {
+                format: "CLAP".into(),
+                id: "id.Surge".into(),
+                name: "Surge".into(),
+                vendor: String::new(),
+                bundle_path: String::new(),
+            },
+            event_input: true,
+            drum_track: None,
+            preset: Some(NodePreset {
+                label: "Saved name".into(),
+                path: Some("Surge/Big Hall".into()),
+                value: Some("Big Hall".into()),
+            }),
+        }),
+        ..Default::default()
+    };
+    browser.open_window(&[]);
+    browser.refresh(0, vec![]);
+    browser.refresh(
+        1,
+        vec![
+            candidate("Dragonfly", "Big Hall", "Space", "Reverb"),
+            candidate("Surge", "Big Hall", "Space", "Reverb"),
+        ],
+    );
+    assert_eq!(browser.selected, Some(1));
+    assert!(browser.desired.is_none());
+}
+
+#[test]
 fn category_narrows_kinds_and_list_without_requesting_on_open() {
     let mut browser = browser();
     assert_eq!(browser.categories, ["ALL", "Space", "Time"]);

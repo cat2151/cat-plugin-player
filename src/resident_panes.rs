@@ -78,6 +78,7 @@ impl App {
                 browser.requests.applied = None;
                 browser.restore_playing = None;
                 browser.restore_selected = None;
+                browser.reveal_node = None;
                 browser.selected = None;
                 browser.role = restored.role;
                 browser.preset = 0;

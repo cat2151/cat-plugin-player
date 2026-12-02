@@ -33,12 +33,16 @@ impl App {
     }
 
     pub(crate) fn sync_drum_catalog(&mut self) {
-        if self.drum_browser.generation == Some(self.patch_catalog.generation) {
-            return;
+        if self.drum_browser.generation != Some(self.patch_catalog.generation) {
+            self.drum_browser.generation = Some(self.patch_catalog.generation);
+            self.drum_browser.kits = self.patch_catalog.drum_candidates().cloned().collect();
+            self.drum_browser.filter();
         }
-        self.drum_browser.generation = Some(self.patch_catalog.generation);
-        self.drum_browser.kits = self.patch_catalog.drum_candidates().cloned().collect();
-        self.drum_browser.filter();
+        if self.patch_catalog.notice().is_none() {
+            if let Some(node) = self.drum_browser.reveal_node.take() {
+                self.drum_browser.reveal_node_kit(&node);
+            }
+        }
     }
 
     pub(crate) fn save_drum_cursor(&mut self) {
@@ -81,12 +85,19 @@ impl App {
         self.stop_drum_preview();
         self.drum_browser.prepared = None;
         self.drum_browser.open = false;
+        self.drum_browser.reveal_node = None;
+        let live = self.live_resident_kit();
+        if live {
+            self.patch_browser.requests.applied = None;
+        }
         if self.resident_kit() {
             let resident = self.resident.as_mut().unwrap();
             if let Some(target) = resident.shown {
                 use crate::resident_ipc::ToEditor;
                 let event = if confirmed {
                     ToEditor::BrowserConfirmed { target }
+                } else if live {
+                    ToEditor::BrowserClosed { target }
                 } else {
                     ToEditor::KitClosed { target }
                 };
@@ -104,6 +115,9 @@ impl App {
 
     pub(crate) fn select_drum_kit(&mut self, index: usize) {
         if self.drum_browser.selected == Some(index) {
+            if self.live_resident_kit() {
+                self.request_live_drum_kit(false);
+            }
             return;
         }
         self.stop_drum_preview();
@@ -114,7 +128,13 @@ impl App {
             self.drum_browser.saved.selected = Some(identity(candidate));
         }
         self.save_drum_cursor();
-        if self
+        self.request_selected_drum_kit();
+    }
+
+    pub(crate) fn request_selected_drum_kit(&mut self) {
+        if self.live_resident_kit() {
+            self.request_live_drum_kit(false);
+        } else if self
             .drum_browser
             .selected()
             .is_some_and(|c| !c.measurement.is_heavy_offline_load())
@@ -124,7 +144,9 @@ impl App {
     }
 
     pub(crate) fn request_drum_audition(&mut self, audition: Audition, explicit: bool) {
-        self.request_drum(audition, explicit, false);
+        if !self.live_resident_kit() {
+            self.request_drum(audition, explicit, false);
+        }
     }
 
     pub(crate) fn request_drum_confirmation(&mut self) {
