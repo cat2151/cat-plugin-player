@@ -41,6 +41,10 @@ pub(crate) struct Catalog {
 }
 
 impl Catalog {
+    pub(crate) fn loading(&self) -> bool {
+        matches!(self.state, State::Loading(_))
+    }
+
     pub(crate) fn replace(&mut self, candidates: Vec<Candidate>, plugins: &[PluginInfo]) {
         self.state = State::Ready(candidates);
         self.reconcile(plugins);

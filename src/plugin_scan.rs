@@ -1,4 +1,5 @@
 //! Cache-first startup and one refresh after the UI becomes idle.
+use crate::native_library::IDLE_DELAY;
 use crate::{on_scan_done, plugin_cache, plugin_list::PluginKind, startup, App, Stage};
 use eframe::egui;
 use std::time::{Duration, Instant};
@@ -15,10 +16,18 @@ impl Startup {
         self.refresh_pending = false;
     }
     pub(crate) fn observe_activity(&mut self, ctx: &egui::Context) {
-        if ctx.input(|input| !input.events.is_empty() || input.pointer.any_down()) {
+        if has_input(ctx) {
             self.idle_since = None;
         }
     }
+
+    pub(crate) fn busy(&self) -> bool {
+        self.refresh_pending || self.running
+    }
+}
+
+pub(crate) fn has_input(ctx: &egui::Context) -> bool {
+    ctx.input(|input| !input.events.is_empty() || input.pointer.any_down())
 }
 
 #[cfg(test)]
@@ -64,9 +73,30 @@ impl App {
         if !self.catalog_startup.refresh_pending {
             return;
         }
-        let active = ctx.input(|input| !input.events.is_empty() || input.pointer.any_down());
-        if active
-            || self.scanning
+        if has_input(ctx) || self.catalog_work_busy() {
+            self.catalog_startup.idle_since = None;
+            return;
+        }
+        let idle = self
+            .catalog_startup
+            .idle_since
+            .get_or_insert_with(Instant::now);
+        ctx.request_repaint_after(Duration::from_millis(100));
+        if idle.elapsed() < IDLE_DELAY {
+            return;
+        }
+        if unsafe {
+            self.host
+                .scan_background(on_scan_done, std::ptr::null_mut())
+        } {
+            self.catalog_startup.refresh_pending = false;
+            self.catalog_startup.running = true;
+            eprintln!("plugin-cache idle refresh started");
+        }
+    }
+
+    pub(crate) fn catalog_work_busy(&self) -> bool {
+        self.scanning
             || self.restoring
             || self.pending.is_some()
             || self.preset_change_busy()
@@ -79,26 +109,6 @@ impl App {
             || (self.patch_browser.open
                 && self.patch_browser.snapshot.is_none()
                 && self.instrument_id().is_some())
-        {
-            self.catalog_startup.idle_since = None;
-            return;
-        }
-        let idle = self
-            .catalog_startup
-            .idle_since
-            .get_or_insert_with(Instant::now);
-        ctx.request_repaint_after(Duration::from_millis(100));
-        if idle.elapsed() < Duration::from_secs(2) {
-            return;
-        }
-        if unsafe {
-            self.host
-                .scan_background(on_scan_done, std::ptr::null_mut())
-        } {
-            self.catalog_startup.refresh_pending = false;
-            self.catalog_startup.running = true;
-            eprintln!("plugin-cache idle refresh started");
-        }
     }
 
     /// Also refresh native indices when unchanged, without rebuilding the UI.

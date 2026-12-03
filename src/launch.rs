@@ -1,10 +1,11 @@
 //! CLI configuration and native/audio startup before opening the GUI.
 use super::*;
 use clap::Parser;
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 pub(super) fn run() -> eframe::Result {
     let main_reached_ms = main_reached::since_process_creation_ms();
+    let reached_at = SystemTime::now();
     let cli = cli::Cli::parse();
     if cli.default_drum_kit {
         return crate::default_drum_kit::run().map_err(|e| eframe::Error::AppCreation(e.into()));
@@ -24,13 +25,12 @@ pub(super) fn run() -> eframe::Result {
         return crate::patch_roots_request::run().map_err(|e| eframe::Error::AppCreation(e.into()));
     }
     let from_editor = cli.select_smf.is_some() || cli.resident.is_some();
-    if !from_editor {
-        let log = config::path().map(|config| config.with_file_name("startup.log"));
-        main_reached::report(main_reached_ms, log);
-    }
+    let log = (!from_editor).then(|| main_reached::Report::capture(main_reached_ms, reached_at));
+    let maintenance = idle_maintenance::Maintenance::new(log, !cfg!(feature = "recording-mode"));
     startup::init(Instant::now());
     let _native_library = native_library::load().map_err(eframe::Error::AppCreation)?;
     let mut app = App::prepare_mode(from_editor);
+    app.maintenance = maintenance;
     app.load_plugin_cache();
     if let Some(name) = &cli.resident {
         let resident = resident::Resident::connect(name)

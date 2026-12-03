@@ -12,7 +12,7 @@ pub(crate) struct Rebuild {
 }
 
 impl Rebuild {
-    fn busy(&self) -> bool {
+    pub(crate) fn busy(&self) -> bool {
         self.result.is_some()
     }
 

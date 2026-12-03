@@ -109,6 +109,7 @@ impl App {
             .or(config_error);
         let drum_browser = crate::drum_browser::Browser::restored(&config_path);
         let mut app = Self {
+            maintenance: Default::default(),
             surge_start_delay: config_path
                 .as_ref()
                 .map(|p| crate::surge_start_delay::Runtime::load(p, surge_start_delay))

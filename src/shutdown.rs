@@ -54,6 +54,7 @@ impl Drop for Overlay {
 
 impl App {
     pub(crate) fn begin_shutdown(&mut self) {
+        self.maintenance.stop();
         // Headless tests and startup failures have no visible window.
         if self.shutdown.window != 0 && self.shutdown.overlay.is_none() {
             let overlay = unsafe { uh_shutdown_overlay_start(self.shutdown.window) };

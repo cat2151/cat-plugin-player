@@ -2,6 +2,7 @@
 //! main より前（exe と DLL の読み込み）で待たされているかを、体感と突き合わせるため。
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
@@ -47,13 +48,11 @@ pub(crate) fn since_process_creation_ms() -> Option<f64> {
     (ok != 0).then(|| now.ticks().saturating_sub(creation.ticks()) as f64 / 10_000.0)
 }
 
-fn append(path: &Path, line: &str) -> std::io::Result<()> {
+fn append(path: &Path, line: &str, reached_at: SystemTime) -> std::io::Result<()> {
     if let Some(directory) = path.parent() {
         std::fs::create_dir_all(directory)?;
     }
-    let time = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
+    let time = reached_at.duration_since(UNIX_EPOCH).unwrap_or_default();
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -66,21 +65,37 @@ fn append(path: &Path, line: &str) -> std::io::Result<()> {
     )
 }
 
-/// `log` は書き込み先の `startup.log`。取得できなかったときはその理由。
+/// Synchronous entry point for consumers that report before opening a window.
+#[allow(dead_code)]
 pub(crate) fn report(since_process_creation_ms: Option<f64>, log: Result<PathBuf, String>) {
-    let line = match since_process_creation_ms {
-        Some(ms) => format!("main到達: process作成から {ms:.1} ms"),
-        None => "main到達: process作成時刻を取得できません".to_owned(),
-    };
-    println!("{line}");
-    let path = match log {
-        Ok(path) => path,
-        Err(error) => {
-            eprintln!("Cannot write startup.log: {error}");
-            return;
+    Report::capture(since_process_creation_ms, SystemTime::now()).write(log);
+}
+
+pub(crate) struct Report {
+    line: String,
+    reached_at: SystemTime,
+}
+
+impl Report {
+    pub(crate) fn capture(since_process_creation_ms: Option<f64>, reached_at: SystemTime) -> Self {
+        let line = match since_process_creation_ms {
+            Some(ms) => format!("main到達: process作成から {ms:.1} ms"),
+            None => "main到達: process作成時刻を取得できません".to_owned(),
+        };
+        println!("{line}");
+        Self { line, reached_at }
+    }
+
+    pub(crate) fn write(self, log: Result<PathBuf, String>) {
+        let path = match log {
+            Ok(path) => path,
+            Err(error) => {
+                eprintln!("Cannot write startup.log: {error}");
+                return;
+            }
+        };
+        if let Err(error) = append(&path, &self.line, self.reached_at) {
+            eprintln!("Cannot write {}: {error}", path.display());
         }
-    };
-    if let Err(error) = append(&path, &line) {
-        eprintln!("Cannot write {}: {error}", path.display());
     }
 }

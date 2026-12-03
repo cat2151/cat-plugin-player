@@ -37,6 +37,7 @@ mod first_instrument_install;
 mod help_overlay;
 mod history;
 mod host_ui;
+mod idle_maintenance;
 mod main_menu;
 #[path = "../shared/main_reached.rs"]
 mod main_reached;
@@ -220,6 +221,7 @@ struct Instance {
 }
 
 struct App {
+    maintenance: idle_maintenance::Maintenance,
     surge_start_delay: surge_start_delay::Runtime,
     editor_rebuild: Option<session_editor::Rebuild>,
     // Declared before `host` so that it drops first: the audio streams and
@@ -296,6 +298,9 @@ impl eframe::App for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.maintenance.is_running() && plugin_scan::has_input(ctx) {
+            self.maintenance.pause();
+        }
         if self.poll_resident() {
             ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
         }
@@ -407,6 +412,7 @@ impl eframe::App for App {
         self.patch_browser.show_main_random_overlay(ctx);
         command_palette::end(ctx, palette_input);
         self.log_status_error(&previous_status);
+        self.poll_idle_maintenance(ctx);
     }
 }
 

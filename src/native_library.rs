@@ -1,6 +1,9 @@
 //! Per-app cache policy; the loader and embedded native host are shared.
+#[path = "native_cache_cleanup.rs"]
+pub(crate) mod cleanup;
 #[path = "../shared/native_library.rs"]
 mod embedded;
+pub(crate) use embedded::cleanup::{background_priority, wait_for_idle, IDLE_DELAY};
 #[cfg(test)]
 #[path = "native_host_parallel_tests.rs"]
 mod host_parallel;
