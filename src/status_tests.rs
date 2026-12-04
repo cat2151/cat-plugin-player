@@ -25,13 +25,16 @@ fn library_tab_restores_both_choices_and_keeps_legacy_default() {
 }
 
 fn directory() -> PathBuf {
+    // Parallel tests can read the same clock value; the counter keeps them apart.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     std::env::temp_dir().join(format!(
-        "cat-status-{}-{}",
+        "cat-status-{}-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ))
 }
 
