@@ -19,7 +19,7 @@ fn catalog(count: usize) -> Browser {
 }
 
 fn draw(browser: &mut Browser, ctx: &egui::Context) -> Vec<(String, egui::Pos2)> {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -27,8 +27,8 @@ fn draw(browser: &mut Browser, ctx: &egui::Context) -> Vec<(String, egui::Pos2)>
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     output
         .shapes
         .into_iter()
@@ -60,7 +60,7 @@ fn press(browser: &mut Browser, ctx: &egui::Context, keys: &[Key]) {
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| browser.show(ctx, None, "test"));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| browser.show(ui, None, "test")));
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn counts_and_pages_repeat_steps_and_enter_closes() {
 }
 
 fn scroll(ctx: &egui::Context) -> (egui::Rect, f32) {
-    ctx.data(|data| data.get_temp(egui::Id::new("patch_scroll")).unwrap())
+    ctx.data(|data| data.get_temp(egui::Id::unique("patch_scroll")).unwrap())
 }
 
 #[test]
@@ -160,6 +160,8 @@ fn long_catalog_visible_selection_preserves_position_and_last_row_is_valid_immed
         vec![
             egui::Event::PointerMoved(rect.center()),
             egui::Event::MouseWheel {
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, 120.0),
                 modifiers: Default::default(),

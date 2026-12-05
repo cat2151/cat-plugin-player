@@ -50,10 +50,10 @@ fn frame(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>, close: bo
             .events
             .push(egui::ViewportEvent::Close);
     }
-    let _ = ctx.run(input, |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(input, |ctx| {
         app.browser_ui(ctx);
         app.effect_browser_ui(ctx);
-    });
+    }));
 }
 
 fn escape() -> Vec<egui::Event> {
@@ -276,7 +276,7 @@ fn tick(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) {
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(input, |ctx| {
         app.host.pump();
         app.handle_events();
         app.initialize_favorites();
@@ -294,7 +294,7 @@ fn tick(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) {
         app.poll_browser_patch(ctx);
         app.poll_effect_browser(ctx);
         app.effect_browser_ui(ctx);
-    });
+    }));
 }
 
 fn key(key: egui::Key) -> egui::Event {

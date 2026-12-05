@@ -29,7 +29,10 @@ fn resident_kit_browser_metadata_confirm_ack_and_cancel_keep_target_identity() {
     });
     let ctx = egui::Context::default();
     app.drum_browser.editing = Some(app.drum_browser.saved.query.clone());
-    let mut ime = vec![egui::Event::Ime(egui::ImeEvent::Preedit("あ".into()))];
+    let mut ime = vec![egui::Event::Ime(egui::ImeEvent::Preedit {
+        text: "あ".into(),
+        active_range_chars: None,
+    })];
     ime.extend(drum_keys(egui::Key::Enter));
     drum_frame(&mut app, &ctx, ime);
     assert!(app.drum_browser.editing.is_some() && app.drum_browser.open);
@@ -37,7 +40,10 @@ fn resident_kit_browser_metadata_confirm_ack_and_cancel_keep_target_identity() {
     drum_frame(
         &mut app,
         &ctx,
-        vec![egui::Event::Ime(egui::ImeEvent::Disabled)],
+        vec![egui::Event::Ime(egui::ImeEvent::Preedit {
+            text: String::new(),
+            active_range_chars: None,
+        })],
     );
     drum_frame(&mut app, &ctx, drum_keys(egui::Key::Escape));
     assert!(app.drum_browser.open && app.drum_browser.editing.is_none());
@@ -214,11 +220,11 @@ fn send_live_kit(app: &mut App, ctx: &egui::Context, receiver: &mut Receiver, ta
 }
 
 pub(super) fn drum_frame(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) {
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events,
             ..Default::default()
         },
-        |ctx| app.draw_drum_browser(ctx),
-    );
+        |ui| app.draw_drum_browser(ui),
+    ));
 }

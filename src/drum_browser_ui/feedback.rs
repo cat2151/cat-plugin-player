@@ -134,9 +134,9 @@ mod tests {
     use super::*;
     fn text_positions(note: u8, velocity: u8, name: &str) -> Vec<(String, f32)> {
         let ctx = egui::Context::default();
-        let output = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| preview_row(ui, note, velocity, name));
-        });
+        let output = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| preview_row(ui, note, velocity, name));
+        }));
         output
             .shapes
             .into_iter()

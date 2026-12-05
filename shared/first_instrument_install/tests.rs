@@ -13,7 +13,7 @@ fn frame(state: &mut FirstInstrument, ctx: &egui::Context, key: Option<egui::Key
             });
         }
     }
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events,
             ..Default::default()
@@ -21,7 +21,7 @@ fn frame(state: &mut FirstInstrument, ctx: &egui::Context, key: Option<egui::Key
         |ctx| {
             state.show(ctx, false);
         },
-    );
+    ));
 }
 
 #[test]

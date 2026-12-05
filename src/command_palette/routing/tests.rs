@@ -58,11 +58,11 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
     prepare(&mut app, &ctx);
     assert!(!app.patch_browser.open);
     let before = app.sequence_velocity;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        let input = super::super::begin(ctx, commands(&app, Screen::Main), true);
-        egui::CentralPanel::default().show(ctx, |ui| app.sequence_controls(ui));
-        super::super::end(ctx, input);
-    });
+    let _ = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
+        let input = super::super::begin(&ctx, commands(&app, Screen::Main), true);
+        egui::CentralPanel::default().show(ui, |ui| app.sequence_controls(ui));
+        super::super::end(&ctx, input);
+    }));
     assert_eq!(app.sequence_velocity, before.adjacent(true));
     prepare(&mut app, &ctx);
     assert!(ctx

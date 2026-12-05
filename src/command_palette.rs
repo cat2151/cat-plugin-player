@@ -110,7 +110,7 @@ pub(crate) struct Suspended {
 }
 
 fn viewport_id(viewport: egui::ViewportId) -> egui::Id {
-    egui::Id::new("command-palette").with(viewport)
+    egui::Id::unique("command-palette").with(viewport)
 }
 
 fn id(ctx: &egui::Context) -> egui::Id {
@@ -161,7 +161,6 @@ fn clear(ctx: &egui::Context, pointer: bool) {
         i.modifiers = Modifiers::NONE;
         i.raw.events.clear();
         i.raw.dropped_files.clear();
-        i.raw_scroll_delta = egui::Vec2::ZERO;
         i.smooth_scroll_delta = egui::Vec2::ZERO;
         if pointer {
             i.pointer = Default::default();
@@ -246,7 +245,7 @@ pub(crate) fn begin(
             history: history::load(ctx),
             ..Default::default()
         };
-        ctx.memory_mut(|m| m.close_popup());
+        egui::Popup::close_all(ctx);
         clear(ctx, true);
     }
     let suspended = state.open.then(|| {
@@ -292,10 +291,8 @@ pub(crate) fn end(ctx: &egui::Context, suspended: Option<Suspended>) {
     let ime = state.composing || events.iter().any(|e| matches!(e, Event::Ime(_)));
     for event in &events {
         match event {
-            Event::Ime(egui::ImeEvent::Preedit(text)) => state.composing = !text.is_empty(),
-            Event::Ime(egui::ImeEvent::Commit(_) | egui::ImeEvent::Disabled) => {
-                state.composing = false
-            }
+            Event::Ime(egui::ImeEvent::Preedit { text, .. }) => state.composing = !text.is_empty(),
+            Event::Ime(egui::ImeEvent::Commit(_)) => state.composing = false,
             _ => {}
         }
     }
@@ -384,16 +381,16 @@ pub(crate) fn end(ctx: &egui::Context, suspended: Option<Suspended>) {
 }
 
 fn owner(ctx: &egui::Context) -> Option<egui::ViewportId> {
-    ctx.data(|d| d.get_temp(egui::Id::new("command-palette-owner")))
+    ctx.data(|d| d.get_temp(egui::Id::unique("command-palette-owner")))
 }
 
 fn claim_owner(ctx: &egui::Context, viewport: egui::ViewportId) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("command-palette-owner"), viewport));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("command-palette-owner"), viewport));
 }
 
 fn release_owner(ctx: &egui::Context) {
     if owner(ctx) == Some(ctx.viewport_id()) {
-        ctx.data_mut(|d| d.remove::<egui::ViewportId>(egui::Id::new("command-palette-owner")));
+        ctx.data_mut(|d| d.remove::<egui::ViewportId>(egui::Id::unique("command-palette-owner")));
     }
 }
 

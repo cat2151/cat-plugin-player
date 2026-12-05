@@ -67,9 +67,9 @@ impl Browser {
         // This also stays on screen while native state application blocks update().
         let painter = ctx.layer_painter(LayerId::new(
             Order::Tooltip,
-            Id::new("random_patch_overlay"),
+            Id::unique("random_patch_overlay"),
         ));
-        let center = ctx.screen_rect().center();
+        let center = ctx.content_rect().center();
         let text = painter.layout_no_wrap(
             "Changing patch...".into(),
             FontId::proportional(24.0),

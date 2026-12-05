@@ -3,7 +3,7 @@ use eframe::egui;
 use std::path::PathBuf;
 
 fn key() -> egui::Id {
-    egui::Id::new("japanese_font_requested")
+    egui::Id::unique("japanese_font_requested")
 }
 
 fn needed(text: &str) -> bool {
@@ -23,14 +23,15 @@ pub(crate) fn add_for_text(ctx: &egui::Context, text: &str) {
     }
 }
 
-/// Takes effect from the next frame.
-pub(crate) fn add(ctx: &egui::Context) {
+/// Takes effect from the next frame; true when this call added it, so this frame's text
+/// measurements are still without it.
+pub(crate) fn add(ctx: &egui::Context) -> bool {
     if ctx.data_mut(|data| {
         let requested = data.get_temp::<bool>(key()).unwrap_or(false);
         data.insert_temp(key(), true);
         requested
     }) {
-        return;
+        return false;
     }
     let windows = std::env::var_os("WINDIR")
         .map(PathBuf::from)
@@ -39,7 +40,7 @@ pub(crate) fn add(ctx: &egui::Context) {
         .iter()
         .find_map(|font| std::fs::read(windows.join("Fonts").join(font)).ok())
     else {
-        return;
+        return false;
     };
     ctx.add_font(egui::epaint::text::FontInsert::new(
         "japanese",
@@ -53,6 +54,7 @@ pub(crate) fn add(ctx: &egui::Context) {
             .collect(),
     ));
     ctx.request_repaint();
+    true
 }
 
 #[cfg(test)]
@@ -65,10 +67,10 @@ mod tests {
         let requested = || ctx.data(|data| data.get_temp::<bool>(key()).unwrap_or(false));
         let text = "Browse patch failed: Surge XT — piano";
         let font = egui::FontId::proportional(14.0);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
             add_for_text(ctx, text);
-            assert!(!ctx.fonts(|fonts| fonts.has_glyph(&font, '配')));
-        });
+            assert!(!ctx.fonts_mut(|fonts| fonts.has_glyph(&font, '配')));
+        }));
         assert!(!requested());
         let windows = std::env::var_os("WINDIR")
             .map(PathBuf::from)
@@ -76,14 +78,14 @@ mod tests {
         let available = ["meiryo.ttc", "msgothic.ttc"]
             .iter()
             .any(|font| windows.join("Fonts").join(font).is_file());
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
             add_for_text(ctx, "Browse patch failed: サイドチェインの配線");
-        });
+        }));
         assert!(requested());
         if available {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                assert!(ctx.fonts(|fonts| fonts.has_glyph(&font, '配')));
-            });
+            let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
+                assert!(ctx.fonts_mut(|fonts| fonts.has_glyph(&font, '配')));
+            }));
         }
         assert!(!needed("Classical Trompette à anche"));
     }

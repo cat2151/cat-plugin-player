@@ -86,11 +86,11 @@ mod tests {
             ..Default::default()
         };
         let mut drag = None;
-        let _ = ctx.run(input, |ctx| {
-            egui::Area::new(egui::Id::new("bar"))
+        let _ = crate::egui_frame::headless(ctx.run_pass(input, |ctx| {
+            egui::Area::new(egui::Id::unique("bar"))
                 .fixed_pos(egui::Pos2::ZERO)
                 .show(ctx, |ui| drag = Some(drag_bar(ui, value)));
-        });
+        }));
         drag.unwrap()
     }
 

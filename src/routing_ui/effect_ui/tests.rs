@@ -8,7 +8,7 @@ fn frame(
     events: Vec<Event>,
 ) -> Option<i32> {
     let mut selected = None;
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events,
             ..Default::default()
@@ -16,7 +16,7 @@ fn frame(
         |ctx| {
             selected = show(ctx, rows, enabled, trigger);
         },
-    );
+    ));
     selected
 }
 

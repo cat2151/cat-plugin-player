@@ -69,7 +69,9 @@ fn native_rebuild_result_refreshes_candidates_and_failure_keeps_old_catalog() {
     let (tx, rx) = mpsc::channel();
     app.patch_catalog_rebuild.result = Some(rx);
     // Paint the actual Settings menu while a rebuild is pending, without launching CMRT.
-    let _ = ctx.run(egui::RawInput::default(), |ctx| app.library_panel(ctx));
+    let _ = crate::egui_frame::headless(
+        ctx.run_ui(egui::RawInput::default(), |ui| app.library_panel(ui)),
+    );
     let key = egui::Event::Key {
         key: egui::Key::D,
         physical_key: None,
@@ -77,17 +79,19 @@ fn native_rebuild_result_refreshes_candidates_and_failure_keeps_old_catalog() {
         repeat: false,
         modifiers: egui::Modifiers::NONE,
     };
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events: vec![key],
             ..Default::default()
         },
-        |ctx| {
-            crate::main_menu::keyboard(ctx, true);
-            app.library_panel(ctx);
+        |ui| {
+            crate::main_menu::keyboard(&ctx, true);
+            app.library_panel(ui);
         },
+    ));
+    let output = crate::egui_frame::headless(
+        ctx.run_ui(egui::RawInput::default(), |ui| app.library_panel(ui)),
     );
-    let output = ctx.run(egui::RawInput::default(), |ctx| app.library_panel(ctx));
     assert!(output.shapes.iter().any(|shape| matches!(
         &shape.shape, egui::Shape::Text(text) if text.galley.job.text == "Rebuild patch catalog (R)"
     )));

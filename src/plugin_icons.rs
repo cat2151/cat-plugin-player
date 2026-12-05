@@ -130,7 +130,7 @@ impl PluginIcons {
         let height = ui.spacing().interact_size.y;
         let (rect, response) = ui.allocate_exact_size(display_size(height), sense);
         if let Some(Some(handle)) = self.textures.get(&id) {
-            let size = handle.size_vec2();
+            let size = handle.resolution_vec2();
             let scale = (rect.width() / size.x).min(rect.height() / size.y);
             ui.painter().image(
                 handle.id(),
@@ -211,7 +211,10 @@ impl App {
         let Ok(config) = &self.config_path else {
             return;
         };
-        let bounds = pixel_bounds(ctx.style().spacing.interact_size.y, ctx.pixels_per_point());
+        let bounds = pixel_bounds(
+            ctx.global_style().spacing.interact_size.y,
+            ctx.pixels_per_point(),
+        );
         for instance in &self.instances {
             if !self.host.ui_is_visible(instance.id)
                 || !self.plugin_icons.due(instance.id, Instant::now())

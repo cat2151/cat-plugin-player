@@ -36,9 +36,10 @@ impl EffectBrowser {
         let stride = row_height + ui.spacing().item_spacing.y;
         let content_height = (total_rows as f32 * stride - ui.spacing().item_spacing.y).max(0.0);
         let max_offset = (content_height - height).max(0.0);
-        let id = ui.make_persistent_id(egui::Id::new("effect_rows"));
+        // ScrollArea salts its id with this IdSalt, not with the string itself.
+        let id = ui.make_persistent_id(egui::IdSalt::new("effect_rows"));
         let mut offset = egui::scroll_area::State::load(ui.ctx(), id)
-            .map_or(0.0, |state| state.offset.y)
+            .map_or(0.0, |state| state.clamped_offset().y)
             .clamp(0.0, max_offset);
         if self.scroll_to_selected || resized {
             if let Some(cell) = self
@@ -59,6 +60,10 @@ impl EffectBrowser {
         let applied = self.applied_in_target();
         let mut select = None;
         let mut hover = None;
+        // egui springs an offset past last frame's end back toward it, so a reveal set just
+        // after the list grew would drift off its row.
+        let rubber_band =
+            std::mem::replace(&mut ui.spacing_mut().scroll.kinetic.rubber_band, false);
         egui::ScrollArea::vertical()
             .id_salt("effect_rows")
             .max_height(height)
@@ -98,6 +103,7 @@ impl EffectBrowser {
                     });
                 }
             });
+        ui.spacing_mut().scroll.kinetic.rubber_band = rubber_band;
         self.hover_since = hover;
         if let Some(index) = select {
             self.select(index);
@@ -149,8 +155,9 @@ fn paint_row(
     };
     let font = egui::TextStyle::Body.resolve(ui.style());
     let marker = if playing { PLAYING } else { "" };
-    let (prefix, name) = ui.fonts(|fonts| {
-        let char_width = |c| fonts.glyph_width(&font, c);
+    let (prefix, name) = ui.fonts_mut(|fonts| {
+        let fonts = std::cell::RefCell::new(fonts);
+        let char_width = |c| fonts.borrow_mut().glyph_width(&font, c);
         let room = inner.width() - marker.chars().map(char_width).sum::<f32>();
         let plugin = mixed.then_some(candidate.plugin_name.as_str());
         label::fit(plugin, &candidate.name, room, char_width)
@@ -163,7 +170,7 @@ fn paint_row(
     ] {
         job.append(text, 0.0, egui::TextFormat::simple(font.clone(), color));
     }
-    let galley = ui.fonts(|fonts| fonts.layout_job(job));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
     let top = response.rect.center().y - galley.size().y / 2.0;
     painter.galley(egui::pos2(inner.left(), top), galley, plain);
 }
@@ -171,10 +178,11 @@ fn paint_row(
 /// Width of the longest whole label in `rows`, the playing marker included.
 fn widest(ui: &egui::Ui, rows: &[&Candidate], mixed: bool) -> f32 {
     let font = egui::TextStyle::Body.resolve(ui.style());
-    ui.fonts(|fonts| {
+    ui.fonts_mut(|fonts| {
+        let fonts = std::cell::RefCell::new(fonts);
         let width = |text: &str| {
             text.chars()
-                .map(|c| fonts.glyph_width(&font, c))
+                .map(|c| fonts.borrow_mut().glyph_width(&font, c))
                 .sum::<f32>()
         };
         let plugin = |candidate: &Candidate| {

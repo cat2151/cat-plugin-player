@@ -2,7 +2,7 @@ use super::tests::{commands, key, open};
 use super::*;
 
 fn draw(ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
-    ctx.run(
+    crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -11,16 +11,16 @@ fn draw(ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
             events,
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             let input = begin(ctx, commands(), true);
-            egui::CentralPanel::default().show(ctx, |_| {});
+            egui::CentralPanel::default().show(ui, |_| {});
             if input.is_none() {
                 ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::V));
                 ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::R));
             }
             end(ctx, input);
         },
-    )
+    ))
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn shortcut_uses_theme_color_monospace_and_sits_beside_label_in_both_themes() {
             egui::Theme::Light
         });
         ctx.set_visuals(visuals);
-        ctx.style_mut(|s| s.animation_time = 0.0);
+        ctx.global_style_mut(|s| s.animation_time = 0.0);
         open(&ctx);
         let output = draw(&ctx, vec![]);
         let texts: Vec<_> = output

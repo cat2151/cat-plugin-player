@@ -14,7 +14,7 @@ impl Menu {
     pub(crate) fn current(ctx: &egui::Context) -> Option<Self> {
         [Self::Settings, Self::Analysis]
             .into_iter()
-            .find(|menu| ctx.memory(|m| m.is_popup_open(menu.id())))
+            .find(|menu| egui::Popup::is_id_open(ctx, menu.id()))
     }
 
     pub(crate) fn help_page(self) -> crate::help_overlay::Page {
@@ -25,7 +25,7 @@ impl Menu {
     }
 
     fn id(self) -> egui::Id {
-        egui::Id::new(match self {
+        egui::Id::unique(match self {
             Self::Settings => "main_settings_menu",
             Self::Analysis => "main_analysis_menu",
         })
@@ -35,7 +35,7 @@ impl Menu {
         let id = self.id().with("key");
         if ctx.data(|d| d.get_temp::<Key>(id)) == Some(key) {
             ctx.data_mut(|d| d.remove::<Key>(id));
-            ctx.memory_mut(|m| m.close_popup());
+            egui::Popup::close_all(ctx);
             true
         } else {
             false
@@ -49,19 +49,19 @@ impl Menu {
         };
         let response = ui.button("☰").on_hover_text(hover);
         if response.clicked() {
-            ui.memory_mut(|m| m.toggle_popup(self.id()));
+            egui::Popup::toggle_id(ui.ctx(), self.id());
         }
-        egui::popup_below_widget(
-            ui,
-            self.id(),
-            &response,
-            egui::PopupCloseBehavior::CloseOnClickOutside,
-            |ui| {
+        egui::Popup::from_response(&response)
+            .id(self.id())
+            .open_memory(None)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show(|ui| {
+                ui.set_min_width(response.rect.width());
                 if self == Self::Settings {
                     // The button sits in a narrow right-aligned allocation, not the menu body.
                     ui.set_width(
                         360.0_f32
-                            .min(ui.ctx().screen_rect().width() - 24.0)
+                            .min(ui.ctx().content_rect().width() - 24.0)
                             .max(1.0),
                     );
                 }
@@ -70,8 +70,7 @@ impl Menu {
                 if ui.button("Help (? / F1)").clicked() {
                     crate::help_overlay::open(ui.ctx(), self.help_page());
                 }
-            },
-        );
+            });
     }
 }
 
@@ -85,7 +84,7 @@ pub(crate) fn keyboard(ctx: &egui::Context, enabled: bool) {
     let mut open = Menu::current(ctx);
     if !enabled {
         if open.is_some() {
-            ctx.memory_mut(|m| m.close_popup());
+            egui::Popup::close_all(ctx);
         }
         return;
     }
@@ -131,10 +130,10 @@ pub(crate) fn keyboard(ctx: &egui::Context, enabled: bool) {
         });
     });
     if let Some(menu) = opened {
-        ctx.memory_mut(|m| m.open_popup(menu.id()));
+        egui::Popup::open_id(ctx, menu.id());
     }
     if cancelled {
-        ctx.memory_mut(|m| m.close_popup());
+        egui::Popup::close_all(ctx);
     } else if let Some((menu, key)) = action {
         ctx.data_mut(|d| d.insert_temp(menu.id().with("key"), key));
     }

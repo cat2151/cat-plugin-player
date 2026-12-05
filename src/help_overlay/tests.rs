@@ -34,7 +34,7 @@ fn released(mut events: Vec<Event>) -> Vec<Event> {
 /// Runs one frame: the overlay first, then what a later handler still sees of Escape and Space.
 fn frame(ctx: &egui::Context, events: Vec<Event>) -> (bool, bool) {
     let mut seen = (false, false);
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events: released(events),
             ..Default::default()
@@ -48,7 +48,7 @@ fn frame(ctx: &egui::Context, events: Vec<Event>) -> (bool, bool) {
                 )
             });
         },
-    );
+    ));
     seen
 }
 
@@ -132,18 +132,18 @@ fn question_mark_typed_into_a_text_field_is_left_alone() {
             Event::Text("?".into()),
         ],
     ] {
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 events,
                 ..Default::default()
             },
-            |ctx| {
-                show(ctx, Page::Main);
-                egui::CentralPanel::default().show(ctx, |ui| {
+            |ui| {
+                show(&ctx, Page::Main);
+                egui::CentralPanel::default().show(ui, |ui| {
                     ui.text_edit_singleline(&mut text).request_focus();
                 });
             },
-        );
+        ));
     }
     assert_eq!(text, "?");
     assert!(
@@ -155,7 +155,7 @@ fn question_mark_typed_into_a_text_field_is_left_alone() {
 fn menu_frame(ctx: &egui::Context, page: Page, events: Vec<Event>) -> (egui::FullOutput, bool) {
     use crate::main_menu::Menu;
     let mut action = false;
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -164,10 +164,10 @@ fn menu_frame(ctx: &egui::Context, page: Page, events: Vec<Event>) -> (egui::Ful
             events: released(events),
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             show(ctx, page);
             crate::main_menu::keyboard(ctx, true);
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 for menu in [Menu::Settings, Menu::Analysis] {
                     menu.button(ui, |ui| {
                         ui.label("Menu contents");
@@ -176,7 +176,7 @@ fn menu_frame(ctx: &egui::Context, page: Page, events: Vec<Event>) -> (egui::Ful
                 }
             });
         },
-    );
+    ));
     (output, action)
 }
 

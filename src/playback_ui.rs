@@ -51,7 +51,7 @@ impl App {
             }
         }
         if enabled && self.main_shortcut(ctx, egui::Key::Slash) {
-            ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("library_filter")));
+            ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("library_filter")));
         }
         let key = |app: &Self, key| enabled && app.main_shortcut(ctx, key);
         if key(self, egui::Key::L) {

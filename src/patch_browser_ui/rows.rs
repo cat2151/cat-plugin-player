@@ -53,9 +53,10 @@ impl Browser {
         let stride = row_height + ui.spacing().item_spacing.y;
         let content_height = (total_rows as f32 * stride - ui.spacing().item_spacing.y).max(0.0);
         let max_offset = (content_height - height).max(0.0);
-        let id = ui.make_persistent_id(egui::Id::new("patch_rows"));
+        // ScrollArea salts its id with this IdSalt, not with the string itself.
+        let id = ui.make_persistent_id(egui::IdSalt::new("patch_rows"));
         let mut offset = egui::scroll_area::State::load(ui.ctx(), id)
-            .map_or(0.0, |state| state.offset.y)
+            .map_or(0.0, |state| state.clamped_offset().y)
             .clamp(0.0, max_offset);
         if self.scroll_to_selected || resized {
             if let Some(cell) = self
@@ -79,11 +80,15 @@ impl Browser {
             .max_height(height)
             .vertical_scroll_offset(offset.clamp(0.0, max_offset))
             .auto_shrink([false, false]);
+        // egui springs an offset past last frame's end back toward it, so a reveal set just
+        // after the list grew would drift off its row.
+        let rubber_band =
+            std::mem::replace(&mut ui.spacing_mut().scroll.kinetic.rubber_band, false);
         let output = scroll.show_rows(ui, row_height, total_rows, |ui, range| {
             #[cfg(test)]
             ui.ctx().data_mut(|data| {
                 data.insert_temp(
-                    egui::Id::new("painted_patch_rows"),
+                    egui::Id::unique("painted_patch_rows"),
                     range.start * columns..(range.end * columns).min(self.results.len()),
                 )
             });
@@ -120,7 +125,7 @@ impl Browser {
                         for (part, color) in [(prefix, paint(tint.plugin)), (name, name_color)] {
                             job.append(part, 0.0, egui::TextFormat::simple(font.clone(), color));
                         }
-                        let galley = ui.fonts(|fonts| fonts.layout_job(job));
+                        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
                         let top = response.rect.center().y - galley.size().y / 2.0;
                         painter.galley(
                             egui::pos2(response.rect.left() + LABEL_INSET, top),
@@ -140,11 +145,12 @@ impl Browser {
                 });
             }
         });
+        ui.spacing_mut().scroll.kinetic.rubber_band = rubber_band;
         #[cfg(test)]
         ui.ctx().data_mut(|data| {
             data.insert_temp(
-                egui::Id::new("patch_scroll"),
-                (output.inner_rect, output.state.offset.y),
+                egui::Id::unique("patch_scroll"),
+                (output.inner_rect, output.state.clamped_offset().y),
             );
         });
         #[cfg(not(test))]
@@ -166,7 +172,7 @@ impl Browser {
             return width;
         }
         let font = egui::TextStyle::Body.resolve(ui.style());
-        let width = ui.fonts(|fonts| {
+        let width = ui.fonts_mut(|fonts| {
             self.row_labels
                 .iter()
                 .map(|label| label.chars().map(|c| fonts.glyph_width(&font, c)).sum())
@@ -190,7 +196,11 @@ pub(crate) fn cell_response(
     height: f32,
 ) -> egui::Response {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
-    ui.interact(rect, ui.id().with((salt, index)), egui::Sense::click())
+    ui.interact(
+        rect,
+        ui.scope_id().with((salt, index)),
+        egui::Sense::click(),
+    )
 }
 
 /// Shows the cell's tooltip once the pointer has rested on it for the tooltip delay,
@@ -207,7 +217,7 @@ pub(crate) fn hover_tooltip(
     let since = previous
         .filter(|&(at, _)| at == index && !pressed)
         .map_or(now, |(_, since)| since);
-    if now - since >= f64::from(response.ctx.style().interaction.tooltip_delay) {
+    if now - since >= f64::from(response.ctx.global_style().interaction.tooltip_delay) {
         response.show_tooltip_text(text());
     }
     (index, since)

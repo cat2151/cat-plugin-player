@@ -70,7 +70,7 @@ fn open_scrolls_a_distant_playing_patch_into_view() {
         .position(|&index| Some(index) == browser.selected)
         .unwrap();
     let painted = ctx.data(|data| {
-        data.get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+        data.get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap()
     });
     assert!(painted.contains(&cell), "{cell} not in {painted:?}");

@@ -102,14 +102,14 @@ mod tests {
                 browser.saved.query.clear();
             }
             browser.filter();
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let columns = kit_widths(&browser, ui);
                     let panes = pane_widths(&browser, ui);
                     println!("unfiltered={unfiltered}, kits={}, columns={columns:?}, panes={panes:?}, window={:.1}",
                         browser.results.len(), panes.iter().sum::<f32>() + ui.spacing().item_spacing.x + 16.0);
                 });
-            });
+            }));
         }
     }
 }

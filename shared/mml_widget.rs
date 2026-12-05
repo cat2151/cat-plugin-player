@@ -29,7 +29,7 @@ pub fn editor(
             Action::None
         };
     let mut request = None;
-    let modal = egui::Modal::new(egui::Id::new("mml-editor")).show(ctx, |ui| {
+    let modal = egui::Modal::new(egui::Id::unique("mml-editor")).show(ctx, |ui| {
         ui.set_width(520.0);
         ui.heading("MML / Chord progression");
         let output = egui::TextEdit::multiline(buffer)
@@ -42,7 +42,7 @@ pub fn editor(
             request = output.cursor_range.and_then(|range| {
                 preview.refresh(
                     buffer,
-                    range.primary.ccursor.index,
+                    range.primary.index.0,
                     rate,
                     output.response.changed(),
                 )

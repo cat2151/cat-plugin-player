@@ -8,12 +8,12 @@ pub(crate) enum Action {
     Main,
 }
 
-pub(crate) fn toolbar(ctx: &egui::Context, enabled: bool, master: bool) -> Option<Action> {
+pub(crate) fn toolbar(ui: &mut egui::Ui, enabled: bool, master: bool) -> Option<Action> {
     if !enabled {
         return None;
     }
     let mut action = None;
-    egui::TopBottomPanel::top("selection_navigation").show(ctx, |ui| {
+    egui::Panel::top("selection_navigation").show(ui, |ui| {
         ui.horizontal(|ui| {
             if !master && ui.button("Patch browser").clicked() {
                 action = Some(Action::Patch);

@@ -259,7 +259,7 @@ fn mml_esc_drops_the_typed_text_and_restores_the_pattern() {
         events: escape(),
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| app.mml_editor(ctx));
+    let _ = crate::egui_frame::headless(ctx.run_pass(input, |ctx| app.mml_editor(ctx)));
     assert!(!app.mml_input.open);
     assert!(app.sequence_pattern == crate::SequencePattern::Steps);
     assert_eq!(app.mml_input.confirmed, "cde");

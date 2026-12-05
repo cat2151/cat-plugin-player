@@ -290,7 +290,7 @@ fn native_preparation_busy_actions_and_applied_save_failure() {
     assert_eq!(files(path.parent().unwrap()), before);
     let ctx = egui::Context::default();
     let old = app.sequence_pattern;
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events: vec![egui::Event::Key {
                 key: egui::Key::Space,
@@ -301,10 +301,10 @@ fn native_preparation_busy_actions_and_applied_save_failure() {
             }],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| app.sequence_controls(ui));
+        |ui| {
+            egui::CentralPanel::default().show(ui, |ui| app.sequence_controls(ui));
         },
-    );
+    ));
     assert_eq!(app.sequence_pattern, old);
     release.send(()).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);

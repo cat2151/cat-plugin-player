@@ -2,7 +2,7 @@ use super::*;
 
 /// Center of the painted row label that starts with `text`.
 fn row_point(browser: &mut Browser, ctx: &egui::Context, text: &str) -> egui::Pos2 {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -10,8 +10,8 @@ fn row_point(browser: &mut Browser, ctx: &egui::Context, text: &str) -> egui::Po
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     output
         .shapes
         .iter()
@@ -96,7 +96,7 @@ fn slow_frame(
     time: f64,
     events: Vec<egui::Event>,
 ) -> Vec<String> {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -106,8 +106,8 @@ fn slow_frame(
             events,
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     output
         .shapes
         .iter()

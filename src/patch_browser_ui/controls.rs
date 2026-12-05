@@ -18,7 +18,7 @@ impl Browser {
             let search = ui.add_sized(
                 [search_width, height],
                 egui::TextEdit::singleline(&mut self.query)
-                    .id(egui::Id::new("patch_browser_search"))
+                    .id(egui::Id::unique("patch_browser_search"))
                     .hint_text("Search: pad -bright / plugin:floe")
                     .desired_width(search_width),
             );
@@ -68,7 +68,7 @@ impl Browser {
             #[cfg(test)]
             ui.ctx().data_mut(|data| {
                 data.insert_temp(
-                    egui::Id::new("browser_toolbar"),
+                    egui::Id::unique("browser_toolbar"),
                     [search.rect, solo.rect, random.rect, menu.rect],
                 )
             });
@@ -91,8 +91,8 @@ impl Browser {
                 accept = true;
             }
         }
-        let response = egui::Modal::new(egui::Id::new("browser_solo_mute")).show(ctx, |ui| {
-            ui.set_width((ctx.screen_rect().width() - 60.0).clamp(240.0, 550.0));
+        let response = egui::Modal::new(egui::Id::unique("browser_solo_mute")).show(ctx, |ui| {
+            ui.set_width((ctx.content_rect().width() - 60.0).clamp(240.0, 550.0));
             ui.heading("Instruments: Solo / Mute");
             ui.label(
                 "Click an active mode again to return to normal. OK (Enter) applies all changes.",
@@ -105,7 +105,7 @@ impl Browser {
                     .instrument_names
                     .iter()
                     .map(|name| {
-                        ui.fonts(|fonts| {
+                        ui.fonts_mut(|fonts| {
                             fonts
                                 .layout_no_wrap(name.clone(), font.clone(), Color32::PLACEHOLDER)
                                 .size()
@@ -114,7 +114,7 @@ impl Browser {
                     })
                     .fold(0.0, f32::max);
                 egui::ScrollArea::vertical()
-                    .max_height((ctx.screen_rect().height() - 190.0).max(80.0))
+                    .max_height((ctx.content_rect().height() - 190.0).max(80.0))
                     .show(ui, |ui| {
                         for name in &snapshot.instrument_names {
                             let slug = cmrt_patches::plugin_slug(name);
@@ -164,33 +164,36 @@ impl Browser {
     }
 
     pub(super) fn conditions_menu(&mut self, ctx: &egui::Context) {
-        let response = egui::Modal::new(egui::Id::new("browser_conditions_menu")).show(ctx, |ui| {
-            ui.heading("Saved conditions");
-            ui.label("ALL saves to Etc. Favorites / History remain separate.");
-            let writable = self.store.as_ref().is_some_and(|store| store.writable());
-            if ui
-                .add_enabled(
-                    writable && self.error.is_none() && !self.query.trim().is_empty(),
-                    egui::Button::new("Save condition to Role"),
-                )
-                .clicked()
-            {
-                let role = FilterGroup::ALL[self.role]
-                    .role()
-                    .unwrap_or(cmrt_patches::PatchRole::Etc);
-                let store = self.store.as_mut().unwrap();
-                let mut presets = store.presets.clone();
-                presets.push((role.key().into(), self.query.clone()));
-                if store.replace(presets) {
-                    self.rebuild_conditions();
-                    self.condition_menu = false;
+        let response =
+            egui::Modal::new(egui::Id::unique("browser_conditions_menu")).show(ctx, |ui| {
+                ui.heading("Saved conditions");
+                ui.label("ALL saves to Etc. Favorites / History remain separate.");
+                let writable = self.store.as_ref().is_some_and(|store| store.writable());
+                if ui
+                    .add_enabled(
+                        writable && self.error.is_none() && !self.query.trim().is_empty(),
+                        egui::Button::new("Save condition to Role"),
+                    )
+                    .clicked()
+                {
+                    let role = FilterGroup::ALL[self.role]
+                        .role()
+                        .unwrap_or(cmrt_patches::PatchRole::Etc);
+                    let store = self.store.as_mut().unwrap();
+                    let mut presets = store.presets.clone();
+                    presets.push((role.key().into(), self.query.clone()));
+                    if store.replace(presets) {
+                        self.rebuild_conditions();
+                        self.condition_menu = false;
+                    }
                 }
-            }
-            if let Some(error) = self.store.as_ref().and_then(|store| store.error.as_ref()) {
-                ui.colored_label(Color32::YELLOW, error);
-            }
-            ui.label("Saved conditions can be deleted in the Type pane. Esc returns to browsing.");
-        });
+                if let Some(error) = self.store.as_ref().and_then(|store| store.error.as_ref()) {
+                    ui.colored_label(Color32::YELLOW, error);
+                }
+                ui.label(
+                    "Saved conditions can be deleted in the Type pane. Esc returns to browsing.",
+                );
+            });
         if response.should_close() {
             self.condition_menu = false;
         }

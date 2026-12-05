@@ -297,7 +297,8 @@ impl eframe::App for App {
         self.repaint_heartbeat.take();
     }
 
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         if self.maintenance.is_running() && plugin_scan::has_input(ctx) {
             self.maintenance.pause();
         }
@@ -393,21 +394,21 @@ impl eframe::App for App {
             self.mml_editor(ctx);
         }
         // Keep sound selection in its own pane beside the sequence controls.
-        egui::TopBottomPanel::top("sequence_controls").show(ctx, |ui| {
+        egui::Panel::top("sequence_controls").show(ui, |ui| {
             self.playback_controls(ui);
         });
 
         if let Some(error) = &self.config_error {
-            egui::TopBottomPanel::top("config_error").show(ctx, |ui| {
+            egui::Panel::top("config_error").show(ui, |ui| {
                 ui.colored_label(egui::Color32::YELLOW, error);
             });
         }
 
         // Snapshot placement so toggling takes effect together on the next frame.
         let analysis_on_right = self.scope_ui.on_right;
-        self.scope_panel(ctx, analysis_on_right);
-        self.routing_panel(ctx, analysis_on_right);
-        self.library_panel(ctx);
+        self.scope_panel(ui, analysis_on_right);
+        self.routing_panel(ui, analysis_on_right);
+        self.library_panel(ui);
         self.first_instrument_dialog(ctx);
         self.patch_browser.show_main_random_overlay(ctx);
         command_palette::end(ctx, palette_input);
@@ -420,6 +421,9 @@ fn main() -> eframe::Result {
     launch::run()
 }
 
+#[cfg(test)]
+#[path = "../shared/egui_frame.rs"]
+mod egui_frame;
 #[cfg(test)]
 mod modulation_tests;
 

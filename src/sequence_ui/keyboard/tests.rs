@@ -55,13 +55,13 @@ fn keyboard_is_read_only_and_handles_single_black_key_and_full_midi_range() {
             duration: 2,
             notes: 2,
         });
-        let output = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let output = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 show(ui, SequencePattern::Custom, Some(&phrase), [0; 2]);
             });
-        });
+        }));
         assert!(!output.shapes.is_empty());
-        assert!(!ctx.wants_keyboard_input());
-        assert!(!ctx.wants_pointer_input());
+        assert!(!ctx.egui_wants_keyboard_input());
+        assert!(!ctx.egui_wants_pointer_input());
     }
 }

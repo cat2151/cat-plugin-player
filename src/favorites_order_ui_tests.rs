@@ -13,8 +13,8 @@ fn input() -> egui::RawInput {
 }
 
 fn frame(app: &mut App, ctx: &egui::Context) -> egui::FullOutput {
-    let _ = ctx.run(input(), |ctx| app.library_panel(ctx));
-    ctx.run(input(), |ctx| app.library_panel(ctx))
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
+    crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)))
 }
 
 fn labels(output: &egui::FullOutput, label: &str) -> Vec<egui::Pos2> {
@@ -44,7 +44,7 @@ fn click(app: &mut App, ctx: &egui::Context, label: &str, occurrence: usize) {
                 modifiers: Default::default(),
             },
         ];
-        let _ = ctx.run(input, |ctx| app.library_panel(ctx));
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| app.library_panel(ui)));
     }
 }
 

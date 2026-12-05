@@ -9,9 +9,9 @@ pub(super) fn show<'a>(
     state: &mut State,
     mut reveal: bool,
 ) {
-    crate::japanese_font::add(ctx);
-    let screen = ctx.screen_rect();
-    let style = ctx.style();
+    let font_pending = crate::japanese_font::add(ctx);
+    let screen = ctx.content_rect();
+    let style = ctx.global_style();
     let margins = egui::Frame::popup(&style).total_margin().sum().x;
     if state.screen_rect != Some(screen) {
         state.geometry = None;
@@ -31,6 +31,9 @@ pub(super) fn show<'a>(
         .min((screen.width() - 40.0 - margins).max(1.0));
         (width, screen.center().x - (width + margins) / 2.0)
     });
+    if font_pending {
+        state.geometry = None;
+    }
     let area = egui::Modal::default_area(id(ctx)).anchor(
         egui::Align2::LEFT_TOP,
         egui::vec2(left - screen.left(), 8.0),

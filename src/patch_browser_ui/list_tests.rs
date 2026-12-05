@@ -17,16 +17,16 @@ fn installed_grid_virtualization_and_frame_timings() {
         let ctx = egui::Context::default();
         let started = std::time::Instant::now();
         for _ in 0..10 {
-            let _ = ctx.run(
+            let _ = crate::egui_frame::headless(ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, dimensions)),
                     ..Default::default()
                 },
-                |ctx| browser.show(ctx, None, "idle"),
-            );
+                |ui| browser.show(ui, None, "idle"),
+            ));
         }
         let painted = ctx.data(|data| {
-            data.get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+            data.get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
                 .unwrap()
         });
         assert!(!painted.is_empty() && painted.len() < count);
@@ -70,7 +70,7 @@ fn filtering_scrolls_preserved_selection_to_its_new_position_without_reloading()
     frame(&mut browser, &ctx, vec![]);
     assert!(ctx
         .data(|data| data
-            .get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+            .get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap())
         .contains(&position));
 }
@@ -88,14 +88,14 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
     };
     browser.filter(false);
     let draw = |browser: &mut Browser, dimensions, events| {
-        ctx.run(
+        crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, dimensions)),
                 events,
                 ..Default::default()
             },
-            |ctx| browser.show(ctx, None, "test"),
-        )
+            |ui| browser.show(ui, None, "test"),
+        ))
     };
     let wide = egui::vec2(1920.0, 600.0);
     draw(&mut browser, wide, vec![]);
@@ -103,7 +103,7 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
     let columns = browser.list_columns;
     assert!(columns > 1);
     let range = ctx.data(|data| {
-        data.get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+        data.get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap()
     });
     assert!(
@@ -139,7 +139,7 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
     draw(&mut browser, wide, vec![]);
     draw(&mut browser, wide, vec![]);
     let range = ctx.data(|data| {
-        data.get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+        data.get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap()
     });
     assert!(
@@ -164,7 +164,7 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
     assert_eq!(browser.requests.selected.as_ref().unwrap().serial, serial);
     assert!(ctx
         .data(|data| data
-            .get_temp::<std::ops::Range<usize>>(egui::Id::new("painted_patch_rows"))
+            .get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap())
         .contains(&214));
     draw(&mut browser, wide, vec![]);
@@ -240,7 +240,7 @@ fn pink_text_is_single_line_and_hover_shows_hidden_metadata() {
     let mut browser = browser();
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -248,8 +248,8 @@ fn pink_text_is_single_line_and_hover_shows_hidden_metadata() {
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     let pink = output
         .shapes
         .iter()
@@ -267,12 +267,12 @@ fn pink_text_is_single_line_and_hover_shows_hidden_metadata() {
         .iter()
         .map(|section| {
             (
-                &pink.galley.text()[section.byte_range.clone()],
+                &pink.galley.text()[section.byte_range.start.0..section.byte_range.end.0],
                 section.format.color,
             )
         })
         .collect();
-    let dark = ctx.style().visuals.dark_mode;
+    let dark = ctx.global_style().visuals.dark_mode;
     assert_eq!(
         colors,
         [

@@ -3,7 +3,8 @@ use super::*;
 use crate::patch_browser_requests::same;
 
 impl Browser {
-    pub(super) fn status_panel(&self, ctx: &egui::Context, status: &str) {
+    pub(super) fn status_panel(&self, ui: &mut egui::Ui, status: &str) {
+        let ctx = &ui.ctx().clone();
         let selected = self
             .requests
             .selected
@@ -46,21 +47,21 @@ impl Browser {
         }
         // egui otherwise reuses the previous panel height, clipping newly added
         // warnings for a frame. All notices occupy one truncated line.
-        let style = ctx.style();
+        let style = ctx.global_style();
         let frame = egui::Frame::side_top_panel(&style);
         let lines = usize::from(differs)
             + usize::from(heavy)
             + usize::from(warning)
             + usize::from(save_error.is_some());
         let font = egui::TextStyle::Body.resolve(&style);
-        let line_height = ctx.fonts(|fonts| fonts.row_height(&font));
+        let line_height = ctx.fonts_mut(|fonts| fonts.row_height(&font));
         let height = lines as f32 * line_height
             + (lines - 1) as f32 * style.spacing.item_spacing.y
             + frame.inner_margin.sum().y;
-        egui::TopBottomPanel::bottom("browser_status")
+        egui::Panel::bottom("browser_status")
             .frame(frame)
-            .exact_height(height)
-            .show(ctx, |ui| {
+            .exact_size(height)
+            .show(ui, |ui| {
                 if differs {
                     let selected = selected.unwrap();
                     let loading = [&self.requests.preparing, &self.requests.applying]

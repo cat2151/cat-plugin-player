@@ -34,12 +34,12 @@ fn click(row: &PluginRow<'_>, label: &str) -> Option<RowAction> {
         ..Default::default()
     };
     let draw = |ui: &mut egui::Ui| row.draw(ui, true, true, |ui| ui.button("Icon"));
-    let _ = ctx.run(input(), |ctx| {
-        egui::CentralPanel::default().show(ctx, draw);
-    });
-    let frame = ctx.run(input(), |ctx| {
-        egui::CentralPanel::default().show(ctx, draw);
-    });
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| {
+        egui::CentralPanel::default().show(ui, draw);
+    }));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| {
+        egui::CentralPanel::default().show(ui, draw);
+    }));
     if row.connected.iter().any(|i| i.plugin.format == "VST3") {
         assert!(frame.shapes.iter().any(|shape| matches!(&shape.shape,
             egui::Shape::Text(text) if text.galley.job.text.starts_with("In use:"))));
@@ -66,11 +66,11 @@ fn click(row: &PluginRow<'_>, label: &str) -> Option<RowAction> {
                 modifiers: Default::default(),
             },
         ];
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = crate::egui_frame::headless(ctx.run_ui(raw, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 action = draw(ui).or(action.take());
             });
-        });
+        }));
     }
     action
 }

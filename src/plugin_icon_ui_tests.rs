@@ -31,8 +31,8 @@ fn library_icon_clicks_work_with_thumbnails_and_placeholders_and_respect_disable
             let mut position = egui::Pos2::ZERO;
             let mut clicks = 0;
             {
-                let mut draw = |ctx: &egui::Context| {
-                    egui::CentralPanel::default().show(ctx, |ui| {
+                let mut draw = |ui: &mut egui::Ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
                         let response = ui
                             .add_enabled_ui(enabled, |ui| {
                                 icons.button(ui, &key, &Err("unused".into()))
@@ -42,8 +42,8 @@ fn library_icon_clicks_work_with_thumbnails_and_placeholders_and_respect_disable
                         clicks += usize::from(response.clicked());
                     });
                 };
-                let _ = ctx.run(input(), &mut draw);
-                let _ = ctx.run(input(), &mut draw);
+                let _ = crate::egui_frame::headless(ctx.run_ui(input(), &mut draw));
+                let _ = crate::egui_frame::headless(ctx.run_ui(input(), &mut draw));
             }
             for pressed in [true, false] {
                 let mut input = input();
@@ -56,8 +56,8 @@ fn library_icon_clicks_work_with_thumbnails_and_placeholders_and_respect_disable
                         modifiers: Default::default(),
                     },
                 ];
-                let _ = ctx.run(input, |ctx| {
-                    egui::CentralPanel::default().show(ctx, |ui| {
+                let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
                         clicks += usize::from(
                             ui.add_enabled_ui(enabled, |ui| {
                                 icons.button(ui, &key, &Err("unused".into()))
@@ -66,7 +66,7 @@ fn library_icon_clicks_work_with_thumbnails_and_placeholders_and_respect_disable
                             .clicked(),
                         );
                     });
-                });
+                }));
             }
             assert_eq!(
                 clicks,

@@ -61,11 +61,11 @@ fn native_browser_memory_latency_and_restart() {
         loop {
             assert!(Instant::now() < deadline, "browser dispatch timeout");
             let frame = Instant::now();
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
                 app.host.pump_startup();
                 app.handle_events();
                 app.poll_browser_patch(ctx);
-            });
+            }));
             max_dispatch = max_dispatch.max(frame.elapsed());
             if app
                 .patch_browser

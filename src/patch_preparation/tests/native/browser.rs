@@ -89,7 +89,7 @@ fn native_browser_latest_worker_close_heavy_and_background_keys() {
     assert!(!app.patch_browser.preparation.busy());
     app.patch_browser.open = true;
     app.sequence_pattern = SequencePattern::Steps;
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         eframe::egui::RawInput {
             events: vec![
                 eframe::egui::Event::Key {
@@ -109,11 +109,11 @@ fn native_browser_latest_worker_close_heavy_and_background_keys() {
             ],
             ..Default::default()
         },
-        |ctx| {
-            app.mml_editor(ctx);
-            eframe::egui::CentralPanel::default().show(ctx, |ui| app.sequence_controls(ui));
+        |ui| {
+            app.mml_editor(&ctx);
+            eframe::egui::CentralPanel::default().show(ui, |ui| app.sequence_controls(ui));
         },
-    );
+    ));
     assert!(!app.mml_input.open);
     assert_eq!(app.sequence_pattern, SequencePattern::Steps);
     app.open_mml_editor();
@@ -168,7 +168,8 @@ fn native_browser_child_viewport_focus_poll_close_and_reopen() {
             if *closing.borrow() {
                 info.events.push(egui::ViewportEvent::Close);
             }
-            let _ = ctx.run(input, |ctx| (viewport.viewport_ui_cb)(ctx));
+            let _ =
+                crate::egui_frame::headless(ctx.run_ui(input, |ui| (viewport.viewport_ui_cb)(ui)));
         }
     });
     let frame = |app: &mut App| {
@@ -185,14 +186,14 @@ fn native_browser_child_viewport_focus_poll_close_and_reopen() {
             egui::vec2(900.0, 700.0),
         ));
         info.focused = Some(false);
-        let _ = ctx.run(input, |ctx| {
-            app.browser_ui(ctx);
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+            app.browser_ui(&ctx);
             assert_eq!(ctx.viewport_id(), egui::ViewportId::ROOT);
             assert!(!ctx.input(|input| input.viewport().close_requested()));
-            app.poll_browser_patch(ctx);
-            app.mml_editor(ctx);
-            egui::CentralPanel::default().show(ctx, |ui| app.sequence_controls(ui));
-        });
+            app.poll_browser_patch(&ctx);
+            app.mml_editor(&ctx);
+            egui::CentralPanel::default().show(ui, |ui| app.sequence_controls(ui));
+        }));
     };
     app.patch_browser.open = true;
     let mut patch = prepared(&normal, &[6]).candidate;

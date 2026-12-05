@@ -26,7 +26,7 @@ fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) {
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
         let palette_input = crate::command_palette::begin(
             ctx,
             crate::command_palette::patch_commands(browser),
@@ -34,9 +34,9 @@ fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) {
                 && !browser.condition_menu
                 && browser.requests.confirmation.is_none(),
         );
-        browser.show(ctx, None, "test");
+        browser.show(ui, None, "test");
         crate::command_palette::end(ctx, palette_input);
-    });
+    }));
 }
 
 #[path = "palette_tests.rs"]
@@ -126,11 +126,11 @@ fn headless_open_normal_arrow_heavy_space_enter_cancel_and_search_focus() {
     browser.requests.desired = None;
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
-    ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("patch_browser_search")));
+    ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("patch_browser_search")));
     frame(&mut browser, &ctx, vec![]);
     assert_eq!(
         ctx.memory(|memory| memory.focused()),
-        Some(egui::Id::new("patch_browser_search"))
+        Some(egui::Id::unique("patch_browser_search"))
     );
     frame(
         &mut browser,
@@ -171,7 +171,7 @@ fn headless_invalid_zero_loading_failure_and_narrow_controls() {
         "a"
     );
     browser.store = Some(Store::load(&Err("test config unavailable".into())));
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -179,8 +179,8 @@ fn headless_invalid_zero_loading_failure_and_narrow_controls() {
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     browser.snapshot = None;
     frame(&mut browser, &ctx, vec![]);
     browser.build_error = Some("test catalog failure".into());
@@ -241,7 +241,7 @@ fn click_text(browser: &mut Browser, ctx: &egui::Context, text: &str) {
 }
 
 fn click_text_n(browser: &mut Browser, ctx: &egui::Context, text: &str, at: usize) {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -249,8 +249,8 @@ fn click_text_n(browser: &mut Browser, ctx: &egui::Context, text: &str, at: usiz
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     let point = output
         .shapes
         .iter()
@@ -304,7 +304,7 @@ fn long_paths_keep_virtual_rows_at_the_same_stride() {
     };
     browser.filter(false);
     let mut height = 0.0;
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -312,8 +312,8 @@ fn long_paths_keep_virtual_rows_at_the_same_stride() {
             )),
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 ui.set_width(240.0);
                 ui.set_max_height(200.0);
                 let before = ui.cursor().min.y;
@@ -325,7 +325,7 @@ fn long_paths_keep_virtual_rows_at_the_same_stride() {
                 );
             });
         },
-    );
+    ));
     assert!(height > 0.0);
 }
 
@@ -335,16 +335,16 @@ fn framed_panes_use_window_and_child_close_invalidates_requests() {
         let ctx = egui::Context::default();
         let mut browser = browser();
         for _ in 0..2 {
-            let _ = ctx.run(
+            let _ = crate::egui_frame::headless(ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, dimensions)),
                     ..Default::default()
                 },
-                |ctx| browser.show(ctx, None, "test"),
-            );
+                |ui| browser.show(ui, None, "test"),
+            ));
         }
         let [role, preset, patches] = ctx.data(|data| {
-            data.get_temp::<[egui::Rect; 3]>(egui::Id::new("browser_panes"))
+            data.get_temp::<[egui::Rect; 3]>(egui::Id::unique("browser_panes"))
                 .unwrap()
         });
         assert!(role.max.y < preset.min.y);
@@ -360,7 +360,7 @@ fn framed_panes_use_window_and_child_close_invalidates_requests() {
             .unwrap()
             .events
             .push(egui::ViewportEvent::Close);
-        let _ = ctx.run(input, |ctx| browser.show(ctx, None, "test"));
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| browser.show(ui, None, "test")));
         assert!(!browser.open);
         assert!(browser.requests.desired.is_none());
     }
@@ -384,7 +384,7 @@ fn preset_last_row_is_reachable_by_pointer_scroll() {
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
     let (rect, _, content) = ctx.data(|data| {
-        data.get_temp::<(egui::Rect, f32, f32)>(egui::Id::new("preset_scroll"))
+        data.get_temp::<(egui::Rect, f32, f32)>(egui::Id::unique("preset_scroll"))
             .unwrap()
     });
     assert!(content > rect.height());
@@ -394,6 +394,8 @@ fn preset_last_row_is_reachable_by_pointer_scroll() {
         vec![
             egui::Event::PointerMoved(rect.center()),
             egui::Event::MouseWheel {
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, -10000.0),
                 modifiers: Default::default(),
@@ -404,7 +406,7 @@ fn preset_last_row_is_reachable_by_pointer_scroll() {
         frame(&mut browser, &ctx, vec![]);
     }
     let (rect, offset, content) = ctx.data(|data| {
-        data.get_temp::<(egui::Rect, f32, f32)>(egui::Id::new("preset_scroll"))
+        data.get_temp::<(egui::Rect, f32, f32)>(egui::Id::unique("preset_scroll"))
             .unwrap()
     });
     assert!(

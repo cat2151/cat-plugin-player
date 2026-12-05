@@ -20,7 +20,7 @@ fn letter_shortcuts_preserve_search_input_and_isolate_solo_overlay() {
     let ctx = egui::Context::default();
     let mut browser = browser();
     frame(&mut browser, &ctx, vec![]);
-    ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("patch_browser_search")));
+    ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("patch_browser_search")));
     frame(&mut browser, &ctx, vec![]);
     frame(
         &mut browser,
@@ -30,7 +30,7 @@ fn letter_shortcuts_preserve_search_input_and_isolate_solo_overlay() {
     assert_eq!(browser.query, "rm");
     assert!(browser.solo_draft.is_none());
     assert!(browser.requests.selected.is_none());
-    ctx.memory_mut(|memory| memory.surrender_focus(egui::Id::new("patch_browser_search")));
+    ctx.memory_mut(|memory| memory.surrender_focus(egui::Id::unique("patch_browser_search")));
     browser.query = "[".into();
     browser.filter(false);
     frame(&mut browser, &ctx, vec![key(Key::R)]);
@@ -55,7 +55,7 @@ fn toolbar_is_one_line_with_bounded_controls_at_wide_and_minimum_width() {
         let ctx = egui::Context::default();
         let mut browser = browser();
         for _ in 0..2 {
-            let _ = ctx.run(
+            let _ = crate::egui_frame::headless(ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
@@ -63,11 +63,11 @@ fn toolbar_is_one_line_with_bounded_controls_at_wide_and_minimum_width() {
                     )),
                     ..Default::default()
                 },
-                |ctx| browser.show(ctx, None, "test"),
-            );
+                |ui| browser.show(ui, None, "test"),
+            ));
         }
         let rects = ctx.data(|data| {
-            data.get_temp::<[egui::Rect; 4]>(egui::Id::new("browser_toolbar"))
+            data.get_temp::<[egui::Rect; 4]>(egui::Id::unique("browser_toolbar"))
                 .unwrap()
         });
         assert!(rects[0].width() > 100.0);
@@ -219,11 +219,11 @@ fn slash_focuses_search_without_typing_and_overlay_modes_sit_beside_names() {
     );
     frame(&mut browser, &ctx, vec![egui::Event::Text("pad".into())]);
     assert_eq!(browser.query, "pad");
-    ctx.memory_mut(|memory| memory.surrender_focus(egui::Id::new("patch_browser_search")));
+    ctx.memory_mut(|memory| memory.surrender_focus(egui::Id::unique("patch_browser_search")));
     frame(&mut browser, &ctx, vec![key(Key::M)]);
     assert!(browser.solo_draft.is_some());
     frame(&mut browser, &ctx, vec![]);
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -231,8 +231,8 @@ fn slash_focuses_search_without_typing_and_overlay_modes_sit_beside_names() {
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     let left = |text: &str| {
         output
             .shapes
@@ -337,9 +337,9 @@ fn main_random_overlay_names_patch_in_first_frame_and_lasts_through_apply() {
     let ctx = egui::Context::default();
     assert_eq!(browser.begin_main_random(&ctx), None);
     assert_eq!(browser.main_random, MainRandom::Start);
-    let output = ctx.run(egui::RawInput::default(), |ctx| {
+    let output = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         browser.show_main_random_overlay(ctx);
-    });
+    }));
     let texts: Vec<_> = output
         .shapes
         .iter()
@@ -355,19 +355,19 @@ fn main_random_overlay_names_patch_in_first_frame_and_lasts_through_apply() {
     );
     browser.requests.next().unwrap();
     browser.main_random = MainRandom::Idle;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         browser.show_main_random_overlay(ctx);
-    });
+    }));
     assert!(browser.main_random_overlay);
     browser.requests.ready().unwrap();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         browser.show_main_random_overlay(ctx);
-    });
+    }));
     assert!(browser.main_random_overlay);
     browser.requests.finish(true);
-    let output = ctx.run(egui::RawInput::default(), |ctx| {
+    let output = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         browser.show_main_random_overlay(ctx);
-    });
+    }));
     assert!(!browser.main_random_overlay);
     assert!(output.shapes.is_empty());
 }
@@ -386,9 +386,9 @@ fn main_random_overlay_closes_when_no_patch_loads_or_preparation_fails() {
             browser.main_random = crate::patch_browser::MainRandom::Idle;
             assert!(browser.requests.failed_preparation());
         }
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
             browser.show_main_random_overlay(ctx);
-        });
+        }));
         assert!(!browser.main_random_overlay, "{query}");
     }
 }
@@ -400,7 +400,7 @@ fn main_random_waits_for_presented_frame_even_when_sizing_discards_a_pass() {
     browser.query = "plugin:alpha".into();
     browser.filter(false);
     let mut passes = 0;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         if passes == 0 {
             browser.begin_main_random(ctx);
             ctx.request_discard("test sizing pass");
@@ -410,9 +410,9 @@ fn main_random_waits_for_presented_frame_even_when_sizing_discards_a_pass() {
         assert!(browser.main_random_waiting_for_paint(ctx));
         assert!(browser.requests.desired.is_some());
         browser.show_main_random_overlay(ctx);
-    });
+    }));
     assert_eq!(passes, 2);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
         assert!(!browser.main_random_waiting_for_paint(ctx));
-    });
+    }));
 }

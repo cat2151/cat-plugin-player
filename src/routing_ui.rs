@@ -5,7 +5,8 @@ use eframe::egui;
 pub(crate) mod effect_ui;
 
 impl App {
-    pub(crate) fn routing_panel(&mut self, ctx: &egui::Context, analysis_on_right: bool) {
+    pub(crate) fn routing_panel(&mut self, ui: &mut egui::Ui, analysis_on_right: bool) {
+        let ctx = &ui.ctx().clone();
         // Apply actions only after the routing and analysis panes are drawn.
         let busy = self.actions_busy();
         let mut add_favorite = None;
@@ -25,13 +26,13 @@ impl App {
                 }
             }
         }
-        egui::SidePanel::right("instances")
-            .min_width(240.0)
-            .default_width(320.0)
-            .show(ctx, |ui| {
+        egui::Panel::right("instances")
+            .min_size(240.0)
+            .default_size(320.0)
+            .show(ui, |ui| {
                 if analysis_on_right {
-                    egui::TopBottomPanel::bottom("audio_analysis_right")
-                        .show_inside(ui, |ui| self.analysis_contents(ui, ctx, true));
+                    egui::Panel::bottom("audio_analysis_right")
+                        .show(ui, |ui| self.analysis_contents(ui, ctx, true));
                 }
                 // Reserve a fixed gutter so the scrollbar cannot cover row actions.
                 ui.style_mut().spacing.scroll = egui::style::ScrollStyle {
@@ -233,7 +234,7 @@ impl App {
             if let Some(instance) = self.instances.iter().find(|instance| instance.id == *id) {
                 ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
                 if let Some(pos) = ctx.pointer_interact_pos() {
-                    egui::Area::new(egui::Id::new("routing_drag_preview"))
+                    egui::Area::new(egui::Id::unique("routing_drag_preview"))
                         .order(egui::Order::Tooltip)
                         .interactable(false)
                         .fixed_pos(pos + egui::vec2(16.0, 16.0))

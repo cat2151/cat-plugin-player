@@ -32,7 +32,7 @@ const KEYS: [Key; 26] = [
 ];
 
 fn id() -> egui::Id {
-    egui::Id::new("effect_ui_picker")
+    egui::Id::unique("effect_ui_picker")
 }
 
 pub(crate) fn is_open(ctx: &egui::Context) -> bool {
@@ -123,7 +123,7 @@ fn show(
                 ui.heading("Effect UI");
                 ui.label("a–z: show / hide and close   Esc: cancel");
                 egui::ScrollArea::vertical()
-                    .max_height((ctx.screen_rect().height() - 160.0).max(60.0))
+                    .max_height((ctx.content_rect().height() - 160.0).max(60.0))
                     .show(ui, |ui| {
                         for (index, (instance, label, visible)) in rows.iter().enumerate() {
                             let letter =

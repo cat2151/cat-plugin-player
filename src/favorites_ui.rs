@@ -43,7 +43,8 @@ pub(super) fn library_row<R>(
 }
 
 impl App {
-    pub(crate) fn library_panel(&mut self, ctx: &egui::Context) {
+    pub(crate) fn library_panel(&mut self, ui: &mut egui::Ui) {
+        let ctx = &ui.ctx().clone();
         let editing_before = crate::patch_browser_ui::editing_text(ctx);
         let mut load_plugin = None;
         let mut load_favorite = None;
@@ -52,7 +53,7 @@ impl App {
         let mut rename = None;
         let mut move_favorite = None;
         let mut sort_favorites = false;
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             // Reserve a fixed gutter so the scrollbar cannot cover row actions.
             ui.style_mut().spacing.scroll = egui::style::ScrollStyle {
                 bar_width: 10.0,
@@ -100,7 +101,7 @@ impl App {
                             .on_hover_text("Sort Favorites once in ascending plugin name order and save. Clear the filter first.")
                             .clicked() {
                             sort_favorites = true;
-                            ui.memory_mut(|m| m.close_popup());
+                            egui::Popup::close_all(ui.ctx());
                         }
                         ui.separator();
                         let mut prefer_clap = self.prefer_clap;
@@ -119,13 +120,13 @@ impl App {
                             .clicked()
                         {
                             self.confirm_rescan = true;
-                            ui.memory_mut(|m| m.close_popup());
+                            egui::Popup::close_all(ui.ctx());
                         }
                         if ui.add_enabled(self.can_rebuild_patch_catalog(),
                             egui::Button::new("Rebuild patch catalog (R)"))
                             .clicked() {
                             self.rebuild_patch_catalog(ui.ctx());
-                            ui.memory_mut(|m| m.close_popup());
+                            egui::Popup::close_all(ui.ctx());
                         }
                     });
                 });
@@ -137,7 +138,7 @@ impl App {
                 ui.label("Filter:");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.filter)
-                        .id(egui::Id::new("library_filter"))
+                        .id(egui::Id::unique("library_filter"))
                         .desired_width(ui.available_width()),
                 );
             });
@@ -205,11 +206,11 @@ impl App {
                                     ui.menu_button("...", |ui| {
                                     if ui.button("Rename").clicked() {
                                         rename = Some((favorite.id.clone(), favorite.name.clone()));
-                                        ui.close_menu();
+                                        ui.close();
                                     }
                                     if ui.button("Delete").clicked() {
                                         delete = Some(favorite.id.clone());
-                                        ui.close_menu();
+                                        ui.close();
                                     }
                                     });
                                     if self.favorites.reorder_mode {
@@ -358,7 +359,7 @@ impl App {
         }
         let mut confirm = false;
         let mut cancel = false;
-        let response = egui::Modal::new(egui::Id::new("rescan_confirmation")).show(ctx, |ui| {
+        let response = egui::Modal::new(egui::Id::unique("rescan_confirmation")).show(ctx, |ui| {
             ui.set_max_width(360.0);
             ui.heading("Rescan plugins?");
             ui.label("Refresh the installed plugin list. This may take some time.");

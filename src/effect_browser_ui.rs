@@ -87,7 +87,8 @@ impl App {
             .is_some_and(|s| s.browser_only.is_some());
         let mut action = None;
         let mut exit_selection = false;
-        ctx.show_viewport_immediate(viewport(), builder, |ctx, _class| {
+        ctx.show_viewport_immediate(viewport(), builder, |ui, _class| {
+            let ctx = &ui.ctx().clone();
             self.catalog_startup.observe_activity(ctx);
             let palette_input = crate::command_palette::begin(
                 ctx,
@@ -98,14 +99,14 @@ impl App {
             if focus {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
-            crate::selection::show_error(ctx, selection_error.as_deref());
-            action = crate::selection_ui::toolbar(ctx, browser_only, master);
+            crate::selection::show_error(ui, selection_error.as_deref());
+            action = crate::selection_ui::toolbar(ui, browser_only, master);
             if exits && crate::selection::exit_key(ctx) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 exit_selection = true;
                 return;
             }
-            browser.show(ctx, &view);
+            browser.show(ui, &view);
             crate::command_palette::end(ctx, palette_input);
             // The live Host dispatcher remains in the root main-thread update.
             ctx.request_repaint_after_for(
@@ -132,15 +133,16 @@ impl App {
 }
 
 impl EffectBrowser {
-    fn show(&mut self, ctx: &egui::Context, view: &View) {
+    fn show(&mut self, ui: &mut egui::Ui, view: &View) {
+        let ctx = &ui.ctx().clone();
         if ctx.input(|input| input.viewport().close_requested()) {
             self.close();
             return;
         }
         let editing_before = editing_text(ctx);
         crate::japanese_font::add_for_text(ctx, &self.query);
-        status_panel(ctx, view);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        status_panel(ui, view);
+        egui::CentralPanel::default().show(ui, |ui| {
             if view.loading {
                 ui.label("Preparing effect catalog...");
             } else if self.candidates.is_empty() {
@@ -173,7 +175,7 @@ impl EffectBrowser {
                 .add_sized(
                     [search_width, height],
                     egui::TextEdit::singleline(&mut self.query)
-                        .id(egui::Id::new("effect_browser_search"))
+                        .id(egui::Id::unique("effect_browser_search"))
                         .hint_text("Search: hall -plate / surge")
                         .desired_width(search_width),
                 )
@@ -264,7 +266,9 @@ impl EffectBrowser {
         }
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Slash)) {
             // The typed "/" arrives in the same frame; the field gains focus only afterwards.
-            ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("effect_browser_search")));
+            ctx.memory_mut(|memory| {
+                memory.request_focus(egui::Id::unique("effect_browser_search"))
+            });
             return;
         }
         if crate::playback_ui::take_favorite_shortcut(ctx, true) {
@@ -308,7 +312,8 @@ fn choice(ui: &mut egui::Ui, id: &str, names: &[String], current: usize) -> Opti
 }
 
 /// Loading progress and failures; ordinary success needs no footer.
-fn status_panel(ctx: &egui::Context, view: &View) {
+fn status_panel(ui: &mut egui::Ui, view: &View) {
+    let ctx = &ui.ctx().clone();
     let progress = ["Preparing effect:", "Loading effect:"]
         .iter()
         .any(|prefix| view.status.starts_with(prefix));
@@ -326,7 +331,7 @@ fn status_panel(ctx: &egui::Context, view: &View) {
         return;
     }
     crate::japanese_font::add_for_text(ctx, view.status);
-    egui::TopBottomPanel::bottom("effect_browser_status").show(ctx, |ui| {
+    egui::Panel::bottom("effect_browser_status").show(ui, |ui| {
         let text = if warning {
             egui::RichText::new(view.status).color(Color32::YELLOW)
         } else {

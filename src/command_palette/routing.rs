@@ -168,7 +168,7 @@ pub(crate) fn commands(app: &App, current: Screen) -> Vec<Command> {
 }
 
 fn help_open(ctx: &egui::Context, screen: Screen) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(egui::Id::new("help_overlay").with(screen.viewport())))
+    ctx.data(|d| d.get_temp::<bool>(egui::Id::unique("help_overlay").with(screen.viewport())))
         .unwrap_or(false)
 }
 
@@ -196,13 +196,13 @@ fn navigate(app: &mut App, ctx: &egui::Context, screen: Screen) {
         Screen::Effect if !app.effect_browser.open => app.open_effect_browser(),
         _ => {}
     }
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("palette-destination-focus"), screen));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("palette-destination-focus"), screen));
     ctx.send_viewport_cmd_to(screen.viewport(), egui::ViewportCommand::Visible(true));
     ctx.send_viewport_cmd_to(screen.viewport(), egui::ViewportCommand::Focus);
 }
 
 pub(crate) fn take_focus(ctx: &egui::Context, screen: Screen) -> bool {
-    let id = egui::Id::new("palette-destination-focus");
+    let id = egui::Id::unique("palette-destination-focus");
     if ctx.data(|d| d.get_temp::<Screen>(id)) != Some(screen) {
         return false;
     }
@@ -219,7 +219,7 @@ pub(crate) fn prepare(app: &mut App, ctx: &egui::Context) {
             || (owner == Screen::Drum.viewport() && !app.drum_browser.open);
         if closed {
             ctx.data_mut(|d| {
-                d.remove::<egui::ViewportId>(egui::Id::new("command-palette-owner"));
+                d.remove::<egui::ViewportId>(egui::Id::unique("command-palette-owner"));
                 d.remove::<State>(viewport_id(owner));
             });
         }

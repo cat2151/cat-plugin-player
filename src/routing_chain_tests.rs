@@ -212,8 +212,8 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input(), |ctx| app.routing_panel(ctx, false));
-    let frame = ctx.run(input(), |ctx| app.routing_panel(ctx, false));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui, false)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui, false)));
     let handles = frame
         .shapes
         .iter()
@@ -241,10 +241,11 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
             modifiers: Default::default(),
         },
     ];
-    let _ = ctx.run(press, |ctx| app.routing_panel(ctx, false));
+    let _ = crate::egui_frame::headless(ctx.run_ui(press, |ui| app.routing_panel(ui, false)));
     let mut movement = input();
     movement.events = vec![egui::Event::PointerMoved(start + egui::vec2(0.0, -12.0))];
-    let dragging = ctx.run(movement, |ctx| app.routing_panel(ctx, false));
+    let dragging =
+        crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui, false)));
     assert_eq!(
         *egui::DragAndDrop::payload::<i32>(&ctx).unwrap(),
         app.effect_ids()[from]
@@ -255,7 +256,8 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
     );
     let mut movement = input();
     movement.events = vec![egui::Event::PointerMoved(end)];
-    let dragging = ctx.run(movement, |ctx| app.routing_panel(ctx, false));
+    let dragging =
+        crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui, false)));
     assert!(dragging.shapes.iter().any(|shape| matches!(&shape.shape,
         egui::epaint::Shape::Text(text) if text.galley.job.text.starts_with("Dragging: "))));
     let mut release = input();
@@ -265,7 +267,7 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
         pressed: false,
         modifiers: Default::default(),
     }];
-    let _ = ctx.run(release, |ctx| app.routing_panel(ctx, false));
+    let _ = crate::egui_frame::headless(ctx.run_ui(release, |ui| app.routing_panel(ui, false)));
     assert!(egui::DragAndDrop::payload::<i32>(&ctx).is_none());
 }
 
@@ -281,8 +283,8 @@ fn plugin_action(app: &mut App, index: usize) -> String {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input(), |ctx| app.library_panel(ctx));
-    let frame = ctx.run(input(), |ctx| app.library_panel(ctx));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
     let action = frame
         .shapes
         .iter()

@@ -18,15 +18,15 @@ fn frame(browser: &mut EffectBrowser, ctx: &egui::Context, events: Vec<egui::Eve
         status: "",
         success: None,
     };
-    let _ = ctx.run(input, |ctx| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
         let palette_input = crate::command_palette::begin(
             ctx,
             crate::command_palette::effect_commands(browser),
             true,
         );
-        browser.show(ctx, &view);
+        browser.show(ui, &view);
         crate::command_palette::end(ctx, palette_input);
-    });
+    }));
 }
 
 #[test]
@@ -174,9 +174,9 @@ fn native_main_window_e_or_x_opens_effect_browser() {
             events: vec![key(letter)],
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| app.playback_controls(ui));
-        });
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| app.playback_controls(ui));
+        }));
         assert!(
             app.effect_browser.open,
             "{letter:?} opens the effect browser"
@@ -191,7 +191,7 @@ fn hover_frame(
     time: f64,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(
+    crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -201,7 +201,7 @@ fn hover_frame(
             events,
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             let view = View {
                 slots: vec![],
                 taken: vec!["id.Dragonfly".into()],
@@ -210,9 +210,9 @@ fn hover_frame(
                 status: "",
                 success: None,
             };
-            browser.show(ctx, &view);
+            browser.show(ui, &view);
         },
-    )
+    ))
 }
 
 fn effect_point(output: &egui::FullOutput, name: &str) -> egui::Pos2 {

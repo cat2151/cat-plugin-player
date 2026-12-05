@@ -22,7 +22,7 @@ impl Browser {
         pane(ui, right, "Patches", |ui| self.rows(ui));
         #[cfg(test)]
         ui.ctx().data_mut(|data| {
-            data.insert_temp(egui::Id::new("browser_panes"), [role, preset, right])
+            data.insert_temp(egui::Id::unique("browser_panes"), [role, preset, right])
         });
         ui.advance_cursor_after_rect(area);
     }
@@ -105,10 +105,10 @@ impl Browser {
         #[cfg(test)]
         ui.ctx().data_mut(|data| {
             data.insert_temp(
-                egui::Id::new("preset_scroll"),
+                egui::Id::unique("preset_scroll"),
                 (
                     output.inner_rect,
-                    output.state.offset.y,
+                    output.state.clamped_offset().y,
                     output.content_size.y,
                 ),
             )

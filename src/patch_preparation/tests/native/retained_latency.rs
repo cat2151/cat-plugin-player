@@ -26,7 +26,7 @@ fn six_patch_name(state: &[u8]) -> String {
 }
 
 fn press_random(app: &mut App, ctx: &egui::Context) {
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events: vec![egui::Event::Key {
                 key: egui::Key::R,
@@ -37,11 +37,11 @@ fn press_random(app: &mut App, ctx: &egui::Context) {
             }],
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             crate::main_menu::keyboard(ctx, true);
-            egui::CentralPanel::default().show(ctx, |ui| app.playback_controls(ui));
+            egui::CentralPanel::default().show(ui, |ui| app.playback_controls(ui));
         },
-    );
+    ));
     assert!(
         app.patch_browser.requests.desired.is_some(),
         "R must select the sole candidate"
@@ -68,11 +68,11 @@ fn dispatch(
     let deadline = start + Duration::from_secs(40);
     loop {
         assert!(Instant::now() < deadline, "dispatch: {}", app.status);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
             app.host.pump_startup();
             app.handle_events();
             app.poll_browser_patch(ctx);
-        });
+        }));
         if app
             .patch_browser
             .requests

@@ -43,8 +43,8 @@ pub(crate) fn shortcut_hint(ui: &mut egui::Ui, label: &str, shortcut: &str) {
 }
 
 pub(crate) fn width(ctx: &egui::Context, command: &Command) -> f32 {
-    let style = ctx.style();
-    ctx.fonts(|fonts| {
+    let style = ctx.global_style();
+    ctx.fonts_mut(|fonts| {
         let label = fonts.layout_no_wrap(
             command.label(),
             egui::TextStyle::Button.resolve(&style),
@@ -92,7 +92,7 @@ pub(crate) fn action(
     );
     response.widget_info(|| {
         egui::WidgetInfo::selected(
-            egui::WidgetType::SelectableLabel,
+            egui::Role::Button,
             ui.is_enabled(),
             selected,
             format!("{label} {shortcut}"),

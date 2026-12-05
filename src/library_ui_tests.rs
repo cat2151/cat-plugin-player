@@ -23,8 +23,8 @@ fn row(app: &mut App, label: &str, selected: bool, target: Option<&str>) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input(), |ctx| app.library_panel(ctx));
-    let frame = ctx.run(input(), |ctx| app.library_panel(ctx));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
     let name = frame
         .shapes
         .iter()
@@ -43,7 +43,7 @@ fn row(app: &mut App, label: &str, selected: bool, target: Option<&str>) {
             egui::Shape::Rect(rect)
                 if rect.rect.contains(name)
                     && rect.rect.width() > 600.0
-                    && rect.rect.height() < ctx.style().spacing.interact_size.y * 2.0 =>
+                    && rect.rect.height() < ctx.global_style().spacing.interact_size.y * 2.0 =>
             {
                 Some(rect)
             }
@@ -53,7 +53,7 @@ fn row(app: &mut App, label: &str, selected: bool, target: Option<&str>) {
     assert_eq!(
         background.fill,
         if selected {
-            ctx.style().visuals.selection.bg_fill
+            ctx.global_style().visuals.selection.bg_fill
         } else {
             egui::Color32::TRANSPARENT
         }
@@ -64,7 +64,7 @@ fn row(app: &mut App, label: &str, selected: bool, target: Option<&str>) {
     let position = match target {
         "name" => name,
         "icon" => egui::pos2(
-            background.rect.left() + ctx.style().spacing.interact_size.y * 0.75,
+            background.rect.left() + ctx.global_style().spacing.interact_size.y * 0.75,
             name.y,
         ),
         "menu" => frame
@@ -92,7 +92,7 @@ fn row(app: &mut App, label: &str, selected: bool, target: Option<&str>) {
                 modifiers: Default::default(),
             },
         ];
-        let _ = ctx.run(input, |ctx| app.library_panel(ctx));
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| app.library_panel(ui)));
     }
     settle(app);
 }

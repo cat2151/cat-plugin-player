@@ -375,9 +375,9 @@ impl App {
     }
 }
 
-pub(crate) fn show_error(ctx: &egui::Context, error: Option<&str>) {
+pub(crate) fn show_error(ui: &mut egui::Ui, error: Option<&str>) {
     if let Some(error) = error {
-        egui::TopBottomPanel::top("selection_save_error").show(ctx, |ui| {
+        egui::Panel::top("selection_save_error").show(ui, |ui| {
             ui.colored_label(egui::Color32::YELLOW, error);
         });
     }

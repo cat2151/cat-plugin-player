@@ -202,7 +202,7 @@ impl FirstInstrument {
         });
         let mut install = false;
         let mut close = false;
-        let response = egui::Modal::new(egui::Id::new("first_instrument")).show(ctx, |ui| {
+        let response = egui::Modal::new(egui::Id::unique("first_instrument")).show(ctx, |ui| {
             ui.set_max_width(540.0);
             match &state.dialog {
                 Dialog::Hidden => {}

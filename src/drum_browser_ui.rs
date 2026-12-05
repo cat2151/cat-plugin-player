@@ -34,7 +34,8 @@ impl App {
                 .with_title("Drum kits")
                 .with_inner_size([layout::INITIAL_WIDTH, 750.0])
                 .with_min_inner_size([360.0, 300.0]),
-            |ctx, _| {
+            |ui, _| {
+                let ctx = &ui.ctx().clone();
                 if focus {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
@@ -57,7 +58,7 @@ impl App {
                         },
                     );
                 }
-                self.draw_drum_browser(ctx);
+                self.draw_drum_browser(ui);
                 crate::command_palette::end(ctx, input);
                 ctx.request_repaint_after(std::time::Duration::from_millis(50));
                 ctx.request_repaint_after_for(
@@ -68,7 +69,8 @@ impl App {
         );
     }
 
-    pub(crate) fn draw_drum_browser(&mut self, ctx: &egui::Context) {
+    pub(crate) fn draw_drum_browser(&mut self, ui: &mut egui::Ui) {
+        let ctx = &ui.ctx().clone();
         if ctx.input(|i| i.viewport().close_requested()) {
             self.close_drum_browser();
             return;
@@ -77,7 +79,7 @@ impl App {
         if !self.drum_browser.open {
             return;
         }
-        egui::TopBottomPanel::top("drum_search").show(ctx, |ui| {
+        egui::Panel::top("drum_search").show(ui, |ui| {
             let live = self.live_resident_kit();
             if self.resident_kit() && !live {
                 ui.horizontal(|ui| {
@@ -120,7 +122,7 @@ impl App {
                 }
             });
         });
-        egui::TopBottomPanel::bottom("drum_status").show(ctx, |ui| {
+        egui::Panel::bottom("drum_status").show(ui, |ui| {
             if let Some(error) = &self.drum_browser.error {
                 ui.colored_label(egui::Color32::YELLOW, error);
             }
@@ -130,7 +132,7 @@ impl App {
             ui.add(egui::Label::new(&self.status).truncate())
                 .on_hover_text(&self.status);
         });
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.fit_drum_window(ui);
             let area = ui.available_rect_before_wrap();
             let gap = ui.spacing().item_spacing.x;
@@ -158,7 +160,7 @@ impl App {
                 |ui| self.drum_note_rows(ui),
             );
             #[cfg(test)]
-            ctx.data_mut(|d| d.insert_temp(egui::Id::new("drum_panes"), [left, right]));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("drum_panes"), [left, right]));
         });
         self.drum_browser.scroll = false;
     }

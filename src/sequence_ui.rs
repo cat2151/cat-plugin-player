@@ -270,7 +270,7 @@ M: toggle all rows between sweep and -"
 /// A patch change sets fixed values back to "-" (ADR 0036).
 fn modulation_selector(
     ui: &mut egui::Ui,
-    id: impl std::hash::Hash,
+    id: impl std::hash::Hash + std::fmt::Debug,
     choice: &mut Option<SequenceModulation>,
     sweep_limited: bool,
     hover: &str,

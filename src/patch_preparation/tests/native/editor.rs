@@ -23,13 +23,13 @@ fn native_mml_editor_keys_and_patch_transport() {
         modifiers: egui::Modifiers::NONE,
     };
     let frame = |app: &mut App, events: Vec<egui::Event>| {
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_pass(
             egui::RawInput {
                 events,
                 ..Default::default()
             },
             |ctx| app.mml_editor(ctx),
-        );
+        ));
     };
     frame(
         &mut app,

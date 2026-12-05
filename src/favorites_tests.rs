@@ -236,8 +236,8 @@ fn native_favorites_restore_both_slots_without_overwriting_snapshots() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input(), |ctx| app.library_panel(ctx));
-    let frame = ctx.run(input(), |ctx| app.library_panel(ctx));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
     let position = frame
         .shapes
         .iter()
@@ -261,7 +261,7 @@ fn native_favorites_restore_both_slots_without_overwriting_snapshots() {
                 modifiers: Default::default(),
             },
         ];
-        let _ = ctx.run(input, |ctx| app.library_panel(ctx));
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| app.library_panel(ui)));
     }
     assert_eq!(
         app.sequence_pattern, first.sequence_pattern,
@@ -360,8 +360,8 @@ pub(super) fn click_favorite(app: &mut App, name: &str, width: f32, connected: b
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input(), |ctx| app.library_panel(ctx));
-    let frame = ctx.run(input(), |ctx| app.library_panel(ctx));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.library_panel(ui)));
     let mut position = None;
     let mut kind_visible = false;
     let mut hint_visible = false;
@@ -394,7 +394,7 @@ pub(super) fn click_favorite(app: &mut App, name: &str, width: f32, connected: b
                 modifiers: Default::default(),
             },
         ];
-        let _ = ctx.run(input, |ctx| app.library_panel(ctx));
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| app.library_panel(ui)));
     }
     app.filter.clear();
 }

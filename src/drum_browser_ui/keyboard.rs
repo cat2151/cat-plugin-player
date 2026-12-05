@@ -9,10 +9,10 @@ impl App {
                 || events.iter().any(|e| matches!(e, egui::Event::Ime(_)));
             for event in &events {
                 match event {
-                    egui::Event::Ime(egui::ImeEvent::Preedit(text)) => {
+                    egui::Event::Ime(egui::ImeEvent::Preedit { text, .. }) => {
                         self.drum_browser.composing = !text.is_empty()
                     }
-                    egui::Event::Ime(egui::ImeEvent::Commit(_) | egui::ImeEvent::Disabled) => {
+                    egui::Event::Ime(egui::ImeEvent::Commit(_)) => {
                         self.drum_browser.composing = false
                     }
                     _ => {}

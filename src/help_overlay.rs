@@ -165,7 +165,7 @@ const EFFECT: &[Group] = &[
 ];
 
 fn id(ctx: &egui::Context) -> egui::Id {
-    egui::Id::new("help_overlay").with(ctx.viewport_id())
+    egui::Id::unique("help_overlay").with(ctx.viewport_id())
 }
 
 pub(crate) fn open(ctx: &egui::Context, page: Page) {
@@ -228,7 +228,7 @@ pub(crate) fn show(ctx: &egui::Context, page: Page) {
         Page::DrumSelect => DRUM_SELECT,
         Page::DrumLive => DRUM_LIVE,
     };
-    let dark = ctx.style().visuals.dark_mode;
+    let dark = ctx.global_style().visuals.dark_mode;
     egui::Area::new(id)
         .order(egui::Order::Tooltip)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)

@@ -3,7 +3,7 @@ use super::*;
 use crate::patch_browser_catalog::{tests::candidate, Snapshot};
 
 fn painted(browser: &mut Browser, ctx: &egui::Context) -> Vec<String> {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -11,8 +11,8 @@ fn painted(browser: &mut Browser, ctx: &egui::Context) -> Vec<String> {
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, "test"),
-    );
+        |ui| browser.show(ui, None, "test"),
+    ));
     output
         .shapes
         .iter()
@@ -195,13 +195,13 @@ fn brackets_step_through_listed_types_and_wrap() {
             modifiers: egui::Modifiers::NONE,
         };
         let _ = painted(&mut browser, &ctx);
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 events: vec![event],
                 ..Default::default()
             },
-            |ctx| browser.show(ctx, None, "test"),
-        );
+            |ui| browser.show(ui, None, "test"),
+        ));
         (browser.preset, browser.results.len())
     };
     assert_eq!(press(Key::CloseBracket), (kick, 1));

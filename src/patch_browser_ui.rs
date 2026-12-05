@@ -66,7 +66,8 @@ impl App {
                 .is_some_and(|s| s.browser_only.is_some());
             let mut action = None;
             let mut exit_selection = false;
-            ctx.show_viewport_immediate(browser_viewport(), builder, |ctx, _class| {
+            ctx.show_viewport_immediate(browser_viewport(), builder, |ui, _class| {
+                let ctx = &ui.ctx().clone();
                 self.catalog_startup.observe_activity(ctx);
                 let palette_input = crate::command_palette::begin(
                     ctx,
@@ -77,15 +78,15 @@ impl App {
                 if focus {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
-                crate::selection::show_error(ctx, selection_error.as_deref());
-                action = crate::selection_ui::toolbar(ctx, browser_only, false);
+                crate::selection::show_error(ui, selection_error.as_deref());
+                action = crate::selection_ui::toolbar(ui, browser_only, false);
                 if exits && crate::selection::exit_key(ctx) {
                     ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                     exit_selection = true;
                     return;
                 }
                 self.patch_browser
-                    .show(ctx, self.patch_catalog.notice(), &self.status);
+                    .show(ui, self.patch_catalog.notice(), &self.status);
                 crate::command_palette::end(ctx, palette_input);
                 // The live Host dispatcher remains in the root main-thread update.
                 // Child focus and worker progress must keep that update awake.
@@ -110,7 +111,8 @@ impl App {
 }
 
 impl Browser {
-    fn show(&mut self, ctx: &egui::Context, notice: Option<&str>, status: &str) {
+    fn show(&mut self, ui: &mut egui::Ui, notice: Option<&str>, status: &str) {
+        let ctx = &ui.ctx().clone();
         if !self.open {
             return;
         }
@@ -130,7 +132,7 @@ impl Browser {
             .is_some_and(|ticket| ticket.candidate.measurement.is_heavy_offline_load());
         let child =
             confirming || heavy_progress || browser.solo_draft.is_some() || browser.condition_menu;
-        browser.body(ctx, notice, status, !child);
+        browser.body(ui, notice, status, !child);
         if browser.solo_draft.is_some() {
             browser.solo_overlay(ctx);
             return;
@@ -143,8 +145,8 @@ impl Browser {
             let ticket = browser.requests.confirmation.as_ref().unwrap().clone();
             crate::japanese_font::add(ctx);
             let response =
-                egui::Modal::new(egui::Id::new("heavy_patch_confirmation")).show(ctx, |ui| {
-                    ui.set_max_width((ctx.screen_rect().width() - 48.0).max(200.0));
+                egui::Modal::new(egui::Id::unique("heavy_patch_confirmation")).show(ctx, |ui| {
+                    ui.set_max_width((ctx.content_rect().width() - 48.0).max(200.0));
                     ui.heading("Confirm sample load");
                     ui.label(format!(
                         "{} — {}",
@@ -168,7 +170,7 @@ impl Browser {
             }
             return;
         } else if heavy_progress {
-            egui::Modal::new(egui::Id::new("heavy_patch_progress")).show(ctx, |ui| {
+            egui::Modal::new(egui::Id::unique("heavy_patch_progress")).show(ctx, |ui| {
                 ui.heading("Loading confirmed patch");
                 ui.spinner();
                 ui.label(status);
@@ -195,9 +197,9 @@ impl Browser {
 }
 
 impl Browser {
-    fn body(&mut self, ctx: &egui::Context, notice: Option<&str>, status: &str, enabled: bool) {
-        self.status_panel(ctx, status);
-        egui::CentralPanel::default().show(ctx, |ui| {
+    fn body(&mut self, ui: &mut egui::Ui, notice: Option<&str>, status: &str, enabled: bool) {
+        self.status_panel(ui, status);
+        egui::CentralPanel::default().show(ui, |ui| {
             if let Some(notice) = notice {
                 ui.label(notice);
             } else if let Some(error) = &self.build_error {
@@ -262,7 +264,7 @@ impl Browser {
         }
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Slash)) {
             // The typed "/" arrives in the same frame; the field gains focus only afterwards.
-            ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("patch_browser_search")));
+            ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("patch_browser_search")));
             return;
         }
         if self.error.is_some() {

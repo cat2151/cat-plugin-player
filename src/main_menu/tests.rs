@@ -32,16 +32,16 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, enabled: bool) -> (Vec<(Menu, 
         })
         .collect();
     events.extend(releases);
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events,
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             keyboard(ctx, enabled);
             exit = crate::selection::exit_key(ctx);
             space = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Space));
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 for menu in [Menu::Settings, Menu::Analysis] {
                     menu.button(ui, |ui| {
                         ui.label("Menu");
@@ -58,7 +58,7 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, enabled: bool) -> (Vec<(Menu, 
                 }
             });
         },
-    );
+    ));
     (actions, exit, space)
 }
 
@@ -79,10 +79,10 @@ fn prefixes_open_without_executing_and_actions_close_only_their_menu() {
         for action in keys {
             let ctx = egui::Context::default();
             assert!(frame(&ctx, vec![key(prefix)], true).0.is_empty());
-            assert!(ctx.memory(|m| m.is_popup_open(menu.id())));
+            assert!(egui::Popup::is_id_open(&ctx, menu.id()));
             let result = frame(&ctx, vec![key(action), Event::Text("x".into())], true);
             assert!(result.0 == vec![(menu, action)]);
-            assert!(!ctx.memory(|m| m.any_popup_open()));
+            assert!(!egui::Popup::is_any_open(&ctx));
             assert!(ctx.input(|i| i.events.iter().all(|e| !matches!(e, Event::Text(_)))));
         }
     }
@@ -93,16 +93,16 @@ fn old_direct_keys_do_nothing_and_wrong_menu_keys_cannot_escape() {
     let ctx = egui::Context::default();
     for k in [Key::O, Key::N, Key::Y, Key::P, Key::C, Key::Z, Key::G] {
         assert!(frame(&ctx, vec![key(k)], true).0.is_empty());
-        assert!(!ctx.memory(|m| m.any_popup_open()));
+        assert!(!egui::Popup::is_any_open(&ctx));
     }
     frame(&ctx, vec![key(Key::D)], true);
     for k in [Key::A, Key::Space, Key::Q] {
         let result = frame(&ctx, vec![key(k)], true);
         assert!(result.0.is_empty() && !result.1 && !result.2);
-        assert!(ctx.memory(|m| m.is_popup_open(Menu::Settings.id())));
+        assert!(egui::Popup::is_id_open(&ctx, Menu::Settings.id()));
     }
     assert!(!frame(&ctx, vec![key(Key::Escape)], true).1);
-    assert!(!ctx.memory(|m| m.any_popup_open()));
+    assert!(!egui::Popup::is_any_open(&ctx));
     assert!(frame(&ctx, vec![key(Key::Escape)], true).1);
     assert!(frame(&ctx, vec![key(Key::Space)], true).2);
 }
@@ -112,36 +112,36 @@ fn disabled_text_modified_and_repeated_prefixes_do_not_open() {
     let ctx = egui::Context::default();
     for prefix in [Key::D, Key::A] {
         frame(&ctx, vec![key(prefix)], false);
-        assert!(!ctx.memory(|m| m.any_popup_open()));
+        assert!(!egui::Popup::is_any_open(&ctx));
         let mut modified = key(prefix);
         if let Event::Key { modifiers, .. } = &mut modified {
             *modifiers = egui::Modifiers::CTRL;
         }
         frame(&ctx, vec![modified], true);
-        assert!(!ctx.memory(|m| m.any_popup_open()));
+        assert!(!egui::Popup::is_any_open(&ctx));
         let mut repeat = key(prefix);
         if let Event::Key { repeat, .. } = &mut repeat {
             *repeat = true;
         }
         // egui derives repeat from held keys rather than trusting RawInput's flag.
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_pass(
             egui::RawInput {
                 events: vec![key(prefix)],
                 ..Default::default()
             },
             |_| {},
-        );
+        ));
         frame(&ctx, vec![repeat], true);
-        assert!(!ctx.memory(|m| m.any_popup_open()));
+        assert!(!egui::Popup::is_any_open(&ctx));
     }
     let mut text = String::new();
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(Default::default(), |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.text_edit_singleline(&mut text).request_focus();
         });
-    });
+    }));
     frame(&ctx, vec![key(Key::D), Event::Text("d".into())], true);
-    assert!(!ctx.memory(|m| m.any_popup_open()));
+    assert!(!egui::Popup::is_any_open(&ctx));
     assert!(ctx.input(|i| i
         .events
         .iter()
@@ -154,7 +154,7 @@ fn fast_two_strokes_in_one_frame_work_and_disabled_state_cancels() {
     assert!(frame(&ctx, vec![key(Key::A), key(Key::C)], true).0 == vec![(Menu::Analysis, Key::C)]);
     frame(&ctx, vec![key(Key::D)], true);
     frame(&ctx, vec![], false);
-    assert!(!ctx.memory(|m| m.any_popup_open()));
+    assert!(!egui::Popup::is_any_open(&ctx));
     assert!(frame(&ctx, vec![key(Key::O)], true).0.is_empty());
 }
 
@@ -162,7 +162,7 @@ fn fast_two_strokes_in_one_frame_work_and_disabled_state_cancels() {
 fn mouse_open_uses_the_same_key_scope_and_outside_click_closes() {
     let ctx = egui::Context::default();
     let draw = |events| {
-        ctx.run(
+        crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -171,15 +171,15 @@ fn mouse_open_uses_the_same_key_scope_and_outside_click_closes() {
                 events,
                 ..Default::default()
             },
-            |ctx| {
-                keyboard(ctx, true);
-                egui::CentralPanel::default().show(ctx, |ui| {
+            |ui| {
+                keyboard(&ctx, true);
+                egui::CentralPanel::default().show(ui, |ui| {
                     Menu::Settings.button(ui, |ui| {
                         ui.label("Settings contents");
                     });
                 });
             },
-        )
+        ))
     };
     draw(vec![]);
     let output = draw(vec![]);
@@ -209,12 +209,12 @@ fn mouse_open_uses_the_same_key_scope_and_outside_click_closes() {
         }
     };
     click(button);
-    assert!(ctx.memory(|m| m.is_popup_open(Menu::Settings.id())));
+    assert!(egui::Popup::is_id_open(&ctx, Menu::Settings.id()));
     assert!(frame(&ctx, vec![key(Key::O)], true).0 == vec![(Menu::Settings, Key::O)]);
     draw(vec![key(Key::D)]);
-    assert!(ctx.memory(|m| m.is_popup_open(Menu::Settings.id())));
+    assert!(egui::Popup::is_id_open(&ctx, Menu::Settings.id()));
     click(egui::pos2(850.0, 550.0));
-    assert!(!ctx.memory(|m| m.any_popup_open()));
+    assert!(!egui::Popup::is_any_open(&ctx));
 }
 
 #[test]
@@ -223,15 +223,15 @@ fn settings_menu_has_readable_width_beside_a_right_aligned_button() {
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 600.0));
     let label = "Show only CLAP for duplicate plugins (D)";
     let draw = |events| {
-        ctx.run(
+        crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(screen),
                 events,
                 ..Default::default()
             },
-            |ctx| {
-                keyboard(ctx, true);
-                egui::CentralPanel::default().show(ctx, |ui| {
+            |ui| {
+                keyboard(&ctx, true);
+                egui::CentralPanel::default().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label("Favorites / History / Plugins");
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -246,7 +246,7 @@ fn settings_menu_has_readable_width_beside_a_right_aligned_button() {
                     });
                 });
             },
-        )
+        ))
     };
     draw(vec![key(Key::D)]);
     draw(vec![]);

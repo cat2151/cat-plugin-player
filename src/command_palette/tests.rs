@@ -44,7 +44,7 @@ pub(super) fn commands() -> Vec<Command> {
 
 pub(super) fn frame(ctx: &egui::Context, events: Vec<Event>, allowed: bool) -> Vec<Event> {
     let mut background = Vec::new();
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -53,15 +53,15 @@ pub(super) fn frame(ctx: &egui::Context, events: Vec<Event>, allowed: bool) -> V
             events,
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             let input = begin(ctx, commands(), allowed);
             background = ctx.input(|i| i.events.clone());
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 ui.label("Background");
             });
             end(ctx, input);
         },
-    );
+    ));
     background
 }
 
@@ -94,7 +94,7 @@ fn search_accepts_multiple_words_case_and_japanese() {
 #[test]
 fn search_and_escape_are_isolated_and_restore_focus() {
     let ctx = egui::Context::default();
-    let original = egui::Id::new("original-filter");
+    let original = egui::Id::unique("original-filter");
     ctx.memory_mut(|m| m.request_focus(original));
     open(&ctx);
     assert!(frame(
@@ -172,7 +172,10 @@ fn ime_enter_and_same_frame_text_do_not_run_a_command() {
     frame(
         &ctx,
         vec![
-            Event::Ime(egui::ImeEvent::Preedit("音".into())),
+            Event::Ime(egui::ImeEvent::Preedit {
+                text: "音".into(),
+                active_range_chars: None,
+            }),
             key(Key::Enter, Modifiers::NONE),
         ],
         true,
@@ -264,7 +267,7 @@ fn menu_commands_use_the_existing_prefix_dispatcher() {
                 ..Default::default()
             },
         );
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
             let commands = vec![Command::new(
                 "menu-command",
                 "Menu command",
@@ -279,7 +282,7 @@ fn menu_commands_use_the_existing_prefix_dispatcher() {
             assert!(menu.take(ctx, action));
             assert!(!menu.take(ctx, action));
             assert!(!crate::selection::exit_key(ctx));
-        });
+        }));
     }
 }
 
@@ -290,22 +293,22 @@ fn extra_layout_pass_does_not_dispatch_early_or_replay_enter() {
     open(&ctx);
     frame(&ctx, vec![Event::Text("velocity".into())], true);
     let mut passes = 0;
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events: vec![key(Key::Enter, Modifiers::NONE)],
             ..Default::default()
         },
-        |ctx| {
-            let input = begin(ctx, commands(), true);
+        |ui| {
+            let input = begin(&ctx, commands(), true);
             assert!(ctx.input(|i| i.events.is_empty()));
-            egui::CentralPanel::default().show(ctx, |_| {});
-            end(ctx, input);
+            egui::CentralPanel::default().show(ui, |_| {});
+            end(&ctx, input);
             passes += 1;
             if passes == 1 {
                 ctx.request_discard("palette regression");
             }
         },
-    );
+    ));
     assert_eq!(passes, 2);
     assert_eq!(state(&ctx).pending, Some("Next velocity"));
     assert!(matches!(
@@ -319,7 +322,7 @@ fn extra_layout_pass_does_not_dispatch_early_or_replay_enter() {
 fn pointer_and_scroll_are_suspended_while_palette_owns_input() {
     let ctx = egui::Context::default();
     open(&ctx);
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events: vec![Event::PointerButton {
                 pos: egui::pos2(10.0, 10.0),
@@ -335,7 +338,7 @@ fn pointer_and_scroll_are_suspended_while_palette_owns_input() {
             assert!(ctx.input(|i| i.events.is_empty()));
             end(ctx, input);
         },
-    );
+    ));
 }
 
 #[test]
@@ -358,7 +361,7 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
     app.initialize_favorites();
     let ctx = egui::Context::default();
     let draw = |app: &mut crate::App, events| {
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -367,16 +370,16 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
                 events,
                 ..Default::default()
             },
-            |ctx| {
-                let input = begin(ctx, main_commands(app), !app.mml_input.open);
-                crate::main_menu::keyboard(ctx, true);
-                app.mml_editor(ctx);
-                egui::TopBottomPanel::top("controls").show(ctx, |ui| app.playback_controls(ui));
-                app.scope_panel(ctx, false);
-                app.library_panel(ctx);
-                end(ctx, input);
+            |ui| {
+                let input = begin(&ctx, main_commands(app), !app.mml_input.open);
+                crate::main_menu::keyboard(&ctx, true);
+                app.mml_editor(&ctx);
+                egui::Panel::top("controls").show(ui, |ui| app.playback_controls(ui));
+                app.scope_panel(ui, false);
+                app.library_panel(ui);
+                end(&ctx, input);
             },
-        );
+        ));
     };
     let run = |app: &mut crate::App, query: &str| {
         draw(app, vec![key(Key::P, Modifiers::CTRL | Modifiers::SHIFT)]);
@@ -395,7 +398,7 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
     run(&mut app, "filter library");
     assert_eq!(
         ctx.memory(|m| m.focused()),
-        Some(egui::Id::new("library_filter"))
+        Some(egui::Id::unique("library_filter"))
     );
     assert!(app.filter.is_empty());
     run(&mut app, "edit mml");

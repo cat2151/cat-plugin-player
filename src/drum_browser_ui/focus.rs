@@ -54,7 +54,7 @@ mod tests {
 
     fn glowing_rects(focused: usize, time: f64) -> Vec<(egui::Rect, egui::Stroke)> {
         let ctx = egui::Context::default();
-        let output = ctx.run(
+        let output = crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 time: Some(time),
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -63,8 +63,8 @@ mod tests {
                 )),
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     for (index, title) in ["Kits", "Notes"].iter().enumerate() {
                         let rect = egui::Rect::from_min_size(
                             egui::pos2(10.0 + index as f32 * 340.0, 10.0),
@@ -80,7 +80,7 @@ mod tests {
                     }
                 });
             },
-        );
+        ));
         fn collect(shape: &egui::Shape, result: &mut Vec<(egui::Rect, egui::Stroke)>) {
             match shape {
                 egui::Shape::Rect(r) if r.stroke.width == 2.0 => result.push((r.rect, r.stroke)),

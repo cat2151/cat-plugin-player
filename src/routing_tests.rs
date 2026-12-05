@@ -274,7 +274,9 @@ fn press_b(app: &mut App) {
         }],
         ..Default::default()
     };
-    let _ = egui::Context::default().run(input, |ctx| app.routing_panel(ctx, false));
+    let _ = crate::egui_frame::headless(
+        egui::Context::default().run_ui(input, |ui| app.routing_panel(ui, false)),
+    );
 }
 
 fn settle(app: &mut App) {

@@ -44,7 +44,7 @@ struct Store {
 }
 
 fn id() -> egui::Id {
-    egui::Id::new("command-palette-history")
+    egui::Id::unique("command-palette-history")
 }
 
 pub(super) fn configure(ctx: &egui::Context, config: Option<&std::path::Path>) {

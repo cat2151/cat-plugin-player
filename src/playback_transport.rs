@@ -142,11 +142,11 @@ mod tests {
                 events: vec![event],
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
+            let _ = crate::egui_frame::headless(ctx.run_pass(input, |ctx| {
                 assert_eq!(take_transport_shortcut(ctx, enabled), expected);
                 assert_eq!(ctx.input(|i| i.events.is_empty()), consumed);
                 assert!(!take_transport_shortcut(ctx, enabled));
-            });
+            }));
         }
     }
 
@@ -154,11 +154,11 @@ mod tests {
     fn space_in_focused_text_edit_remains_available_for_typing() {
         let ctx = egui::Context::default();
         let mut text = String::new();
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = crate::egui_frame::headless(ctx.run_ui(Default::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 ui.text_edit_singleline(&mut text).request_focus();
             });
-        });
+        }));
         let input = egui::RawInput {
             events: vec![
                 space(false, egui::Modifiers::NONE),
@@ -166,12 +166,12 @@ mod tests {
             ],
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
-            assert!(!take_transport_shortcut(ctx, true));
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+            assert!(!take_transport_shortcut(&ctx, true));
+            egui::CentralPanel::default().show(ui, |ui| {
                 ui.text_edit_singleline(&mut text);
             });
-        });
+        }));
         assert_eq!(text, " ");
     }
 }

@@ -40,7 +40,7 @@ fn patch_names_with_warning_words_do_not_create_a_success_footer() {
 }
 
 fn draw(browser: &mut Browser, ctx: &egui::Context, status: &str) -> (Vec<String>, f32) {
-    let output = ctx.run(
+    let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -48,8 +48,8 @@ fn draw(browser: &mut Browser, ctx: &egui::Context, status: &str) -> (Vec<String
             )),
             ..Default::default()
         },
-        |ctx| browser.show(ctx, None, status),
-    );
+        |ui| browser.show(ui, None, status),
+    ));
     let texts = output
         .shapes
         .iter()
@@ -59,7 +59,7 @@ fn draw(browser: &mut Browser, ctx: &egui::Context, status: &str) -> (Vec<String
         })
         .collect();
     let height = ctx.data(|data| {
-        data.get_temp::<[egui::Rect; 3]>(egui::Id::new("browser_panes"))
+        data.get_temp::<[egui::Rect; 3]>(egui::Id::unique("browser_panes"))
             .unwrap()[2]
             .height()
     });

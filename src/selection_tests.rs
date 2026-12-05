@@ -389,14 +389,14 @@ fn save_failure_keeps_input_and_can_retry_without_losing_selection() {
 #[test]
 fn q_in_text_is_consumed_as_text_and_escape_always_requests_save() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("query");
+    let id = egui::Id::unique("query");
     let mut query = String::new();
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(Default::default(), |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.add(egui::TextEdit::singleline(&mut query).id(id))
                 .request_focus();
         });
-    });
+    }));
     let event = |key| egui::Event::Key {
         key,
         physical_key: None,
@@ -408,14 +408,14 @@ fn q_in_text_is_consumed_as_text_and_escape_always_requests_save() {
         events: vec![event(egui::Key::Q), egui::Event::Text("q".into())],
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
-        assert!(!exit_key(ctx));
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+        assert!(!exit_key(&ctx));
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.add(egui::TextEdit::singleline(&mut query).id(id));
         });
-    });
+    }));
     assert_eq!(query, "q");
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events: vec![event(egui::Key::Escape)],
             ..Default::default()
@@ -423,9 +423,9 @@ fn q_in_text_is_consumed_as_text_and_escape_always_requests_save() {
         |ctx| {
             assert!(exit_key(ctx));
         },
-    );
+    ));
     ctx.memory_mut(|m| m.surrender_focus(id));
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_pass(
         egui::RawInput {
             events: vec![event(egui::Key::Q)],
             ..Default::default()
@@ -433,5 +433,5 @@ fn q_in_text_is_consumed_as_text_and_escape_always_requests_save() {
         |ctx| {
             assert!(exit_key(ctx));
         },
-    );
+    ));
 }

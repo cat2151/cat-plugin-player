@@ -21,15 +21,15 @@ fn favorite_ignores_repeats_modifiers_and_disabled_actions() {
     ] {
         let ctx = egui::Context::default();
         if repeat {
-            let _ = ctx.run(
+            let _ = crate::egui_frame::headless(ctx.run_pass(
                 egui::RawInput {
                     events: vec![key(egui::Key::F, false, modifiers)],
                     ..Default::default()
                 },
                 |_| {},
-            );
+            ));
         }
-        let _ = ctx.run(
+        let _ = crate::egui_frame::headless(ctx.run_pass(
             egui::RawInput {
                 events: vec![key(egui::Key::F, repeat, modifiers)],
                 ..Default::default()
@@ -38,7 +38,7 @@ fn favorite_ignores_repeats_modifiers_and_disabled_actions() {
                 assert_eq!(take_favorite_shortcut(ctx, enabled), expected);
                 assert!(!take_favorite_shortcut(ctx, enabled));
             },
-        );
+        ));
     }
 }
 
@@ -60,26 +60,26 @@ fn native_main_slash_focuses_filter_without_inserting_slash() {
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input(vec![]), |ctx| app.library_panel(ctx));
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(vec![]), |ui| app.library_panel(ui)));
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         input(vec![
             key(egui::Key::Slash, false, egui::Modifiers::NONE),
             egui::Event::Text("/".into()),
         ]),
-        |ctx| app.library_panel(ctx),
-    );
+        |ui| app.library_panel(ui),
+    ));
     assert_eq!(
         ctx.memory(|memory| memory.focused()),
-        Some(egui::Id::new("library_filter"))
+        Some(egui::Id::unique("library_filter"))
     );
     assert!(app.filter.is_empty());
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         input(vec![
             key(egui::Key::F, false, egui::Modifiers::NONE),
             egui::Event::Text("f".into()),
         ]),
-        |ctx| app.library_panel(ctx),
-    );
+        |ui| app.library_panel(ui),
+    ));
     assert_eq!(app.filter, "f");
     assert!(app.favorites.library.entries.is_empty());
 }
@@ -118,16 +118,16 @@ fn native_main_letters_cycle_controls_and_toggle_library_and_analysis() {
             ],
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
-            crate::main_menu::keyboard(ctx, true);
-            egui::TopBottomPanel::top("sequence_controls").show(ctx, |ui| {
+        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+            crate::main_menu::keyboard(&ctx, true);
+            egui::Panel::top("sequence_controls").show(ui, |ui| {
                 app.playback_controls(ui);
             });
             let on_right = app.scope_ui.on_right;
-            app.scope_panel(ctx, on_right);
-            app.routing_panel(ctx, on_right);
-            app.library_panel(ctx);
-        });
+            app.scope_panel(ui, on_right);
+            app.routing_panel(ui, on_right);
+            app.library_panel(ui);
+        }));
     };
     let sequence = app.selected_sequence;
     let velocity = app.sequence_velocity;

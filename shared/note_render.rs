@@ -21,13 +21,13 @@ impl Render {
     }
 
     fn scheduled_offs(&mut self, mut push: impl FnMut(u32) -> bool) -> bool {
-        for channel in 0..16 {
-            for pitch in 0..128 {
-                while self.scheduled[channel][pitch] > 0 {
+        for (channel, pitches) in self.scheduled.iter_mut().enumerate() {
+            for (pitch, count) in pitches.iter_mut().enumerate() {
+                while *count > 0 {
                     if !push(0x2080_0000 | (channel as u32) << 16 | (pitch as u32) << 8) {
                         return false;
                     }
-                    self.scheduled[channel][pitch] -= 1;
+                    *count -= 1;
                 }
             }
         }

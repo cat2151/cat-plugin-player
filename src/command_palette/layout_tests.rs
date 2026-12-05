@@ -1,12 +1,12 @@
 use super::*;
 
 fn draw(ctx: &egui::Context, size: egui::Vec2) -> egui::FullOutput {
-    ctx.run(
+    crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             let mut commands = vec![
                 Command::new(
                     "random-patch",
@@ -29,10 +29,10 @@ fn draw(ctx: &egui::Context, size: egui::Vec2) -> egui::FullOutput {
                 true,
             ));
             let suspended = begin(ctx, commands, true);
-            egui::CentralPanel::default().show(ctx, |_| {});
+            egui::CentralPanel::default().show(ui, |_| {});
             end(ctx, suspended);
         },
-    )
+    ))
 }
 
 fn settle(ctx: &egui::Context, size: egui::Vec2, query: &str) -> egui::Rect {

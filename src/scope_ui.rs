@@ -32,10 +32,11 @@ impl ScopeUi {
 }
 
 impl App {
-    pub(crate) fn scope_panel(&mut self, ctx: &egui::Context, on_right: bool) {
+    pub(crate) fn scope_panel(&mut self, ui: &mut egui::Ui, on_right: bool) {
+        let ctx = &ui.ctx().clone();
         if !on_right {
-            egui::TopBottomPanel::bottom("audio_analysis_bottom")
-                .show(ctx, |ui| self.analysis_contents(ui, ctx, false));
+            egui::Panel::bottom("audio_analysis_bottom")
+                .show(ui, |ui| self.analysis_contents(ui, ctx, false));
         }
     }
 

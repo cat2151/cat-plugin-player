@@ -11,7 +11,7 @@ fn key(key: Key) -> egui::Event {
 }
 
 fn frame(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) {
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -20,13 +20,13 @@ fn frame(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) {
             events,
             ..Default::default()
         },
-        |ctx| {
+        |ui| {
             if app.drum_browser.editing.is_none() {
                 crate::help_overlay::show(ctx, crate::help_overlay::Page::Drum);
             }
-            app.draw_drum_browser(ctx);
+            app.draw_drum_browser(ui);
         },
-    );
+    ));
 }
 
 #[test]
@@ -91,14 +91,20 @@ fn native_drum_two_panes_keys_search_help_and_heavy_gate() {
     frame(
         &mut app,
         &ctx,
-        vec![egui::Event::Ime(egui::ImeEvent::Preedit("編集中".into()))],
+        vec![egui::Event::Ime(egui::ImeEvent::Preedit {
+            text: "編集中".into(),
+            active_range_chars: None,
+        })],
     );
     frame(&mut app, &ctx, vec![key(Key::Enter)]);
     assert!(app.drum_browser.editing.is_some());
     frame(
         &mut app,
         &ctx,
-        vec![egui::Event::Ime(egui::ImeEvent::Disabled)],
+        vec![egui::Event::Ime(egui::ImeEvent::Preedit {
+            text: String::new(),
+            active_range_chars: None,
+        })],
     );
 
     frame(&mut app, &ctx, vec![key(Key::Escape)]);
@@ -118,7 +124,7 @@ fn native_drum_two_panes_keys_search_help_and_heavy_gate() {
     frame(&mut app, &ctx, vec![key(Key::Escape)]);
     assert!(app.drum_browser.open);
     let panes = ctx
-        .data(|d| d.get_temp::<[egui::Rect; 2]>(egui::Id::new("drum_panes")))
+        .data(|d| d.get_temp::<[egui::Rect; 2]>(egui::Id::unique("drum_panes")))
         .unwrap();
     assert!(panes[0].max.x < panes[1].min.x);
     assert!(panes.iter().all(|p| p.width() > 0.0 && p.height() > 0.0));
@@ -148,11 +154,11 @@ fn native_drum_open_starts_light_audition_but_heavy_waits_and_panes_favor_kit_na
     let ctx = egui::Context::default();
     frame(&mut app, &ctx, vec![]);
     let panes = ctx
-        .data(|d| d.get_temp::<[egui::Rect; 2]>(egui::Id::new("drum_panes")))
+        .data(|d| d.get_temp::<[egui::Rect; 2]>(egui::Id::unique("drum_panes")))
         .unwrap();
     assert!(panes[0].width() > panes[1].width() * 1.7);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let left = app.drum_left_width(ui, 1200.0);
             let wider = app.drum_left_width(ui, 1500.0);
             assert_eq!(
@@ -161,7 +167,7 @@ fn native_drum_open_starts_light_audition_but_heavy_waits_and_panes_favor_kit_na
             );
             assert!(left < 1200.0 * 0.8);
         });
-    });
+    }));
     app.close_drum_browser();
     assert!(app.drum_browser.loading_since.is_none());
     app.drum_browser.kits[0].measurement.sfz_sample_bytes = Some(64_000_000);
@@ -197,15 +203,15 @@ fn native_drum_main_controls_exclude_melodic_transport_and_restore_for_normal_pa
     app.sequence_pattern = crate::SequencePattern::Off;
     assert!(app.drum_kit_active());
     let ctx = egui::Context::default();
-    let _ = ctx.run(
+    let _ = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             events: vec![key(Key::Space), key(Key::S)],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| app.sequence_controls(ui));
+        |ui| {
+            egui::CentralPanel::default().show(ui, |ui| app.sequence_controls(ui));
         },
-    );
+    ));
     assert_eq!(app.sequence_pattern, crate::SequencePattern::Off);
     app.patch_browser
         .requests

@@ -45,7 +45,7 @@ fn migemo_searches_japanese_description_and_preserves_literal_and_search() {
 fn typing_romaji_filters_visible_rows_and_enter_dispatches_the_match() {
     let ctx = egui::Context::default();
     let frame = |events| {
-        ctx.run(
+        crate::egui_frame::headless(ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -54,12 +54,12 @@ fn typing_romaji_filters_visible_rows_and_enter_dispatches_the_match() {
                 events,
                 ..Default::default()
             },
-            |ctx| {
-                let suspended = begin(ctx, vec![plugin_command()], true);
-                egui::CentralPanel::default().show(ctx, |_| {});
-                end(ctx, suspended);
+            |ui| {
+                let suspended = begin(&ctx, vec![plugin_command()], true);
+                egui::CentralPanel::default().show(ui, |_| {});
+                end(&ctx, suspended);
             },
-        )
+        ))
     };
     save(
         &ctx,
