@@ -61,7 +61,7 @@ impl Catalog {
         catalog
     }
     pub fn update(&mut self, rendered: bool, ctx: &egui::Context) -> Option<String> {
-        self.update_with(rendered, load, {
+        self.update_with(rendered, load_after_portable, {
             let ctx = ctx.clone();
             move || ctx.request_repaint()
         })
@@ -174,6 +174,29 @@ fn loaded() -> Result<cmrt_tui_core::patch_catalog_cache::LoadedPatchCatalogCach
     loaded.map_err(|error| format!("{error:#}"))
 }
 
+/// The worker's load: cmrt's cache is first built from its portable/ files when absent
+/// (fetched from cat-music-patterns if needed), so the Surge XT catalog is only the fallback.
+fn load_after_portable() -> LoadResult {
+    if !cfg!(feature = "recording-mode") {
+        prepare_from_portable();
+    }
+    load()
+}
+
+fn prepare_from_portable() {
+    use cmrt_tui_core::patch_catalog_cache::portable;
+    match portable::prepare_with_cmrt_config() {
+        Ok(portable::Prepared::Existing) => {}
+        Ok(portable::Prepared::Converted(summary)) => {
+            eprintln!("{}", summary.log_line());
+            for error in &summary.conversion.version_errors {
+                eprintln!("Patch catalog from portable/: version unavailable: {error}");
+            }
+        }
+        Err(error) => eprintln!("Patch catalog from portable/ failed: {error:#}"),
+    }
+}
+
 pub(crate) fn load() -> LoadResult {
     let mut candidates = candidates(loaded()?)?;
     crate::plugin_specific::apply_measured_patch_categories(&mut candidates);
@@ -190,7 +213,9 @@ pub(crate) fn roots() -> Result<Vec<(String, Vec<String>)>, String> {
         .filter_map(|plugin| {
             let roots = match &plugin.base {
                 cmrt_core::PatchBase::Shared(base) => vec![base.clone()],
-                cmrt_core::PatchBase::PerRoot(roots) => roots.clone(),
+                cmrt_core::PatchBase::PerRoot(roots) => {
+                    roots.iter().map(|root| root.dir.clone()).collect()
+                }
                 cmrt_core::PatchBase::None => plugin.dirs.clone(),
             };
             Some((plugin.plugin_id.clone()?, roots))

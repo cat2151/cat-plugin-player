@@ -8,6 +8,9 @@
 - patch browser の候補の読み元を、cmrt の `patch_catalog_cache::cache_file_path()` が**存在するか**で選ぶ。
   存在すれば従来どおり cmrt の `load()`。存在しなければ Surge XT 用 catalog を `load_from()` で読む。
   存在するが読めない場合は従来どおりエラーとし、Surge XT 用へは切り替えない。候補を組む処理は共通（[ADR 0019](0019-random-patch-all-catalog.md)）。
+- この判定の前に、catalog worker で cmrt-tui-core の `portable::prepare_with_cmrt_config()` を呼び、cmrt の catalog が無ければ
+  cmrt の `portable/`（無ければ cat-music-patterns の `cmrt-portable/` から取得）から作る（cmrt `docs/adr/0035-portable-shared-via-cat-music-patterns.md`）。
+  Surge XT 用 catalog は、それが失敗したときの保険として残す（user 承認）。`recording-mode` では呼ばない。
 - Surge XT 用 catalog は `https://raw.githubusercontent.com/cat2151/cat-music-patterns/main/surge-xt-patch-catalog.json`。
   既存の catalog worker（[ADR 0014](0014-random-surge-patch-catalog.md)）の中で、起動ごとに1回取得する。タイムアウトは全体で10秒。
 - 取得した bytes は保存先と同じディレクトリの一時ファイルに書き、cmrt の `load_from()` が通ったときだけ
@@ -38,5 +41,5 @@
 - Surge XT 1.3.4 から生成した catalog は 3008 patch・1 plugin・`format_version` 5 で、そこから候補 3008 件が組めた。
 - 作者の cmrt catalog には、Surge XT 1.3.4 に無い 163 件が残っていた。script のディスク突き合わせでこれを落とす。
 - Surge XT が版上げされると、増えた音色は一覧に出ず、消えた音色を選ぶと準備失敗になる。script を流し直して cat-music-patterns を更新する。
-- cmrt の catalog が無く Surge XT 以外の音源だけがある環境では、patch browser は空のまま。
+- cmrt の catalog が無く、`portable/` からも作れず、Surge XT 以外の音源だけがある環境では、patch browser は空のまま。
 - 取得が終わるまで（最大10秒）`Loading catalog...` のまま。
