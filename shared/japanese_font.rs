@@ -14,6 +14,10 @@ fn needed(text: &str) -> bool {
     })
 }
 
+#[allow(
+    dead_code,
+    reason = "Consumers that only embed the installer do not inspect browser text."
+)]
 pub(crate) fn add_for_text(ctx: &egui::Context, text: &str) {
     if !text.is_ascii()
         && !ctx.data(|data| data.get_temp::<bool>(key()).unwrap_or(false))

@@ -32,11 +32,17 @@ original = path.read_bytes()
 path.write_bytes(original.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 repair.generate(source, output)
 assert result.read_bytes() == first
-path.write_bytes(original + b"// upstream change\n")
+comment = b"// Unrelated upstream comment\n"
+path.write_bytes(original + b"\n" + comment)
+repair.generate(source, output)
+first = result.read_bytes()
+assert first.endswith(comment)
+path.write_bytes(path.read_bytes().replace(b"applicationDataDirectory(dir);",
+                                          b"applicationDataDirectory({});", 1))
 try:
     repair.generate(source, output)
 except RuntimeError as error:
-    assert all(word in str(error) for word in ("scan-tool-data-dir-race", str(path.resolve()), "condition", "revision", "README.md"))
+    assert all(word in str(error) for word in ("scan-tool-data-dir-race", str(path.resolve()), "expected exactly one data-directory publication", "revision", "README.md")), str(error)
 else:
     raise AssertionError("unexpected input accepted")
 assert result.read_bytes() == first

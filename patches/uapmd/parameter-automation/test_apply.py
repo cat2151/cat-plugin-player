@@ -51,11 +51,20 @@ def test(source, note, state, work):
         shutil.copytree(source / 'vst3', altered_source / 'vst3')
         shutil.copytree(source / 'clap', altered_source / 'clap')
         changed = altered_source / 'vst3' / 'PluginInstanceVST3.Parameters.cpp'
-        changed.write_text(changed.read_text(encoding='utf-8') + '\n// changed upstream\n', encoding='utf-8')
+        comment = '// Unrelated upstream comment\n'
+        changed.write_text(changed.read_text(encoding='utf-8') + '\n' + comment, encoding='utf-8')
+        fresh_note, fresh_state = temp / 'fresh-note', temp / 'fresh-state'
+        patch.load_patch('clap-note-dialect').generate(altered_source / 'clap', fresh_note)
+        patch.load_patch('clap-state-load-error').generate(altered_source / 'clap', fresh_note, fresh_state)
+        assert patch.generate(altered_source, fresh_note, fresh_state, output) == names
+        assert comment in (output / 'vst3' / changed.name).read_text(encoding='utf-8')
+        first = snapshot(output)
+        changed.write_text(changed.read_text(encoding='utf-8').replace(
+            'info.flags & ParameterInfo::kIsList,', 'false,'), encoding='utf-8')
         try:
-            patch.generate(altered_source, note, state, output)
+            patch.generate(altered_source, fresh_note, fresh_state, output)
         except RuntimeError as error:
-            assert 'baseline SHA256 mismatch' in str(error)
+            assert all(s in str(error) for s in (str(changed), 'expected exactly one anchor', 'kIsList')), str(error)
         else:
             raise AssertionError('unknown upstream accepted')
         assert first == snapshot(output)

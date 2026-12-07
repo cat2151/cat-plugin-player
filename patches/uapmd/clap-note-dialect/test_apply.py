@@ -35,9 +35,9 @@ assert repair.generate(source, output) == names
 assert snapshot(source) == before, "input changed"
 assert snapshot(output) == first, "reapply differs"
 assert {p.name: p.stat().st_mtime_ns for p in output.iterdir()} == times, "reapply rewrote identical files"
-for name in repair.BASELINES:
+for name in repair.PATCHED_FILES:
     path = source / name
-    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 crlf = snapshot(source)
 assert repair.generate(source, output) == names
 assert snapshot(source) == crlf and snapshot(output) == first, "CRLF input was not reproducible/nonmutating"
@@ -46,12 +46,18 @@ assert "inputNoteDialects" in header and "has_note_ports" in header
 for name in names:
     assert str(output.resolve().as_posix()) in (output / name).read_text(encoding="utf-8")
 changed = source / "PluginInstanceCLAP.Events.cpp"
-changed.write_bytes(changed.read_bytes() + b"\n// upstream changed\n")
+comment = b"// Unrelated upstream comment\n"
+changed.write_bytes(changed.read_bytes() + b"\n" + comment)
+assert repair.generate(source, output) == names
+assert (output / changed.name).read_bytes().endswith(comment)
+first = snapshot(output)
+changed.write_bytes(changed.read_bytes().replace(b"evt->header.type = CLAP_EVENT_NOTE_ON;",
+                                                 b"evt->header.type = CLAP_EVENT_NOTE_CHOKE;", 1))
 try:
     repair.generate(source, output)
 except RuntimeError as error:
     message = str(error)
-    assert all(text in message for text in ("clap-note-dialect", str(changed.resolve()), "baseline SHA256", "revision", "README.md")), message
+    assert all(text in message for text in ("clap-note-dialect", str(changed.resolve()), "onNoteOn", "revision", "README.md")), message
 else:
     raise AssertionError("upstream changed input was accepted")
 assert snapshot(output) == first, "failed application wrote partial output"

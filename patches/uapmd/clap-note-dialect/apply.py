@@ -1,16 +1,25 @@
 """Generate build-local CLAP sources; validate every input before writing."""
-import hashlib
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-BASELINES = {
-    "PluginFormatCLAP.hpp": "63331386b59150aef0edfe54d52df2c9d52bafb17221ca69192398d2ab19c530",
-    "PluginInstanceCLAP.cpp": "d44c1284db6eb9d5a9200cd9517c44925459f28e42672806098c6671fcc92796",
-    "PluginInstanceCLAP.Events.cpp": "ec853984db72e6a496f2cd07dc84a869fccaf6a10c81ef7b4e084b703013c3f3",
-}
+PATCHED_FILES = ("PluginFormatCLAP.hpp", "PluginInstanceCLAP.cpp", "PluginInstanceCLAP.Events.cpp")
+NATIVE_NOTE = '''        auto evt = reinterpret_cast<clap_event_note_t *>(owner->events_in->tryAllocate(alignof(void *),
+                                                                                       sizeof(clap_event_note_t)));
+        if (!evt)
+            return;
+        evt->header.size = sizeof(clap_event_note_t);
+        evt->header.time = timestamp();
+        evt->header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+        evt->header.type = CLAP_EVENT_NOTE_{event};
+        evt->header.flags = 0;
+        evt->note_id = -1;
+        evt->port_index = group;
+        evt->channel = channel;
+        evt->key = note;
+        evt->velocity = (double) velocity / UINT16_MAX;'''
 
 def generate(source, output):
     source, output = Path(source).resolve(), Path(output).resolve()
@@ -19,18 +28,17 @@ def generate(source, output):
     current = source
     try:
         texts = {}
-        for name, expected in BASELINES.items():
+        for name in PATCHED_FILES:
             current = source / name
-            raw = current.read_bytes().replace(b"\r\n", b"\n")
-            if hashlib.sha256(raw).hexdigest() != expected:
-                raise ValueError("baseline SHA256 mismatch; inspect upstream change/fix")
-            texts[name] = raw.decode("utf-8").replace("\r\n", "\n")
+            texts[name] = current.read_text(encoding="utf-8")
         for path in source.glob("*.cpp"):
             text = path.read_text(encoding="utf-8")
             if '#include "PluginFormatCLAP.hpp"' in text:
                 texts.setdefault(path.name, text)
 
         def once(name, old, new):
+            nonlocal current
+            current = source / name
             if texts[name].count(old) != 1:
                 raise ValueError(f"{name}: expected exactly one {old!r}")
             texts[name] = texts[name].replace(old, new)
@@ -55,23 +63,25 @@ def generate(source, output):
              "                }\n            }\n"
              "            activated_ = plugin->activate(configuration.sampleRate, 1, configuration.bufferSizeInSamples);")
         name = "PluginInstanceCLAP.Events.cpp"
+        current = source / name
         for method, call in [("onNoteOn", "note"), ("onNoteOff", "note"), ("onCC", "cc")]:
-            head = rf"(    void PluginInstanceCLAP::CLAPUmpInputDispatcher::{method}\([^\n]+\) \{{)\n"
+            head = rf"^(    void PluginInstanceCLAP::CLAPUmpInputDispatcher::{method}\([^\n]+\) \{{)\n"
             if method == "onCC":
-                pattern = head + r".*?\n    \}"
+                pattern = head + r"(?:[ \t]*(?://[^\n]*)?\n)*    \}"
                 args = "group, channel, index, data, timestamp()"
                 tail = "\n    }"
             else:
                 # Replace only the native note emission; upstream's per-note tuning bookkeeping after it stays.
-                pattern = head + r".*?\n        evt->velocity = \(double\) velocity / UINT16_MAX;"
+                event = "ON" if method == "onNoteOn" else "OFF"
+                pattern = head + re.escape(NATIVE_NOTE.format(event=event)) + r"(?=\n)"
                 args = f"{'true' if method == 'onNoteOn' else 'false'}, group, channel, note, velocity, timestamp()"
                 tail = ""
             replacement = (rf"\1\n        uh::clap_dialect::{call}([&](size_t size) -> void* {{\n"
                            "            return owner->events_in->tryAllocate(alignof(void*), size);\n"
                            "        }, owner->inputNoteDialects(group), " + args + ");" + tail)
-            texts[name], count = re.subn(pattern, replacement, texts[name], flags=re.S)
+            texts[name], count = re.subn(pattern, replacement, texts[name], flags=re.M)
             if count != 1:
-                raise ValueError(f"{name}: {method}: expected one method, found {count}")
+                raise ValueError(f"{method}: expected one matching upstream event block, found {count}")
         texts["PluginFormatCLAP.hpp"] += f'\n#include "{(HERE / "note_dialect.h").as_posix()}"\n'
         # Policy constants must be visible in the class declaration too.
         texts["PluginFormatCLAP.hpp"] = '#include <clap/ext/note-ports.h>\n' + texts["PluginFormatCLAP.hpp"]

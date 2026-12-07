@@ -184,7 +184,7 @@ fn load_after_portable() -> LoadResult {
 }
 
 fn prepare_from_portable() {
-    use cmrt_tui_core::patch_catalog_cache::portable;
+    use cmrt_catalog_portable as portable;
     match portable::prepare_with_cmrt_config() {
         Ok(portable::Prepared::Existing) => {}
         Ok(portable::Prepared::Converted(summary)) => {

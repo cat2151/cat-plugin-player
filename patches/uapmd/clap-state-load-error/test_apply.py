@@ -53,21 +53,34 @@ assert result.read_bytes() == first
 assert f'#include "{(note_dir.resolve() / "PluginFormatCLAP.hpp").as_posix()}"'.encode() in first
 
 
-def rejected(path, mutation):
+def rejected(path, mutation, condition):
     original = path.read_bytes()
     path.write_bytes(mutation(original))
+    if path.parent == source:
+        note.generate(source, note_dir)
     try:
         repair.generate(source, note_dir, output)
     except RuntimeError as error:
-        assert all(word in str(error) for word in ("clap-state-load-error", str(path.resolve()), "condition", "revision", "README.md"))
+        assert all(word in str(error) for word in ("clap-state-load-error", str(path.resolve()), condition, "revision", "README.md")), str(error)
     else:
         raise AssertionError("unexpected input accepted")
     assert result.read_bytes() == first
     path.write_bytes(original)
+    if path.parent == source:
+        note.generate(source, note_dir)
 
 
-rejected(source / repair.NAME, lambda b: b + b"// upstream change\n")
-rejected(note_dir / repair.NAME, lambda b: b.replace(b'finish("")', b'finish("changed")'))
+upstream_state = source / repair.NAME
+comment = b"// Unrelated upstream comment\n"
+upstream_state.write_bytes(upstream_state.read_bytes() + b"\n" + comment)
+note.generate(source, note_dir)
+repair.generate(source, note_dir, output)
+first = result.read_bytes()
+assert first.endswith(comment)
+rejected(upstream_state, lambda b: b.replace(b"owner->plugin->stateLoad(&stream)", b"owner->plugin->stateLoad(nullptr)"),
+         "unexpected upstream setState implementation")
+rejected(note_dir / repair.NAME, lambda b: b.replace(b'finish("")', b'finish("changed")'),
+         "expected unchanged note-generated state source")
 # Tiny configure fixture runs the actual note->state CMake includes.
 fixture = args.work_dir / "cmake-input"
 fixture.mkdir()

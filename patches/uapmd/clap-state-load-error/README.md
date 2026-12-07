@@ -33,23 +33,24 @@ include of the note-generated class header. Output is only the default
 CMake replaces exactly one note-generated source and rejects another state
 translation unit; the original and both copies are never compiled together.
 
-`apply.py` validates the LF-normalized upstream SHA256 and the complete expected
-note-generated input before writing. CRLF is accepted; unknown upstream/input
-changes fail closed with repair name, offending path, condition, dependency
+`apply.py` checks the code being replaced and the complete expected note-generated
+input before writing. LF and CRLF are accepted, and unrelated upstream edits are
+carried through. A changed replacement site or mismatched generated input
+fails with repair name, offending path, condition, dependency
 revision when available and this README. Identical reapplication preserves the
 output timestamp. build.rs watches this repair directory and upstream CLAP
 sources; CMake watches the upstream/generated input and apply.py. A new clone
-matching the baseline follows ordinary configure, note repair, state repair;
+meeting the application conditions follows ordinary configure, note repair, state repair;
 existing caches reconfigure through the same path. No checkout rewrite or
 special cache edit is part of this repair.
 
 On failure, read the full diagnostic, compare original and note-generated
 inputs against the verified revision and inspect the upstream change/fix.
-Do not bypass the baseline, silently skip the repair, or substitute an old DLL.
+Keep the application checks in place while reviewing the affected replacement.
 If upstream has fixed this, verify the fix in the revision actually used,
 then repeat backend callback, shim/Rust, note and favorite/session regressions
 before removing this directory, CMake include, build monitor and patch list
-entry. Updating an uncorrected baseline requires a source review first.
+entry. If the repair is still needed, review the affected code and rerun the regressions.
 
 ## Verification
 

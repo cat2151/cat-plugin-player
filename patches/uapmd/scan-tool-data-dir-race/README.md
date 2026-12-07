@@ -20,11 +20,13 @@ See [ADR 0032](../../../docs/adr/0032-scan-tool-data-dir-race.md).
 ## Application and maintenance
 
 The dependency checkout is never edited. CMake runs `apply.py` at configure
-time; it validates the LF-normalized upstream SHA256, writes
+time; it requires exactly one matching data-directory publication block, writes
 `target/shim/generated/scan-tool-data-dir-race/PluginScanTool.cpp`, and makes
 the copy's relative `../ipc/` includes absolute. CMake replaces exactly one
-`src/scanner/PluginScanTool.cpp` in `uapmd-plugin-hosting`. Unknown upstream
-changes fail closed with repair name, path, condition, revision and this README.
+`src/scanner/PluginScanTool.cpp` in `uapmd-plugin-hosting`. Unrelated edits are
+carried through. A missing or ambiguous block fails with repair name, path,
+condition, revision and this README. Compare the reported block with the verified
+revision and check whether upstream has fixed the race.
 build.rs watches this directory and the upstream source.
 
 If upstream has fixed this, verify the fix in the revision actually used, run

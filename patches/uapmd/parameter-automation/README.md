@@ -2,7 +2,10 @@
 
 ## Cause and scope
 
-Verified UAPMD revision: `277aa85468795267d6cf64953af587ea18c7f653`.
+The backend checks below used `277aa85468795267d6cf64953af587ea18c7f653`.
+Source generation also passes on `421d850a58356ca24a50588f7e870b13533704ab`.
+The newer VST3 header and constructor carry the upstream realtime rendering
+requirement alongside the existing automation repair.
 The CLAP metadata constructor swaps automatable/readable and ignores read-only;
 its global RT event addresses note/key/port/channel zero and sets LIVE. VST3's
 plain RT setter calls the controller and a mutex-backed listener, retains a
@@ -32,19 +35,21 @@ class header per backend for every related translation unit. CMake replaces
 exactly one source per backend/file and rejects unexpected or duplicate inputs.
 Output is under each application's default `target/shim/generated/parameter-automation/`.
 
-Original modified inputs use LF-normalized SHA256 checks, accepting CRLF. Changed
-upstream or composed inputs stop before writing outputs. Diagnostics identify
-the patch, target, condition, revision and this README. Identical regeneration
+Each code fragment to replace must occur exactly once in its expected source
+or method. Unrelated upstream edits are carried through, with LF and CRLF both
+accepted. A missing or ambiguous replacement or inconsistent composed input
+stops generation before writing outputs. Diagnostics identify the patch, target, condition, revision and
+this README. Identical regeneration
 keeps output content/timestamps. New clones and existing caches use the same
 configure order; the cargo configure stamp and source watches trigger the path.
 No replacement target directory or dependency cache modification is required.
 
-On failure, inspect the named upstream/composed input and its diff against the
-verified revision. Do not relax hashes, skip the patch or use an old DLL. If
-upstream fixes the underlying behavior, verify metadata, two-ID delivery,
-normalized values, RT allocation bounds and note/state regressions on that
-revision before removing this patch, CMake include, build watches, configure
-stamp requirement and AGENTS patch-list entry. Class-header composition must
+On failure, compare the named input against the verified revisions. If the repair
+is still needed, review the affected replacement and rerun the regressions.
+If upstream fixes the underlying behavior, verify metadata, two-ID
+delivery, normalized values, RT allocation bounds and note/state regressions on
+that revision before removing this patch, CMake include, build watches and
+configure stamp requirement. Class-header composition must
 remain consistent if any part is retained.
 
 The shim rejects stale instance generations and metadata revisions, duplicate

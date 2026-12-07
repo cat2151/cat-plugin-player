@@ -1,6 +1,5 @@
 """Compose build-local parameter sources after existing CLAP note/state repairs."""
 from pathlib import Path
-import hashlib
 import re
 import subprocess
 import sys
@@ -10,14 +9,12 @@ import tempfile
 sys.dont_write_bytecode = True
 
 HERE = Path(__file__).resolve().parent
-BASELINES = {
-    'vst3/PluginInstanceVST3.States.cpp': '899c53d931a687115ed526f197c94e8564ee91e826c1c1dcab879205868c68e2',
-    'vst3/HostClasses.hpp': 'ceaae1d61b89f4f74597a865e10d89b6a48f2a683868c8b8f9efde9f1499b81e',
-    'clap/PluginInstanceCLAP.Parameters.cpp': 'cf7b01ee3867baecf2de9fa71060c165a7d98f87000de682fc1e433e78a7be85',
-    'vst3/PluginFormatVST3.hpp': '4d2f56c1caf2ccd8f6a79c0aa5bf8aaa9462e786ce96c477898cf4555e8516be',
-    'vst3/PluginInstanceVST3.cpp': 'c632a8072dabf0ea6d6eb4d34d873630e239922e1793517938902c21b38d020f',
-    'vst3/PluginInstanceVST3.Parameters.cpp': '4c3b93dc5cf536616982fee00c50dfa7f1084d6346993d81b068184ad5e060d9',
-}
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f'expected exactly one anchor: {old!r}')
+    return text.replace(old, new)
 
 
 def load_patch(name):
@@ -46,10 +43,6 @@ def generate(source, note, state, output):
     try:
         if any(output == p or p in output.parents for p in (source, note, state)):
             raise ValueError('output must be outside all input directories')
-        for name, sha in BASELINES.items():
-            current = source / name
-            if hashlib.sha256(current.read_bytes().replace(b'\r\n', b'\n')).hexdigest() != sha:
-                raise ValueError('baseline SHA256 mismatch; inspect upstream change/fix')
         current = note
         validate_composition(source, note, state, output)
         texts = {}
@@ -64,12 +57,11 @@ def generate(source, note, state, output):
         def once(name, old, new):
             nonlocal current
             current = source / name
-            if texts[name].count(old) != 1:
-                raise ValueError(f'expected exactly one anchor: {old!r}')
-            texts[name] = texts[name].replace(old, new)
+            texts[name] = replace_once(texts[name], old, new)
 
         ch = 'clap/PluginFormatCLAP.hpp'
         cp = 'clap/PluginInstanceCLAP.Parameters.cpp'
+        current = source / ch
         texts[ch] = f'#include "{(HERE / "backend_api.h").as_posix()}"\n' + texts[ch]
         once(ch, '        class ParameterSupport : public PluginParameterSupport {',
              '''        bool automation_enabled{false}, automation_output_overflow{false};
@@ -99,10 +91,15 @@ def generate(source, note, state, output):
         once(cp, '                        static_cast<uint32_t>(i),', '                        static_cast<uint32_t>(parameter_defs.size()),')
         once(cp, 'param_id_to_index[info.id] = static_cast<uint32_t>(i);',
              'param_id_to_index[info.id] = static_cast<uint32_t>(parameter_defs.size() - 1);')
-        start = texts[cp].index('    StatusCode PluginInstanceCLAP::ParameterSupport::enqueueParameterRT(')
-        end = texts[cp].index('    StatusCode PluginInstanceCLAP::ParameterSupport::setPerNoteController(', start)
-        method = texts[cp][start:end].replace('evt->header.flags = CLAP_EVENT_IS_LIVE;', 'evt->header.flags = 0;')
-        method = method.replace('evt->port_index = 0;', 'evt->note_id = -1;\n        evt->key = -1;\n        evt->port_index = -1;').replace('evt->channel = 0;', 'evt->channel = -1;')
+        methods = list(re.finditer(
+            r'^    StatusCode PluginInstanceCLAP::ParameterSupport::enqueueParameterRT\([^\n]+\) \{\n.*?^    \}',
+            texts[cp], re.M | re.S))
+        if len(methods) != 1:
+            raise ValueError(f'expected exactly one enqueueParameterRT definition, found {len(methods)}')
+        start, end = methods[0].span()
+        method = replace_once(methods[0][0], 'evt->header.flags = CLAP_EVENT_IS_LIVE;', 'evt->header.flags = 0;')
+        method = replace_once(method, 'evt->port_index = 0;', 'evt->note_id = -1;\n        evt->key = -1;\n        evt->port_index = -1;')
+        method = replace_once(method, 'evt->channel = 0;', 'evt->channel = -1;')
         texts[cp] = texts[cp][:start] + method + texts[cp][end:]
         texts[cp] += '''
 remidy::StatusCode remidy::PluginInstanceCLAP::ParameterSupport::noteAutomation(uint32_t word) {
@@ -184,6 +181,7 @@ void clapCancel(remidy::PluginParameterSupport* p) {
         once(host, '            events.emplace_back(e);', '''            if (bounded && events.size() == events.capacity()) { failed = true; return kOutOfMemory; }
             events.emplace_back(e);''')
         once(host, '            events.clear();', '            events.clear(); failed = false;')
+        current = source / vh
         texts[vh] = f'#include "{(HERE / "backend_api.h").as_posix()}"\n' + texts[vh]
         once(vh, '        class ParameterSupport : public PluginParameterSupport {',
              '    public:\n        class ParameterSupport : public PluginParameterSupport {')
@@ -340,8 +338,7 @@ std::string vst3Text(remidy::PluginParameterSupport* p, uint32_t index, double v
         automation_current_pending_count=0;
     }''')
         # Upstream clears the input events after process(), so early returns here clear them too.
-        once(vc,'    // handle UMP inputs via UmpInputDispatcher.\n    ump_input_dispatcher.process(process);', '''    // handle UMP inputs via UmpInputDispatcher.
-    if (automation_enabled) {
+        once(vc, '    ump_input_dispatcher.process(process);', '''    if (automation_enabled) {
         for (int32 i=0;i<automation_note_events.getEventCount();++i) {
             Event event{}; automation_note_events.getEvent(i,event);
             event.ppqPosition=process_context.projectTimeMusic;
@@ -390,7 +387,7 @@ std::string vst3Text(remidy::PluginParameterSupport* p, uint32_t index, double v
             if not dest.exists() or dest.read_text(encoding='utf-8') != text:
                 dest.write_text(text, encoding='utf-8', newline='\n')
         return sorted(name for name in texts if name.endswith('.cpp'))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError) as error:
         revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'unknown'
         raise RuntimeError(f'[parameter-automation] NOT applied; target: {current}; condition: {error}; '
                            f'UAPMD revision: {revision}; instructions: {HERE / "README.md"}') from error

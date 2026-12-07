@@ -2,10 +2,13 @@
 
 ## Cause and scope
 
-Verified dependency revision: `277aa85468795267d6cf64953af587ea18c7f653`.
-In `onNoteOn`/`onNoteOff` the repair replaces only the native note emission;
-upstream's per-note tuning (Pitch 7.9) bookkeeping after it is kept. This revision converts every UMP
-Note On/Off into native CLAP Note events and drops CC. Installed sforzando CLAP
+The audio checks below used `277aa85468795267d6cf64953af587ea18c7f653`.
+Source generation also passes on `421d850a58356ca24a50588f7e870b13533704ab`.
+UAPMD's realtime rendering changes update the class and instance sources. The
+note and CC dispatcher still needs the repair.
+In `onNoteOn`/`onNoteOff` the repair replaces the native note emission and keeps
+upstream's subsequent per-note tuning (Pitch 7.9) bookkeeping. Both revisions
+convert every UMP Note On/Off into native CLAP Note events and drop CC. Installed sforzando CLAP
 2.1.2.4 reports input port 0 supported/preferred dialect `2` (MIDI only).
 The repair selects the input port's supported dialect: native CLAP when supported,
 otherwise MIDI when supported, otherwise no unsupported note event. Both-capable
@@ -27,9 +30,9 @@ modulation or broaden to MIDI2 or MPE. See [ADR](../../../docs/adr/0005-clap-inp
 ## Application and lifecycle
 
 Configure requires a Python 3 interpreter, discovered by CMake.
-`apply.py` validates normalized LF SHA256 baselines of the header, instance and
-events implementations before writing any outputs. Equivalent CRLF checkout
-inputs are accepted. It generates copies under the default
+`apply.py` checks that each required declaration, activation line and event
+block matches exactly once before writing any outputs. It accepts LF and CRLF
+and preserves changes outside the replaced code. It generates copies under the default
 `target/shim/generated/clap-note-dialect/`; the dependency checkout is never edited.
 All nine translation units using the modified class header are copied with explicit
 generated-header includes to avoid differing class layouts across translation units.
@@ -38,16 +41,16 @@ Other local includes are redirected to original dependency headers.
 The shim CMake include replaces exactly one remidy source per generated translation
 unit. `build.rs` watches patch files and upstream CLAP input sources. CMake watches
 the same inputs and reapplies on regeneration. Identical generated contents retain
-their timestamps. A new dependency clone matching these baselines can generate the
+their timestamps. A new dependency clone meeting these conditions can generate the
 same repair; rebuilding after cache loss uses the regular upstream dependency
 procedure. This is source-generation reproducibility, not a claim that the whole
 dependency tree has been successfully rebuilt in a new environment.
 
 If application fails, stop and read the reported repair name, source, condition,
 UAPMD revision and this README path. Compare the current input with the documented
-revision and the hashes in `apply.py`. Do not bypass checks or change the pinned
-dependency to make the repair apply. Confirm an upstream correction before updating
-baselines or removing the CMake include, build monitoring and repair directory.
+revisions and inspect the reported code. Review whether upstream corrected note and
+CC delivery. If the repair is still needed, review the affected replacement and
+rerun the regressions.
 Removal requires reproducing native/MIDI selection, single emission and the native
 audio cases below without this local repair.
 
@@ -66,7 +69,8 @@ The application test's work directory must be new; artifacts are retained as
 evidence. The policy test checks MIDI-only/native/both/unsupported dialects,
 single emission, On/Off fields, timestamps, positive velocity and CC on MIDI-capable ports only.
 The application test checks fresh input generation, deterministic reapplication,
-unchanged input, no partial writes on upstream drift and stop diagnostics.
+unchanged input, preservation of unrelated edits, and stop diagnostics without
+partial writes when the upstream code being replaced changes.
 
 `clap_note_native_ab.exe <plugin> <state.bin> native|midi off|held` is an independent
 direct CLAP host. Each invocation uses a fresh instance and restores the state

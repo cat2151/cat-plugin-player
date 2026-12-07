@@ -1,12 +1,30 @@
 """Generate the state-load repair after clap-note-dialect, without editing inputs."""
-import hashlib
 from pathlib import Path
 import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
 NAME = "PluginInstanceCLAP.States.cpp"
-BASELINE = "4addbb9213ae857edb7019fff4e365e9d48e11c62c543b1f75376c5d9d522c43"
+SET_STATE = '''    void PluginInstanceCLAP::PluginStatesCLAP::setState(std::vector<uint8_t> &state,
+                                                        PluginStateSupport::StateContextType stateContextType,
+                                                        bool includeUiState) {
+        if (!owner->plugin)
+            return;
+        EventLoop::runTaskOnMainThread([&] {
+            ClapStreamReadContext context{&state, 0};
+            clap_istream_t stream;
+            stream.ctx = &context;
+            stream.read = remidy_clap_stream_read;
+            if (state_context_ext) {
+                const auto rawPlugin = owner->plugin->clapPlugin();
+                if (!state_context_ext->load(rawPlugin, &stream, remidyContextTypeToCLAPContextType(stateContextType)))
+                    std::cerr << "PluginStatesCLAP::setState(): failed to load state (with context)" << std::endl;
+            } else if (owner->plugin->canUseState()) {
+                if (!owner->plugin->stateLoad(&stream))
+                    std::cerr << "PluginStatesCLAP::setState(): failed to load state" << std::endl;
+            }
+        });
+    }'''
 HELPER = '''    // Private implementation only: caller is already on the main thread.
     static std::string loadClapState(CLAPPluginProxy* plugin,
                                      clap_plugin_state_context_t* extension,
@@ -40,21 +58,29 @@ def generate(upstream, note_input, output):
     try:
         if output == upstream or upstream in output.parents or output == note_input or note_input in output.parents:
             raise ValueError("output must be outside dependency checkout and note input")
-        raw = current.read_bytes().replace(b"\r\n", b"\n")
-        if hashlib.sha256(raw).hexdigest() != BASELINE:
-            raise ValueError("upstream baseline SHA256 mismatch; inspect upstream fix/change")
-        original = raw.decode("utf-8")
+        original = current.read_text(encoding="utf-8")
         current = note_input / NAME
         text = current.read_text(encoding="utf-8")
         expected = original.replace('#include "PluginFormatCLAP.hpp"',
                                     f'#include "{(note_input / "PluginFormatCLAP.hpp").as_posix()}"')
         if text != expected or not (note_input / "PluginFormatCLAP.hpp").is_file():
             raise ValueError("expected unchanged note-generated state source and generated header")
-        text = text.replace('#include <vector>', '#include <vector>\n#include <exception>')
-        text = text.replace(': owner(owner) {', ': owner(owner), state_context_ext(nullptr) {', 1)
-        text = text.replace('if (!owner->plugin)', 'if (!owner || !owner->plugin)', 1)
-        start = text.index('    void PluginInstanceCLAP::PluginStatesCLAP::setState(')
-        end = text.index('    void PluginInstanceCLAP::PluginStatesCLAP::requestState(', start)
+        current = upstream / NAME
+
+        def once(text, old, new):
+            if text.count(old) != 1:
+                raise ValueError(f"expected exactly one anchor: {old!r}")
+            return text.replace(old, new)
+
+        signature = SET_STATE.splitlines()[0]
+        if text.count(signature) != 1:
+            raise ValueError("expected exactly one setState definition")
+        start = text.index(signature)
+        end = text.index('\n    }\n', start) + len('\n    }')
+        code = '\n'.join(line for line in text[start:end].splitlines()
+                         if line.strip() and not line.lstrip().startswith("//"))
+        if code != SET_STATE:
+            raise ValueError("unexpected upstream setState implementation")
         text = text[:start] + HELPER + '''    void PluginInstanceCLAP::PluginStatesCLAP::setState(std::vector<uint8_t>& state,
             PluginStateSupport::StateContextType stateContextType, bool includeUiState) {
         EventLoop::runTaskOnMainThread([&] {
@@ -68,13 +94,12 @@ def generate(upstream, note_input, output):
                 std::cerr << "CLAP state load: unknown exception" << std::endl;
             }
         });
-    }
-
-''' + text[end:]
+    }''' + text[end:]
+        text = once(text, '#include <vector>', '#include <vector>\n#include <exception>')
+        text = once(text, '        : owner(owner) {\n        if (!owner->plugin)',
+                    '        : owner(owner), state_context_ext(nullptr) {\n        if (!owner || !owner->plugin)')
         old = '                                   setState(state, stateContextType, includeUiState);\n                                   finish("");'
-        if text.count(old) != 1:
-            raise ValueError("expected exactly one queued load completion")
-        text = text.replace(old, '''                                   std::string error;
+        text = once(text, old, '''                                   std::string error;
                                    try {
                                        error = loadClapState(owner ? owner->plugin.get() : nullptr,
                                                              state_context_ext, state, stateContextType);
