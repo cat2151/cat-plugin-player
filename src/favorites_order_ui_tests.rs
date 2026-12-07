@@ -32,7 +32,18 @@ fn labels(output: &egui::FullOutput, label: &str) -> Vec<egui::Pos2> {
 
 fn click(app: &mut App, ctx: &egui::Context, label: &str, occurrence: usize) {
     let output = frame(app, ctx);
-    let position = labels(&output, label)[occurrence];
+    let position = *labels(&output, label)
+        .get(occurrence)
+        .unwrap_or_else(|| panic!("missing painted control {label}"));
+    click_at(app, ctx, position);
+}
+
+fn click_settings(app: &mut App, ctx: &egui::Context) {
+    let output = frame(app, ctx);
+    click_at(app, ctx, crate::hamburger::painted_center(&output));
+}
+
+fn click_at(app: &mut App, ctx: &egui::Context, position: egui::Pos2) {
     for pressed in [true, false] {
         let mut input = input();
         input.events = vec![
@@ -109,10 +120,10 @@ fn native_reorder_controls_do_not_load_effects_and_respect_mode_boundaries_and_f
     }
     let ctx = egui::Context::default();
     assert!(labels(&frame(&mut app, &ctx), "Up").is_empty());
-    click(&mut app, &ctx, "☰", 0);
-    click(&mut app, &ctx, "Reorder favorites", 0);
+    click_settings(&mut app, &ctx);
+    click(&mut app, &ctx, "Reorder favorites (O)", 0);
     assert!(app.favorites.reorder_mode);
-    click(&mut app, &ctx, "☰", 0);
+    click_settings(&mut app, &ctx);
     let output = frame(&mut app, &ctx);
     assert_eq!(labels(&output, "Up").len(), 2);
     assert_eq!(labels(&output, "Down").len(), 2);
@@ -130,13 +141,13 @@ fn native_reorder_controls_do_not_load_effects_and_respect_mode_boundaries_and_f
     app.filter = "Zulu".into();
     click(&mut app, &ctx, "Down", 0); // Has a neighbor but filtered list must not move.
     assert_eq!(ids(&app), before);
-    click(&mut app, &ctx, "☰", 0);
-    click(&mut app, &ctx, "Sort by plugin name", 0);
+    click_settings(&mut app, &ctx);
+    click(&mut app, &ctx, "Sort by plugin name (N)", 0);
     assert_eq!(ids(&app), before);
-    click(&mut app, &ctx, "☰", 0);
+    click_settings(&mut app, &ctx);
     app.filter.clear();
-    click(&mut app, &ctx, "☰", 0);
-    click(&mut app, &ctx, "Sort by plugin name", 0);
+    click_settings(&mut app, &ctx);
+    click(&mut app, &ctx, "Sort by plugin name (N)", 0);
     assert_eq!(ids(&app), [saved[1].id.clone(), saved[0].id.clone()]);
     assert_eq!(Library::load(&path).unwrap().entries[0].id, saved[1].id);
     click(&mut app, &ctx, "Up", 1); // Manual adjustment after one-shot sorting.
@@ -151,8 +162,8 @@ fn native_reorder_controls_do_not_load_effects_and_respect_mode_boundaries_and_f
     let output = frame(&mut app, &ctx);
     assert!(labels(&output, "Up").is_empty());
     assert!(labels(&output, &saved[1].name)[0].y < labels(&output, &saved[0].name)[0].y);
-    click(&mut app, &ctx, "☰", 0);
-    click(&mut app, &ctx, "Sort by plugin name", 0);
+    click_settings(&mut app, &ctx);
+    click(&mut app, &ctx, "Sort by plugin name (N)", 0);
     assert_eq!(ids(&app), before);
     drop(app);
     std::fs::remove_dir_all(dir).unwrap();

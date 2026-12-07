@@ -17,7 +17,7 @@ fn browser() -> Browser {
     browser
 }
 
-fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
@@ -26,7 +26,7 @@ fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) {
         events,
         ..Default::default()
     };
-    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+    crate::egui_frame::headless(ctx.run_ui(input, |ui| {
         let palette_input = crate::command_palette::begin(
             ctx,
             crate::command_palette::patch_commands(browser),
@@ -36,7 +36,7 @@ fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) {
         );
         browser.show(ui, None, "test");
         crate::command_palette::end(ctx, palette_input);
-    }));
+    }))
 }
 
 #[path = "palette_tests.rs"]
@@ -217,7 +217,7 @@ fn actual_mouse_selection_and_saved_condition_controls() {
     );
     browser.query = "bass".into();
     browser.filter(true);
-    click_text(&mut browser, &ctx, "☰");
+    click_conditions_menu(&mut browser, &ctx);
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
     click_text(&mut browser, &ctx, "Save condition to Role");
@@ -238,6 +238,11 @@ fn actual_mouse_selection_and_saved_condition_controls() {
 
 fn click_text(browser: &mut Browser, ctx: &egui::Context, text: &str) {
     click_text_n(browser, ctx, text, 0);
+}
+
+fn click_conditions_menu(browser: &mut Browser, ctx: &egui::Context) {
+    let output = frame(browser, ctx, vec![]);
+    click_at(browser, ctx, crate::hamburger::painted_center(&output));
 }
 
 fn click_text_n(browser: &mut Browser, ctx: &egui::Context, text: &str, at: usize) {
@@ -268,6 +273,10 @@ fn click_text_n(browser: &mut Browser, ctx: &egui::Context, text: &str, at: usiz
         })
         .nth(at)
         .unwrap_or_else(|| panic!("missing painted control {text}"));
+    click_at(browser, ctx, point);
+}
+
+fn click_at(browser: &mut Browser, ctx: &egui::Context, point: egui::Pos2) {
     frame(
         browser,
         ctx,

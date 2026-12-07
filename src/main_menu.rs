@@ -47,7 +47,7 @@ impl Menu {
             Self::Settings => "Settings (D)",
             Self::Analysis => "Analysis display settings (A)",
         };
-        let response = ui.button("☰").on_hover_text(hover);
+        let response = ui.add(crate::hamburger::button()).on_hover_text(hover);
         if response.clicked() {
             egui::Popup::toggle_id(ui.ctx(), self.id());
         }

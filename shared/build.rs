@@ -99,7 +99,7 @@ pub fn build() {
         "plugin_catalog.h",
         "windows_vst3_binary.h",
         "shutdown_overlay.cpp",
-        "plugin_specific/shu_ui.h",
+        "plugin_specific/embedded_clap_ui.h",
     ] {
         println!("cargo:rerun-if-changed={}", shim_dir.join(f).display());
     }

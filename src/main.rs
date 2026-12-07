@@ -34,6 +34,7 @@ mod favorites_ui;
 #[path = "../shared/ffi.rs"]
 mod ffi;
 mod first_instrument_install;
+mod hamburger;
 mod help_overlay;
 mod history;
 mod host_ui;

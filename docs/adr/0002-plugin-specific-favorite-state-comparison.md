@@ -21,11 +21,12 @@ Favoritesは同じ音色なら重複をまとめ、違う音色は履歴とし�
 固有処理の追加・撤去はADRに記録し、本ADRを置き換える場合は後続ADRへの参照を残す。
 新しい例外を増やす前に、プラグイン形式の標準APIで解決できるか確認する。
 
-## 現在の本番処理：13件
+## 現在の本番処理：14件
 
 | 対象 | 処理・場所 | 必要な理由 | 適用範囲・撤去条件 |
 | --- | --- | --- | --- |
-| Shu CLAP (`audio.mikey.Shu`) | GUI表示：[shu_ui.h](../../shim/plugin_specific/shu_ui.h) | 埋め込み成功後も `gui.show()` が `false` を返し、ホストが親を隠す | Windows CLAPで可視かつ非ゼロサイズの子GUIがある場合だけ成功扱い。標準APIで正常表示できれば撤去。詳細はADR 0004 |
+| Shu CLAP (`audio.mikey.Shu`) | GUI表示：[embedded_clap_ui.h](../../shim/plugin_specific/embedded_clap_ui.h) | 埋め込み成功後も `gui.show()` が `false` を返し、ホストが親を隠す | Windows CLAPで可視かつ非ゼロサイズの子GUIがある場合だけ成功扱い。標準APIで正常表示できれば撤去。詳細はADR 0004 |
+| Niner CLAP (`com.hyperfocusdsp.niner`) | GUI表示・破棄：[ADR 0048](0048-niner-clap-editor-lifecycle.md) | `gui.show()` が埋め込み後も `false` を返す。GUIの破棄完了前にモジュールがアンロードされる | Windows CLAPのみ。標準APIでの表示と同期的な破棄が確認できた処理から撤去 |
 | TyrellN6 CLAP (`com.u-he.TyrellN6`) | Favoritesの重複判定：[tyrell_n6.rs](../../src/plugin_specific/tyrell_n6.rs) | ノート・CC1の受信だけでstate末尾の圧縮データが変わり、バイト完全一致では同じ設定が増殖する | 実機確認済みのbuild 16976 / `#Vers=10010` / little endian / `$$$$1924`形式のみ。標準APIで安定した音色stateを取得できるようになれば撤去を検討 |
 | Vaporizer2 CLAP (`com.vastdynamics.VAST2`) | Favoritesの重複判定：[vaporizer2.rs](../../src/plugin_specific/vaporizer2.rs) | stateの読み込み・保存でMSEGの時間・座標に微小な数値差が生じ、同じ設定が増殖する。Macro欄で動かすCustom modulator 1〜4の値もstateに残る | `VC2!`ラッパーと`VASTVaporizerParamsV2.20000`の確認済み形式のみ。MSEGは安定したstateが取得できるようになれば撤去を検討。Custom modulatorの値は[ADR 0039](0039-parameter-macro-sweep.md) |
 | Floe CLAP (`com.floe-audio.floe`) | Favoritesの重複判定：[floe.rs](../../src/plugin_specific/floe.rs) | CC1やMacro欄で動かしたMacro 1〜4の値とpreset変更フラグがstateに保存される | Floe 2.0.2 / state schema 30のみ。詳細は[ADR 0039](0039-parameter-macro-sweep.md)（[ADR 0009](0009-sweep-cc1-favorite-comparison.md)を置き換え） |

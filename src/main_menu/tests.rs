@@ -182,19 +182,7 @@ fn mouse_open_uses_the_same_key_scope_and_outside_click_closes() {
         ))
     };
     draw(vec![]);
-    let output = draw(vec![]);
-    let button = output
-        .shapes
-        .iter()
-        .find_map(|shape| {
-            if let egui::Shape::Text(text) = &shape.shape {
-                if text.galley.job.text == "☰" {
-                    return Some(text.pos + text.galley.size() / 2.0);
-                }
-            }
-            None
-        })
-        .unwrap();
+    let button = crate::hamburger::painted_center(&draw(vec![]));
     let click = |position| {
         for pressed in [true, false] {
             draw(vec![

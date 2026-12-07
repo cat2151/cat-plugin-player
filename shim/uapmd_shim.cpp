@@ -7,7 +7,7 @@
 #include "jr_timestamp.h"
 #include "parameter_binding.h"
 #include "plugin_catalog.h"
-#include "plugin_specific/shu_ui.h"
+#include "plugin_specific/embedded_clap_ui.h"
 #include "ui_thumbnail.h"
 #include "window_placement.h"
 #if _WIN32
@@ -197,6 +197,16 @@ const std::string* pluginField(const AudioPluginCatalogEntry& e, int32_t field) 
 }
 
 void destroyInstance(UhHost* host, int32_t instanceId) {
+#if _WIN32
+    if (auto* instance = getInstance(host, instanceId);
+        instance && uh::isNinerClap(instance->formatName(), instance->pluginId()) &&
+        host->windows.contains(instanceId)) {
+        // Niner's gui.destroy() posts the native close. Destroy the container
+        // and its child synchronously while the plugin's window procedure is loaded.
+        instance->destroyUI();
+        host->windows.erase(instanceId);
+    }
+#endif
     // The instance tears its editor down while the container window still exists;
     // the container goes afterwards.
     {
@@ -272,15 +282,14 @@ void uh_pump(UhHost* host) {
     try {
         g_loop->drain();
 #if _WIN32
-        // Frequent egui redraws can keep native editor paint/timer messages
-        // waiting behind the host's own WM_PAINT. Service our containers and
-        // children, but leave input and other messages to winit's event loop.
+        // Frequent egui redraws can starve native editor paint and timer messages.
+        // Service each kind once per editor: a frame timer can already be due
+        // again when its rendering returns. Leave input to winit's event loop.
         for (const auto& [id, window] : host->windows) {
             MSG message;
             for (const UINT kind : {WM_PAINT, WM_TIMER}) {
-                for (int count = 0; count < 32 &&
-                     PeekMessageW(&message, static_cast<HWND>(window->getHandle()),
-                                  kind, kind, PM_REMOVE); ++count) {
+                if (PeekMessageW(&message, static_cast<HWND>(window->getHandle()),
+                                 kind, kind, PM_REMOVE)) {
                     if (message.message == WM_QUIT) {
                         PostQuitMessage(static_cast<int>(message.wParam));
                         return;
@@ -923,8 +932,8 @@ int32_t uh_ui_show(UhHost* host, int32_t instance_id) {
         bool shown = instance->showUI();
 #if _WIN32
         if (!shown)
-            shown = uh::shuEmbeddedEditorVisible(instance->formatName(), instance->pluginId(),
-                                                 static_cast<HWND>(container->getHandle()));
+            shown = uh::embeddedClapEditorVisible(instance->formatName(), instance->pluginId(),
+                                                  static_cast<HWND>(container->getHandle()));
 #endif
         if (!shown) {
             container->show(false);

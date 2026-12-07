@@ -32,7 +32,7 @@ Windows / CLAP / plugin ID `audio.mikey.Shu` に限定して、`showUI()` が失
 GUI作成失敗、子ウィンドウのない場合、他の製品・形式は従来どおりエラーを返して親を隠す。
 通常の `showUI()` が成功した場合は例外処理を使わない。
 
-固有処理は [shu_ui.h](../../shim/plugin_specific/shu_ui.h) に集約し、
+固有処理は [embedded_clap_ui.h](../../shim/plugin_specific/embedded_clap_ui.h) に集約し、
 共通の `uh_ui_show()` から呼ぶ。HWNDの検査が必要なため、Rustの固有処理とは別に
 ネイティブの `shim/plugin_specific/` を設ける。
 依存checkout、UAPMD、プラグイン本体、ユーザー設定・stateは変更しない。

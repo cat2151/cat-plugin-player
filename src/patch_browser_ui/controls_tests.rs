@@ -192,7 +192,7 @@ fn child_outside_click_and_menu_escape_do_not_close_browser_or_select_rows() {
     );
     assert!(browser.open && browser.solo_draft.is_none());
     assert!(browser.requests.selected.is_none());
-    click_text(&mut browser, &ctx, "☰");
+    click_conditions_menu(&mut browser, &ctx);
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
     frame(

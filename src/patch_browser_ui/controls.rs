@@ -60,7 +60,7 @@ impl Browser {
                 self.select_random();
             }
             let menu = ui
-                .add_sized([menu_width, height], egui::Button::new("☰"))
+                .add_sized([menu_width, height], crate::hamburger::button())
                 .on_hover_text("Saved conditions");
             if menu.clicked() {
                 self.condition_menu = true;
