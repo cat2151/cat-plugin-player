@@ -21,6 +21,9 @@ NATIVE_NOTE = '''        auto evt = reinterpret_cast<clap_event_note_t *>(owner-
         evt->key = note;
         evt->velocity = (double) velocity / UINT16_MAX;'''
 
+UPSTREAM_CC = ('        addMidiChannelMessage(group, channel, 0xB, index & 0x7F, data, '
+               'index & 0x7F, static_cast<uint8_t>(data >> 25));\n')
+
 def generate(source, output):
     source, output = Path(source).resolve(), Path(output).resolve()
     if source == output or source in output.parents:
@@ -67,7 +70,8 @@ def generate(source, output):
         for method, call in [("onNoteOn", "note"), ("onNoteOff", "note"), ("onCC", "cc")]:
             head = rf"^(    void PluginInstanceCLAP::CLAPUmpInputDispatcher::{method}\([^\n]+\) \{{)\n"
             if method == "onCC":
-                pattern = head + r"(?:[ \t]*(?://[^\n]*)?\n)*    \}"
+                # An empty body, or the CC delivery of later upstream revisions.
+                pattern = head + rf"(?:(?:[ \t]*(?://[^\n]*)?\n)*|{re.escape(UPSTREAM_CC)})    \}}"
                 args = "group, channel, index, data, timestamp()"
                 tail = "\n    }"
             else:

@@ -3,12 +3,15 @@
 ## Cause and scope
 
 The audio checks below used `277aa85468795267d6cf64953af587ea18c7f653`.
-Source generation also passes on `421d850a58356ca24a50588f7e870b13533704ab`.
+Source generation also passes on `421d850a58356ca24a50588f7e870b13533704ab` and
+`cc78b64a68dbe2e57f99943b7df6c9f91db83ed2`.
 UAPMD's realtime rendering changes update the class and instance sources. The
 note and CC dispatcher still needs the repair.
 In `onNoteOn`/`onNoteOff` the repair replaces the native note emission and keeps
-upstream's subsequent per-note tuning (Pitch 7.9) bookkeeping. Both revisions
-convert every UMP Note On/Off into native CLAP Note events and drop CC. Installed sforzando CLAP
+upstream's subsequent per-note tuning (Pitch 7.9) bookkeeping. All three revisions
+convert every UMP Note On/Off into native CLAP Note events. The first two drop CC;
+`cc78b64` delivers it as MIDI2 or MIDI. The repair replaces `onCC` in both forms, so
+that CC delivery stays the same across revisions. Installed sforzando CLAP
 2.1.2.4 reports input port 0 supported/preferred dialect `2` (MIDI only).
 The repair selects the input port's supported dialect: native CLAP when supported,
 otherwise MIDI when supported, otherwise no unsupported note event. Both-capable
