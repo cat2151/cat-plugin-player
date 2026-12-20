@@ -1,11 +1,11 @@
 //! Shared effect catalog discovery stays off the UI/audio threads.
 use crate::{ffi::PluginInfo, plugin_list::PluginKind};
-use cmrt_core::{audio_effect::PresetLocation, AudioEffectCatalog, AudioEffectPreset};
+use cmrt_core::{AudioEffectCatalog, AudioEffectPreset, audio_effect::PresetLocation};
 use eframe::egui;
 use std::path::Path;
 use std::sync::{
-    mpsc::{self, Receiver},
     Arc,
+    mpsc::{self, Receiver},
 };
 
 #[derive(Clone, Debug)]

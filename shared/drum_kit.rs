@@ -113,12 +113,14 @@ mod tests {
             vec![kit.notes[0].clone(); 2],
             vec![kit.notes[1].clone(), kit.notes[0].clone()],
         ] {
-            assert!(Kit {
-                notes,
-                ..kit.clone()
-            }
-            .validate()
-            .is_err());
+            assert!(
+                Kit {
+                    notes,
+                    ..kit.clone()
+                }
+                .validate()
+                .is_err()
+            );
         }
         let mut invalid = kit;
         invalid.notes[0].velocity = 0;

@@ -1,7 +1,7 @@
 //! Prepared Surge XT Effects states from cat-music-patterns (ADR 0028).
 mod table;
 
-pub(crate) use table::{prepare_state, Table, PLUGIN_ID};
+pub(crate) use table::{PLUGIN_ID, Table, prepare_state};
 
 const URL: &str =
     "https://raw.githubusercontent.com/cat2151/cat-music-patterns/main/surge-xt-fx-states.json";

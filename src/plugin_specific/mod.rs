@@ -2,6 +2,7 @@
 //! See docs/adr/0002-plugin-specific-favorite-state-comparison.md for the decision and limits.
 use crate::config::PluginKey;
 
+pub(crate) mod altitude;
 mod floe;
 #[cfg(test)]
 mod instrument_macros_saved_tests;
@@ -10,6 +11,7 @@ pub(crate) mod jc303;
 mod macro_parameter_lane_native_tests;
 #[cfg(test)]
 mod macro_value_native_tests;
+mod niner;
 mod parameter_macro_controls;
 mod patch_settling;
 mod pitch_tracking;
@@ -19,8 +21,9 @@ pub(crate) mod surge_start_delay;
 mod surge_xt;
 mod surge_xt_macro;
 mod tyrell_n6;
-mod tyrell_n6_control;
+mod u_he_control;
 mod vaporizer2;
+mod zebralette3;
 
 pub(crate) use surge_xt::StartupDataHome;
 
@@ -34,6 +37,11 @@ pub(crate) fn startup_data_home(
     cache: &std::path::Path,
 ) -> Result<Option<StartupDataHome>, String> {
     surge_xt::startup_data_home(plugin, cache)
+}
+
+/// Call before creating an instance of `plugin`.
+pub(crate) fn keep_loaded(plugin: &crate::host::PluginInfo) {
+    niner::keep_loaded(plugin);
 }
 
 pub(crate) fn automatic_note_start_delay(plugin: &PluginKey) -> std::time::Duration {
@@ -65,6 +73,8 @@ pub(crate) fn same_favorite_state(plugin: &PluginKey, left: &[u8], right: &[u8])
         || surge_xt::same_sound(plugin, left, right)
         || six_sines::same_sound(plugin, left, right)
         || floe::same_sound(plugin, left, right)
+        || altitude::same_sound(plugin, left, right)
+        || zebralette3::same_sound(plugin, left, right)
 }
 
 /// ADR 0036 / 0038: what an instrument state says about the macros its rows move.
@@ -102,14 +112,14 @@ impl Controls {
 /// ADR 0036 / 0038: only these plugins' states are read for [`controls`].
 pub(crate) fn reports_controls(plugin: &PluginKey) -> bool {
     surge_xt_macro::supports(plugin)
-        || tyrell_n6_control::supports(plugin)
+        || u_he_control::supports(plugin)
         || jc303::supports(plugin)
         || parameter_macros(plugin).is_some()
 }
 
 pub(crate) fn controls(plugin: &PluginKey, state: &[u8]) -> Controls {
-    if tyrell_n6_control::supports(plugin) {
-        tyrell_n6_control::controls(plugin, state)
+    if u_he_control::supports(plugin) {
+        u_he_control::controls(plugin, state)
     } else if parameter_macros(plugin).is_some() {
         parameter_macro_controls::controls(plugin, state)
     } else {

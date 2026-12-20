@@ -1,4 +1,4 @@
-use crate::{config, plugin_list::PluginKind, App, SequenceModulation};
+use crate::{App, SequenceModulation, config, plugin_list::PluginKind};
 use cmrt_tui_core::patch_catalog_cache::{self, cc1};
 use std::{
     cell::OnceCell,
@@ -161,5 +161,46 @@ mod tests {
             assert_eq!(cache.effective(Some(Sweep), other), Some(Sweep));
         }
         assert_eq!(cache.effective(Some(Sweep), vibrato), Some(Fixed(0)));
+    }
+
+    #[test]
+    #[ignore = "read-only installed catalog acceptance; no GUI or audio"]
+    fn the_installed_catalog_stops_the_sweep_only_on_patches_that_move_the_pitch() {
+        let cache = Cc1PitchCache::default();
+        cache.load_on_shortcut();
+        let catalog = crate::patch_catalog::load().unwrap();
+        for (display, expected) in [
+            ("/LD Constant.synthpatch:a", Fixed(0)),
+            ("/CH Rave Party.synthpatch:a", Sweep),
+            ("Factory Leads/LD Constant.synthpatch", Fixed(0)),
+            ("Factory Arps/AR My Promise.synthpatch", Sweep),
+            ("02 Leads/Sucker.h2p", Fixed(0)),
+            ("01 Basses/Juno Skritch.h2p", Sweep),
+            ("5 Basses/Kevs Currywurst.h2p:z", Fixed(0)),
+            ("3 Leads/Flute Breath.h2p:z", Sweep),
+            ("RI Macro Riser.vvp", Fixed(0)),
+            ("SY Pad Formants.vvp", Sweep),
+            ("Bass/Classic 4op Bass.sxsnp", Fixed(0)),
+            ("Bass/Deep Fried Low End.sxsnp", Sweep),
+            ("TNMG/Basses/Rude Individual.fxp", Fixed(0)),
+            ("patches_factory/Winds/Clarinet.fxp", Sweep),
+        ] {
+            let patch = catalog
+                .iter()
+                .find(|patch| patch.display.ends_with(display))
+                .unwrap_or_else(|| panic!("{display} is not in the catalog"));
+            let plugin = config::PluginKey {
+                format: "CLAP".into(),
+                id: patch.plugin_id.clone(),
+                name: String::new(),
+                vendor: String::new(),
+                bundle_path: patch.bundle_path.to_string_lossy().into_owned(),
+            };
+            assert_eq!(
+                cache.effective(Some(Sweep), Some((&plugin, Some(&patch.display)))),
+                Some(expected),
+                "{display}"
+            );
+        }
     }
 }

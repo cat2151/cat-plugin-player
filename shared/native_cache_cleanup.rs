@@ -1,5 +1,5 @@
 //! Sweep only generated shim DLLs in the caller's native cache.
-use super::{shim_hash, SHIM_NAME};
+use super::{SHIM_NAME, shim_hash};
 use std::{
     fs, io,
     path::Path,

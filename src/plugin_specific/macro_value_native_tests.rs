@@ -125,10 +125,9 @@ pub(super) fn open(plugin: &PluginKey, sample_rate: u32) -> (ffi::Host, i32) {
     (host, id)
 }
 
-fn check(id_of_plugin: &str) {
+fn check((name, plugin, state): (String, PluginKey, Vec<u8>)) {
     let _dll = crate::native_library::load().unwrap();
-    let instrument = Instrument::of("CLAP", id_of_plugin).unwrap();
-    let (name, plugin, state) = routing_favorite(id_of_plugin);
+    let instrument = Instrument::of("CLAP", &plugin.id).unwrap();
     let (host, id) = open(&plugin, 48000);
     host.load_state(id, &state).unwrap();
     render(&host, id, |_| vec![], 50);
@@ -187,17 +186,23 @@ fn check(id_of_plugin: &str) {
 #[test]
 #[ignore = "requires installed Vaporizer2 CLAP and saved favorites (read only)"]
 fn native_vaporizer2_macro_values_keep_the_favorite() {
-    check("com.vastdynamics.VAST2");
+    check(routing_favorite("com.vastdynamics.VAST2"));
 }
 
 #[test]
 #[ignore = "requires installed Six Sines CLAP and saved favorites (read only)"]
 fn native_six_sines_macro_values_keep_the_favorite() {
-    check("org.baconpaul.six-sines");
+    check(routing_favorite("org.baconpaul.six-sines"));
 }
 
 #[test]
 #[ignore = "requires installed Floe CLAP and saved favorites (read only)"]
 fn native_floe_macro_values_keep_the_favorite() {
-    check("com.floe-audio.floe");
+    check(routing_favorite("com.floe-audio.floe"));
+}
+
+#[test]
+#[ignore = "requires installed Altitude CLAP and cmrt's patch catalog"]
+fn native_altitude_macro_values_keep_the_favorite() {
+    check(super::altitude::tests::factory("LD Hands Up Inc"));
 }

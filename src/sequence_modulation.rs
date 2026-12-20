@@ -152,11 +152,7 @@ impl Modulation {
             Some(SequenceModulation::Fixed(value)) => value,
             Some(SequenceModulation::Sweep) => {
                 let phase = (self.step % 254) as u8;
-                if phase <= 127 {
-                    phase
-                } else {
-                    254 - phase
-                }
+                if phase <= 127 { phase } else { 254 - phase }
             }
             _ => 0,
         }
@@ -237,10 +233,10 @@ impl Lanes {
     pub fn push_due(&mut self, at: usize, rate: u32, playing: bool, out: &mut EventBuf) -> bool {
         for lane in self.all() {
             if lane.next(rate, playing) == Some(at) {
-                if let MacroTarget::Cc(controller) = lane.target {
-                    if !out.push(cc(controller, lane.value())) {
-                        return false;
-                    }
+                if let MacroTarget::Cc(controller) = lane.target
+                    && !out.push(cc(controller, lane.value()))
+                {
+                    return false;
                 }
                 lane.sent();
             }

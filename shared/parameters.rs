@@ -1,6 +1,6 @@
 //! Opt-in UI parameter discovery and allocation-free resolved audio batches.
 use super::{Host, Processor, ProcessorRef, UhHost, UhProcessor};
-use std::ffi::{c_char, CStr};
+use std::ffi::{CStr, c_char};
 #[path = "parameter_domain.rs"]
 pub mod domain;
 
@@ -292,10 +292,6 @@ impl ProcessorRef {
         }
         let code =
             unsafe { uh_processor_parameter_batch(self.raw, values.as_ptr(), values.len() as u32) };
-        if code == 0 {
-            Ok(())
-        } else {
-            Err(code)
-        }
+        if code == 0 { Ok(()) } else { Err(code) }
     }
 }

@@ -1,5 +1,5 @@
 //! Build roles/presets once on a worker; adopt only a matching scan generation.
-use crate::{patch_browser_catalog::Snapshot, patch_filter_store::Store, App};
+use crate::{App, patch_browser_catalog::Snapshot, patch_filter_store::Store};
 use eframe::egui;
 use std::sync::mpsc::{self, TryRecvError};
 

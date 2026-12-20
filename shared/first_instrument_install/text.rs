@@ -20,16 +20,14 @@ pub(super) struct Text {
 
 pub(super) const JAPANESE: Text = Text {
     offer_heading: "オーディオプラグインがありません",
-    offer_body:
-        "無料のオーディオプラグイン「Surge XT」をインストールすると、すぐに音を鳴らせます。",
+    offer_body: "無料のオーディオプラグイン「Surge XT」をインストールすると、すぐに音を鳴らせます。",
     view_terms: "利用規約を見る",
     install: "利用規約に同意してインストールする",
     later: "あとで",
     installing_heading: "Surge XT をインストールしています",
     preparing: "1/4 準備しています…",
     downloading: "2/4 ダウンロードしています…",
-    running_installer:
-        "3/4 インストールしています。\nWindows の確認画面が出たら「はい」を押してください。",
+    running_installer: "3/4 インストールしています。\nWindows の確認画面が出たら「はい」を押してください。",
     loading: "4/4 Surge XT を読み込んでいます…",
     seconds: "秒",
     failed_heading: "インストールできませんでした",

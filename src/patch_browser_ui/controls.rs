@@ -84,12 +84,12 @@ impl Browser {
         let mut accept =
             ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Enter));
         // As in the original TUI, a letter applies at once: a-z Solo, Shift+A-Z Mute.
-        if let Some(menu) = self.snapshot.as_ref().map(|snapshot| &snapshot.plugin_menu) {
-            if let Some((slug, mode)) = ctx.input_mut(|input| take_plugin_letter(input, menu)) {
-                let draft = self.solo_draft.as_mut().unwrap();
-                *draft = toggle_plugin_term(draft, &slug, mode);
-                accept = true;
-            }
+        if let Some(menu) = self.snapshot.as_ref().map(|snapshot| &snapshot.plugin_menu)
+            && let Some((slug, mode)) = ctx.input_mut(|input| take_plugin_letter(input, menu))
+        {
+            let draft = self.solo_draft.as_mut().unwrap();
+            *draft = toggle_plugin_term(draft, &slug, mode);
+            accept = true;
         }
         let response = egui::Modal::new(egui::Id::unique("browser_solo_mute")).show(ctx, |ui| {
             ui.set_width((ctx.content_rect().width() - 60.0).clamp(240.0, 550.0));

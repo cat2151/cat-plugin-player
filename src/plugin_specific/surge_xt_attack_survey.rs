@@ -1,6 +1,6 @@
-use super::{corpus, envelope, render, DELAYS};
+use super::{DELAYS, corpus, envelope, render};
 use crate::{config, config::PluginKey, ffi};
-use rand::{rngs::StdRng, seq::SliceRandom, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
 use std::{fs::File, io::Write, path::Path};
 

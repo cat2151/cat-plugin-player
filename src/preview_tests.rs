@@ -1,5 +1,5 @@
 use super::*;
-use crate::{seq::Sequencer, SequencePattern, SequenceVelocity};
+use crate::{SequencePattern, SequenceVelocity, seq::Sequencer};
 fn notes(pitch: usize, gate: u64) -> Notes {
     let mut notes = Notes::default();
     notes.pitches[pitch] = (gate << 8) | 96;
@@ -35,9 +35,11 @@ fn gate_and_replacement_release_notes_across_blocks_and_stop_stays_stopped() {
         render(&mut seq, SequencePattern::Off, 64),
         [jr_timestamp(36), note_off(0, 60)]
     );
-    assert!(render(&mut seq, SequencePattern::Off, 64)
-        .iter()
-        .all(|w| w & 0xfff0_0000 != 0x2090_0000));
+    assert!(
+        render(&mut seq, SequencePattern::Off, 64)
+            .iter()
+            .all(|w| w & 0xfff0_0000 != 0x2090_0000)
+    );
     seq.preview(notes(60, 100));
     render(&mut seq, SequencePattern::Off, 1);
     seq.preview(notes(62, 100));
@@ -71,9 +73,11 @@ fn preview_releases_normal_loop_suppresses_it_and_then_resumes_transport() {
             render(&mut seq, pattern, 5),
             [jr_timestamp(4), note_off(0, 80)]
         );
-        assert!(render(&mut seq, pattern, 1)
-            .iter()
-            .any(|w| w & 0xfff0_0000 == 0x2090_0000));
+        assert!(
+            render(&mut seq, pattern, 1)
+                .iter()
+                .any(|w| w & 0xfff0_0000 == 0x2090_0000)
+        );
     }
 }
 #[test]

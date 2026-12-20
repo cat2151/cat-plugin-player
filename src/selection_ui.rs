@@ -1,5 +1,5 @@
 //! Access the other browser and optional full controls without showing the root on startup.
-use crate::{cli::Browser, App};
+use crate::{App, cli::Browser};
 use eframe::egui;
 
 pub(crate) enum Action {

@@ -165,6 +165,8 @@ fn native_surge_attack_settling_measurement() {
     }
     eprintln!("attack distribution: {distribution:?}");
     eprintln!("unmeasured after stop gate: {}", patches.len() - rows.len());
-    assert!(rows.iter().all(|row| row.minimum_ms.is_some()),
-        "NEEDS-HUMAN: no 3/3 match at <=200ms; inspect first/reference and settled-repeat comparisons; keep production delay unchanged");
+    assert!(
+        rows.iter().all(|row| row.minimum_ms.is_some()),
+        "NEEDS-HUMAN: no 3/3 match at <=200ms; inspect first/reference and settled-repeat comparisons; keep production delay unchanged"
+    );
 }

@@ -89,10 +89,12 @@ fn master_round_trip_preserves_conductor_performance_and_track_chains() {
     write(&mut returned, &Settings::default()).unwrap();
     assert_eq!(read(&returned).unwrap(), Settings::default());
     assert!(!returned.tracks[0].events.iter().any(owned));
-    assert!(returned.tracks[0]
-        .events
-        .iter()
-        .any(|e| e.meta_type == 0x51 && e.data == vec![7, 161, 32]));
+    assert!(
+        returned.tracks[0]
+            .events
+            .iter()
+            .any(|e| e.meta_type == 0x51 && e.data == vec![7, 161, 32])
+    );
 }
 #[test]
 fn master_rejects_duplicate_misplaced_unknown_and_non_format_one_metadata() {

@@ -23,13 +23,16 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
     assert_eq!(rebuild.keys, vec![egui::Key::D, egui::Key::R]);
     assert_eq!(rebuild.screen, Screen::Main);
     app.scanning = true;
-    assert!(!commands(&app, Screen::Patch)
-        .iter()
-        .any(|c| c.id == "rebuild-patch-catalog"));
+    assert!(
+        !commands(&app, Screen::Patch)
+            .iter()
+            .any(|c| c.id == "rebuild-patch-catalog")
+    );
     app.scanning = false;
-    assert!(list
-        .iter()
-        .any(|c| c.id == "next-velocity" && c.screen == Screen::Main));
+    assert!(
+        list.iter()
+            .any(|c| c.id == "next-velocity" && c.screen == Screen::Main)
+    );
     assert_eq!(list.iter().filter(|c| c.id == "keyboard-help").count(), 1);
     assert!(
         list.iter()
@@ -65,11 +68,12 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
     }));
     assert_eq!(app.sequence_velocity, before.adjacent(true));
     prepare(&mut app, &ctx);
-    assert!(ctx
-        .data(|d| d.get_temp::<State>(viewport_id(Screen::Main.viewport())))
-        .unwrap()
-        .pending
-        .is_none());
+    assert!(
+        ctx.data(|d| d.get_temp::<State>(viewport_id(Screen::Main.viewport())))
+            .unwrap()
+            .pending
+            .is_none()
+    );
     let h = history::load(&ctx);
     assert_eq!(h.rank("velocity", "Main/next-velocity"), (0, 0));
 
@@ -162,18 +166,22 @@ fn native_drum_palette_targets_and_entry_follow_existing_navigation() {
     app.restore_effect.clear();
     app.deferred_scan = false;
     let ctx = egui::Context::default();
-    assert!(commands(&app, Screen::Main)
-        .iter()
-        .any(|c| c.id == "browse-drums"));
+    assert!(
+        commands(&app, Screen::Main)
+            .iter()
+            .any(|c| c.id == "browse-drums")
+    );
     navigate(&mut app, &ctx, Screen::Drum);
     assert!(app.drum_browser.open);
     assert!(!app.patch_browser.open && !app.effect_browser.open);
     assert_eq!(app.sequence_pattern, crate::SequencePattern::Off);
     let list = commands(&app, Screen::Drum);
     assert_eq!(list.iter().filter(|c| c.id == "keyboard-help").count(), 1);
-    assert!(!list
-        .iter()
-        .any(|c| c.id == "close-patch-browser" || c.id == "close-effect-browser"));
+    assert!(
+        !list
+            .iter()
+            .any(|c| c.id == "close-patch-browser" || c.id == "close-effect-browser")
+    );
     app.drum_browser.editing = Some(String::new());
     assert!(commands(&app, Screen::Drum).is_empty());
     app.drum_browser.editing = None;
@@ -200,9 +208,11 @@ fn native_drum_main_palette_hides_melodic_controls_and_keeps_random_patch() {
     assert_eq!(drum_transport.len(), 1);
     assert_eq!(drum_transport[0].keys, vec![egui::Key::Space]);
     assert!(!drum_transport[0].enabled); // No audio: same guard as the button.
-    assert!(!super::catalog::main_commands(&app)
-        .iter()
-        .any(|c| c.id == "play-stop-drum-preview"));
+    assert!(
+        !super::catalog::main_commands(&app)
+            .iter()
+            .any(|c| c.id == "play-stop-drum-preview")
+    );
     let commands = commands(&app, Screen::Main);
     assert!(!commands.iter().any(|c| c.id == "next-sequence"));
     assert!(commands.iter().any(|c| c.id == "random-patch"));
@@ -219,7 +229,9 @@ fn native_drum_main_palette_hides_melodic_controls_and_keeps_random_patch() {
         .unwrap();
     assert_eq!(melodic_transport.label, drum_transport[0].label);
     assert_eq!(melodic_transport.keys, drum_transport[0].keys);
-    assert!(super::commands(&app, Screen::Main)
-        .iter()
-        .any(|c| c.id == "next-sequence"));
+    assert!(
+        super::commands(&app, Screen::Main)
+            .iter()
+            .any(|c| c.id == "next-sequence")
+    );
 }

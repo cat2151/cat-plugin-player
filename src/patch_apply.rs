@@ -1,13 +1,13 @@
 //! Main-thread patch transaction. Disk writes begin only after native commit.
 use crate::{
-    audio,
+    App, Instance, SequencePattern, audio,
     config::PluginKey,
     ffi::PluginInfo,
     on_instance,
     patch_preparation::Prepared,
     plugin_list::PluginKind,
     session_load::{LoadPurpose, PendingLoad},
-    state_store, App, Instance, SequencePattern,
+    state_store,
 };
 
 pub(crate) struct Replacement {
@@ -161,6 +161,7 @@ impl App {
                 self.instance_created(-1, Some(error));
                 return;
             }
+            crate::plugin_specific::keep_loaded(&plugin);
             unsafe {
                 self.host.create_instance(
                     plugin.index,

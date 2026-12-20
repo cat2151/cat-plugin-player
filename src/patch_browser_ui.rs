@@ -1,8 +1,8 @@
 //! Independent browser viewport. Native work is requested by identity, never by a painted row.
-use crate::{patch_browser::Browser, App};
+use crate::{App, patch_browser::Browser};
 use cmrt_patch_select::{
-    plugin_menu::{plugin_mode, toggle_plugin_term, PluginMenu, PluginMode},
     FilterGroup,
+    plugin_menu::{PluginMenu, PluginMode, plugin_mode, toggle_plugin_term},
 };
 use eframe::egui::{self, Color32, Key};
 
@@ -101,10 +101,10 @@ impl App {
             }
             self.selection_browser_closed(crate::cli::Browser::Patch);
             self.selection_action(action, ctx);
-            if std::mem::take(&mut self.patch_browser.favorite_requested) {
-                if let Some(id) = self.instrument_id() {
-                    self.add_favorite(id);
-                }
+            if std::mem::take(&mut self.patch_browser.favorite_requested)
+                && let Some(id) = self.instrument_id()
+            {
+                self.add_favorite(id);
             }
         }
     }
@@ -284,17 +284,16 @@ impl Browser {
         }) {
             self.step_preset(forward);
         }
-        if let Some((step, times)) = ctx.input_mut(navigation::consume_step) {
-            if !self.results.is_empty() {
-                let at = self
-                    .selected
-                    .and_then(|index| self.results.iter().position(|&row| row == index));
-                let times = times.saturating_mul(count.unwrap_or(1));
-                let next =
-                    navigation::next_by(at, self.results.len(), self.list_columns, step, times);
-                self.select(self.results[next]);
-                self.scroll_to_selected = true;
-            }
+        if let Some((step, times)) = ctx.input_mut(navigation::consume_step)
+            && !self.results.is_empty()
+        {
+            let at = self
+                .selected
+                .and_then(|index| self.results.iter().position(|&row| row == index));
+            let times = times.saturating_mul(count.unwrap_or(1));
+            let next = navigation::next_by(at, self.results.len(), self.list_columns, step, times);
+            self.select(self.results[next]);
+            self.scroll_to_selected = true;
         }
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Space)) {
             self.requests.space();

@@ -120,13 +120,7 @@ fn native_main_letters_cycle_controls_and_toggle_library_and_analysis() {
         };
         let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
             crate::main_menu::keyboard(&ctx, true);
-            egui::Panel::top("sequence_controls").show(ui, |ui| {
-                app.playback_controls(ui);
-            });
-            let on_right = app.scope_ui.on_right;
-            app.scope_panel(ui, on_right);
-            app.routing_panel(ui, on_right);
-            app.library_panel(ui);
+            crate::dock::show(ui, app);
         }));
     };
     let sequence = app.selected_sequence;
@@ -161,13 +155,6 @@ fn native_main_letters_cycle_controls_and_toggle_library_and_analysis() {
     assert_eq!(app.prefer_clap, prefer_clap);
     press(&mut app, egui::Key::D);
     assert_eq!(app.prefer_clap, !prefer_clap);
-
-    let on_right = app.scope_ui.on_right;
-    press(&mut app, egui::Key::P);
-    assert_eq!(app.scope_ui.on_right, on_right);
-    press(&mut app, egui::Key::A);
-    press(&mut app, egui::Key::P);
-    assert_eq!(app.scope_ui.on_right, !on_right);
 
     press(&mut app, egui::Key::R);
     assert_ne!(

@@ -53,10 +53,10 @@ fn tyrell_settings(state: &[u8]) -> Option<&str> {
     // and CC1 changes the compressed section without changing sound settings.
     // Keep metadata and sound parameters; same_sound handles the observed
     // PCore UI_op 9/10 transition and trailing empty lines separately.
+    // `#Vers=` is the version of the preset, not of the state layout, so any is accepted.
     // Unknown revisions/layouts fall back to exact bytes, rather than guessing.
     if !settings.starts_with("#pgm=")
         || !settings.lines().any(|line| line == "#AM=TyrellN6")
-        || !settings.lines().any(|line| line == "#Vers=10010")
         || !settings.lines().any(|line| line == "#Endian=little")
         || !settings.lines().any(|line| line == "Rev=16976")
         || !settings.lines().any(|line| line == "#cm=Tyrell")
@@ -67,8 +67,8 @@ fn tyrell_settings(state: &[u8]) -> Option<&str> {
     let (payload, checksum) = compressed.rsplit_once('=')?;
     if !payload.starts_with('?')
         || payload.len() < 10
-        || checksum.is_empty()
-        || !checksum.bytes().all(|b| b.is_ascii_digit())
+        || !checksum.bytes().any(|b| b.is_ascii_digit())
+        || !checksum.bytes().all(|b| b.is_ascii_digit() || b == b'\n')
         || !payload.bytes().all(|b| b.is_ascii_graphic() || b == b'\n')
     {
         return None;
@@ -134,6 +134,29 @@ mod tests {
         assert!(!same_sound(&plugin(), &first, other_preset.as_bytes()));
     }
 
+    /// The section wraps at a fixed column, even inside the checksum.
+    #[test]
+    fn a_wrapped_checksum_and_any_preset_version_match() {
+        let first = state(85, "one");
+        for (from, to) in [
+            ("=81976", "=819\n76"),
+            ("=81976", "=81976\n"),
+            ("=81976", "=\n81976"),
+        ] {
+            let wrapped = String::from_utf8(state(85, "two"))
+                .unwrap()
+                .replace(from, to);
+            assert!(same_sound(&plugin(), &first, wrapped.as_bytes()), "{to:?}");
+        }
+        let [a, b] = ["one", "two"].map(|runtime| {
+            String::from_utf8(state(85, runtime))
+                .unwrap()
+                .replace("#Vers=10010", "#Vers=10020")
+        });
+        assert!(same_sound(&plugin(), a.as_bytes(), b.as_bytes()));
+        assert!(!same_sound(&plugin(), &first, b.as_bytes()));
+    }
+
     #[test]
     fn unknown_plugins_versions_and_incomplete_data_use_exact_bytes() {
         let first = state(85, "one");
@@ -153,7 +176,6 @@ mod tests {
         }
         for (from, to) in [
             ("Rev=16976", "Rev=99999"),
-            ("#Vers=10010", "#Vers=99999"),
             ("#AM=TyrellN6", "#AM=Other"),
             ("$$$$1924", "$$$$9999"),
             ("=81976", "=bad"),

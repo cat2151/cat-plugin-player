@@ -214,9 +214,11 @@ fn duplicate_snapshots_keep_the_existing_name_and_rollback_on_index_failure() {
     let index = directory(&config).unwrap().join("index.toml");
     std::fs::remove_file(&index).unwrap();
     std::fs::create_dir(&index).unwrap();
-    assert!(library
-        .add_automatic(&config, plugin.clone(), false, &[3], SequencePattern::Steps)
-        .is_err());
+    assert!(
+        library
+            .add_automatic(&config, plugin.clone(), false, &[3], SequencePattern::Steps)
+            .is_err()
+    );
     assert_eq!(library.entries.len(), 6);
     assert_eq!(library.state(&config, &newest.id).unwrap(), [1]);
     assert_eq!(
@@ -309,9 +311,11 @@ fn favorites_survive_autosave_rename_delete_and_reload() {
     assert_eq!(library.entries[0].name, "Bell");
     assert!(library.delete(&config, &first.id).is_err());
     assert_eq!(library.state(&config, &first.id).unwrap(), [0, 255, 1]);
-    assert!(library
-        .add(&config, plugin, false, &[7], SequencePattern::Steps)
-        .is_err());
+    assert!(
+        library
+            .add(&config, plugin, false, &[7], SequencePattern::Steps)
+            .is_err()
+    );
     assert_eq!(library.entries.len(), 1);
     std::fs::remove_dir_all(dir).unwrap();
 }

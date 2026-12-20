@@ -1,5 +1,5 @@
 //! Opt-in compiled-backend and application preservation regression.
-use crate::{config::PluginKey, plugin_list::PluginKind, state_store, App};
+use crate::{App, config::PluginKey, plugin_list::PluginKind, state_store};
 use std::path::Path;
 use std::time::{Duration, Instant};
 

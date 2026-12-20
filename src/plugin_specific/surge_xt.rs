@@ -1,6 +1,6 @@
 //! Exclude only measured editor zoom and live CC1 / macro values from favorite comparison.
 use crate::config::PluginKey;
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 
 #[cfg(test)]
 #[path = "surge_xt_tests.rs"]
@@ -17,9 +17,10 @@ pub(crate) struct StartupDataHome {
 
 impl Drop for StartupDataHome {
     fn drop(&mut self) {
+        // SAFETY: dropped on the main thread around one creation; see `startup_data_home`.
         match &self.original {
-            Some(value) => std::env::set_var("SURGE_DATA_HOME", value),
-            None => std::env::remove_var("SURGE_DATA_HOME"),
+            Some(value) => unsafe { std::env::set_var("SURGE_DATA_HOME", value) },
+            None => unsafe { std::env::remove_var("SURGE_DATA_HOME") },
         }
     }
 }
@@ -41,7 +42,8 @@ pub(super) fn startup_data_home(
     let guard = StartupDataHome {
         original: std::env::var_os("SURGE_DATA_HOME"),
     };
-    std::env::set_var("SURGE_DATA_HOME", minimal);
+    // SAFETY: main thread, before the one creation described above.
+    unsafe { std::env::set_var("SURGE_DATA_HOME", minimal) };
     Ok(Some(guard))
 }
 

@@ -37,7 +37,12 @@ fn installed_grid_virtualization_and_frame_timings() {
             snapshot
         );
         assert!(browser.requests.desired.is_none());
-        println!("{count} patches / {dimensions:?}: {} columns, {} visible cells, 10 frames {:?}; cached snapshot/names unchanged", browser.list_columns, painted.len(), started.elapsed());
+        println!(
+            "{count} patches / {dimensions:?}: {} columns, {} visible cells, 10 frames {:?}; cached snapshot/names unchanged",
+            browser.list_columns,
+            painted.len(),
+            started.elapsed()
+        );
     }
 }
 
@@ -68,11 +73,12 @@ fn filtering_scrolls_preserved_selection_to_its_new_position_without_reloading()
         .unwrap();
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
-    assert!(ctx
-        .data(|data| data
+    assert!(
+        ctx.data(|data| data
             .get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap())
-        .contains(&position));
+            .contains(&position)
+    );
 }
 
 #[test]
@@ -162,11 +168,12 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
     assert_eq!(browser.list_columns, 1);
     assert_eq!(browser.selected, Some(214));
     assert_eq!(browser.requests.selected.as_ref().unwrap().serial, serial);
-    assert!(ctx
-        .data(|data| data
+    assert!(
+        ctx.data(|data| data
             .get_temp::<std::ops::Range<usize>>(egui::Id::unique("painted_patch_rows"))
             .unwrap())
-        .contains(&214));
+            .contains(&214)
+    );
     draw(&mut browser, wide, vec![]);
     let output = draw(&mut browser, wide, vec![]);
     assert_eq!(browser.requests.selected.as_ref().unwrap().serial, serial);

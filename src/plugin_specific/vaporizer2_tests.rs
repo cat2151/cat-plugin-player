@@ -20,7 +20,9 @@ fn wrap(xml: &str) -> Vec<u8> {
 }
 
 fn fixture(time: &str, x: &str, tune: &str) -> Vec<u8> {
-    wrap(&format!("<VASTvaporizer2 PatchVersion=\"VASTVaporizerParamsV2.20000\"><PARAM id=\"m_fMasterTune\" text=\"{tune}\"/><chunkData><msegData0 m_fAttackTimeExternalSet=\"{time}\"><msegPoint1 xVal=\"{x}\" yVal=\"1.0\"/></msegData0></chunkData></VASTvaporizer2>"))
+    wrap(&format!(
+        "<VASTvaporizer2 PatchVersion=\"VASTVaporizerParamsV2.20000\"><PARAM id=\"m_fMasterTune\" text=\"{tune}\"/><chunkData><msegData0 m_fAttackTimeExternalSet=\"{time}\"><msegPoint1 xVal=\"{x}\" yVal=\"1.0\"/></msegData0></chunkData></VASTvaporizer2>"
+    ))
 }
 
 #[test]
@@ -59,7 +61,9 @@ fn round_trip_drift_matches_but_sound_edits_survive() {
 
 #[test]
 fn measured_recalculation_drift_matches_but_larger_edits_survive() {
-    let saved = wrap("<VASTvaporizer2 PatchVersion=\"VASTVaporizerParamsV2.20000\"><PARAM id=\"m_fMasterTune\" text=\"440\"/><chunkData><msegData0 m_fAttackTimeExternalSet=\"5.000001038119602\" m_fDecayTimeExternalSet=\"0.000105000030000135\"><msegPoint1 xVal=\"0.04761904390044625\" yVal=\"1.0\"/><msegPoint2 xVal=\"0.04762004390044625\" yVal=\"1.0\"/></msegData0><msegData1 m_fAttackTimeExternalSet=\"10.0000007650902\" m_fDecayTimeExternalSet=\"799.9999992349098\"/></chunkData></VASTvaporizer2>");
+    let saved = wrap(
+        "<VASTvaporizer2 PatchVersion=\"VASTVaporizerParamsV2.20000\"><PARAM id=\"m_fMasterTune\" text=\"440\"/><chunkData><msegData0 m_fAttackTimeExternalSet=\"5.000001038119602\" m_fDecayTimeExternalSet=\"0.000105000030000135\"><msegPoint1 xVal=\"0.04761904390044625\" yVal=\"1.0\"/><msegPoint2 xVal=\"0.04762004390044625\" yVal=\"1.0\"/></msegData0><msegData1 m_fAttackTimeExternalSet=\"10.0000007650902\" m_fDecayTimeExternalSet=\"799.9999992349098\"/></chunkData></VASTvaporizer2>",
+    );
     let text = std::str::from_utf8(xml(&saved).unwrap()).unwrap();
     let recalculated = text
         .replace("5.000001038119602", "5.0")
@@ -185,8 +189,10 @@ fn native_vaporizer_round_trip_deduplicates_and_tuning_edits_survive() {
     use std::ffi::{c_char, c_void};
     unsafe extern "C" fn wake(_: *mut c_void) {}
     unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-        *(user as *mut Option<Result<i32, String>>) =
-            Some(ffi::error_string(error).map_or(Ok(id), Err));
+        unsafe {
+            *(user as *mut Option<Result<i32, String>>) =
+                Some(ffi::error_string(error).map_or(Ok(id), Err));
+        }
     }
     let _dll = crate::native_library::load().unwrap();
     let config = crate::config::path().unwrap();

@@ -2,12 +2,9 @@ use super::{history, *};
 
 struct Directory(std::path::PathBuf);
 impl Directory {
-    fn new() -> Self {
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!("cat-palette-{}-{nonce}", std::process::id()));
+    /// `name` はテストごとに変える。同じ dir を使うと、先に終わったテストがもう一方の dir を消す。
+    fn new(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("cat-palette-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }
@@ -27,7 +24,7 @@ fn inventory() -> Vec<Command> {
 
 #[test]
 fn query_choices_outrank_global_recency_and_survive_a_new_context() {
-    let root = Directory::new();
+    let root = Directory::new("ranking");
     let ctx = egui::Context::default();
     let config = root.0.join("config.toml");
     history::configure(&ctx, Some(&config));
@@ -84,7 +81,7 @@ fn query_choices_outrank_global_recency_and_survive_a_new_context() {
 
 #[test]
 fn invalid_dispatch_and_unreadable_history_never_overwrite_history() {
-    let root = Directory::new();
+    let root = Directory::new("unreadable");
     let ctx = egui::Context::default();
     history::configure(&ctx, Some(&root.0.join("config.toml")));
     let path = root.0.join("command-palette-history.json");

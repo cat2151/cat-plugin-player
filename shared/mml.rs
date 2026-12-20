@@ -4,7 +4,7 @@ mod preview;
 pub use preview::CursorPreview;
 #[path = "mml_widget.rs"]
 mod widget;
-pub use widget::{editor, Action};
+pub use widget::{Action, editor};
 
 /// Resolve chord notation with the same rules as the player, then generate SMF.
 pub fn to_smf(input: &str) -> Result<(Vec<u8>, bool), String> {

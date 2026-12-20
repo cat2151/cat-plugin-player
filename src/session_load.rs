@@ -1,5 +1,5 @@
 //! Asynchronous loading and restoration of the instrument/effect slots.
-use crate::{audio, config, on_instance, plugin_list::PluginKind, startup, App, Instance};
+use crate::{App, Instance, audio, config, on_instance, plugin_list::PluginKind, startup};
 
 pub(crate) struct PendingLoad {
     pub plugin: crate::ffi::PluginInfo,
@@ -68,11 +68,12 @@ impl App {
             let different_plugin = self.instances.iter().any(|i| {
                 i.id == id && (i.plugin.format != plugin.format || i.plugin.id != plugin.id)
             });
-            if different_plugin && !self.restoring {
-                if let Err(error) = self.save_automatic_favorite(id) {
-                    self.load_failed(format!("Could not record history: {error}"));
-                    return;
-                }
+            if different_plugin
+                && !self.restoring
+                && let Err(error) = self.save_automatic_favorite(id)
+            {
+                self.load_failed(format!("Could not record history: {error}"));
+                return;
             }
         }
         self.status = format!("Loading {}...", plugin.name);
@@ -88,6 +89,7 @@ impl App {
             data_home: None,
         });
         startup::mark(startup::Stage::LoadRequested);
+        crate::plugin_specific::keep_loaded(&plugin);
         unsafe {
             self.host.create_instance(
                 plugin.index,

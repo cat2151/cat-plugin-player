@@ -1,4 +1,4 @@
-use super::table::{encode_hex, sha256_hex, Entry, FORMAT_VERSION};
+use super::table::{Entry, FORMAT_VERSION, encode_hex, sha256_hex};
 use super::*;
 use std::path::Path;
 

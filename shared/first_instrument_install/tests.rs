@@ -126,14 +126,26 @@ fn the_scan_after_an_install_loads_surge_clap_once() {
 fn steps_follow_the_recorded_winget_output() {
     // Piped `winget download` output on a Japanese Windows, in order.
     let lines = [
-        ("見つかりました Surge XT [SurgeSynth.SurgeXT] バージョン 1.3.4", Step::Preparing),
-        ("このアプリケーションは所有者からライセンス供与されます。", Step::Preparing),
+        (
+            "見つかりました Surge XT [SurgeSynth.SurgeXT] バージョン 1.3.4",
+            Step::Preparing,
+        ),
+        (
+            "このアプリケーションは所有者からライセンス供与されます。",
+            Step::Preparing,
+        ),
         (
             "ダウンロード中 https://github.com/surge-synthesizer/releases-xt/releases/download/1.3.4/surge-xt-win64-1.3.4-setup.exe",
             Step::Downloading,
         ),
-        ("インストーラーハッシュが正常に検証されました", Step::RunningInstaller),
-        ("インストーラがダウンロードされました: X:\\dl\\setup.exe", Step::RunningInstaller),
+        (
+            "インストーラーハッシュが正常に検証されました",
+            Step::RunningInstaller,
+        ),
+        (
+            "インストーラがダウンロードされました: X:\\dl\\setup.exe",
+            Step::RunningInstaller,
+        ),
     ];
     let mut step = Step::Preparing;
     for (line, expected) in lines {

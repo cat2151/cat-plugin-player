@@ -1,8 +1,8 @@
 //! Contract checks live in the source-owning app's ordinary test build.
 use crate::{
+    App,
     chain_settings::{PluginState, Settings},
     config::PluginKey,
-    App,
 };
 use std::{
     path::PathBuf,
@@ -316,7 +316,9 @@ fn reload_sounds_like_fresh_open(work: &std::path::Path) {
         distance(&other, &reference),
     );
     let default_reload = distance(&from_default, &reference);
-    eprintln!("reload envelope distance: fresh-vs-fresh={noise:.4}, reload-vs-fresh={reload:.4}, default-reload-vs-fresh={default_reload:.4}, other-patch={contrast:.4}");
+    eprintln!(
+        "reload envelope distance: fresh-vs-fresh={noise:.4}, reload-vs-fresh={reload:.4}, default-reload-vs-fresh={default_reload:.4}, other-patch={contrast:.4}"
+    );
     eprintln!("reference={reference:.4?}\nreloaded={reloaded:.4?}");
     assert!(
         contrast > 0.3,

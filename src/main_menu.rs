@@ -31,6 +31,11 @@ impl Menu {
         })
     }
 
+    /// Opens the menu in the viewport being drawn.
+    pub(crate) fn open(self, ctx: &egui::Context) {
+        egui::Popup::open_id(ctx, self.id());
+    }
+
     pub(crate) fn take(self, ctx: &egui::Context, key: Key) -> bool {
         let id = self.id().with("key");
         if ctx.data(|d| d.get_temp::<Key>(id)) == Some(key) {

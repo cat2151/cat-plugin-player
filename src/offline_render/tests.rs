@@ -71,9 +71,11 @@ fn exact_note_position_and_capture_at_unaligned_waits() {
         assert_eq!(&capture.pcm[capture.pcm.len() - 2..], &[9600.0, -9600.0]);
     }
     assert!(capture(0, |_, _| Err("processor failed".into())).is_err());
-    assert!(capture(0, |_, out| {
-        out[0] = f32::NAN;
-        Ok(())
-    })
-    .is_err());
+    assert!(
+        capture(0, |_, out| {
+            out[0] = f32::NAN;
+            Ok(())
+        })
+        .is_err()
+    );
 }

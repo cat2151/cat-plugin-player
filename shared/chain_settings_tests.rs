@@ -79,18 +79,22 @@ fn invalid_settings_are_rejected_without_mutation() {
     track.events[0].tick = 0;
     track.events[0].data.push(0);
     assert!(read(&track).is_err());
-    assert!(Settings {
-        instrument: Some(slot("", 1)),
-        ..Default::default()
-    }
-    .validate()
-    .is_err());
-    assert!(Settings {
-        effects: vec![slot("fx", 1)],
-        ..Default::default()
-    }
-    .validate()
-    .is_err());
+    assert!(
+        Settings {
+            instrument: Some(slot("", 1)),
+            ..Default::default()
+        }
+        .validate()
+        .is_err()
+    );
+    assert!(
+        Settings {
+            effects: vec![slot("fx", 1)],
+            ..Default::default()
+        }
+        .validate()
+        .is_err()
+    );
 }
 
 #[test]

@@ -2,7 +2,7 @@
 use super::Controls;
 use crate::config::PluginKey;
 use crate::instrument_macros::Instrument;
-use crate::sequence_modulation::{MacroTarget, MACROS};
+use crate::sequence_modulation::{MACROS, MacroTarget};
 
 #[cfg(test)]
 #[path = "parameter_macro_controls_tests.rs"]

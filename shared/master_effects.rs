@@ -1,6 +1,6 @@
 //! File-wide effects, stored separately from instrument/track chains.
 use crate::{
-    chain_settings::{PluginState, Settings as TrackSettings, MAX_PAYLOAD},
+    chain_settings::{MAX_PAYLOAD, PluginState, Settings as TrackSettings},
     smf::model::{Event, Music},
 };
 use serde::{Deserialize, Serialize};

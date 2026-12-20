@@ -101,7 +101,9 @@ impl FirstInstrument {
 }
 
 fn command_line() -> String {
-    let line = format!("winget install --id {PACKAGE_ID} -e --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements");
+    let line = format!(
+        "winget install --id {PACKAGE_ID} -e --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements"
+    );
     // Inno Setup's RestartManager can otherwise close OBS while recording (ADR 0026).
     #[cfg(feature = "recording-mode")]
     let line = format!("{line} --custom /NOCLOSEAPPLICATIONS");

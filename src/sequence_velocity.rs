@@ -38,11 +38,7 @@ impl SequenceVelocity {
             Self::Range80To127 => (80, 127),
         };
         let offset = ((high - low) as usize * index / (count - 1)) as u8;
-        if down {
-            high - offset
-        } else {
-            low + offset
-        }
+        if down { high - offset } else { low + offset }
     }
 
     pub fn adjacent(self, forward: bool) -> Self {

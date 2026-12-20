@@ -1,6 +1,6 @@
 //! Audio-first startup, on the same main thread that will later run eframe.
 
-use crate::{audio, config, ffi, on_wake, startup, App, Stage};
+use crate::{App, Stage, audio, config, ffi, on_wake, startup};
 use std::time::{Duration, Instant};
 
 impl App {
@@ -24,7 +24,6 @@ impl App {
             favorite_selection,
             show_favorites,
             show_history,
-            on_right,
             browser_filter,
             effect_filter,
             window_config,
@@ -53,7 +52,6 @@ impl App {
                 status.favorites,
                 status.show_favorites,
                 status.show_history,
-                status.on_right,
                 status.patch_browser,
                 status.effect_browser,
                 settings.window,
@@ -74,7 +72,6 @@ impl App {
                 crate::status::FavoriteSelection::default(),
                 None,
                 false,
-                crate::status::Status::default().on_right,
                 Default::default(),
                 Default::default(),
                 Default::default(),
@@ -155,7 +152,7 @@ impl App {
                 show_history,
                 ..Default::default()
             },
-            scope_ui: crate::scope_ui::ScopeUi::with_on_right(on_right),
+            scope_ui: Default::default(),
             plugin_icons: Default::default(),
             repaint_heartbeat: None,
             drum_browser,
@@ -171,6 +168,7 @@ impl App {
             effect_catalog: Default::default(),
             unsafe_state: Default::default(),
             shutdown: Default::default(),
+            dock: Default::default(),
             #[cfg(test)]
             patch_failures: Default::default(),
         };
@@ -195,19 +193,19 @@ impl App {
         if !self.deferred_scan {
             // A newly imported SMF may name a valid plugin absent from the
             // last complete scan. Add that target without losing the cache.
-            if let Some(key) = self.restore.as_ref() {
-                if key.find(&self.plugins).is_none() {
-                    if let Some(mut plugin) = self.host.restore_plugin(key) {
-                        plugin.kind = crate::plugin_list::PluginKind::Instrument;
-                        self.plugins.push(plugin);
-                        self.patch_catalog.reconcile(&self.plugins);
-                    } else {
-                        // A relocated saved target still needs scan-based
-                        // restoration; keep its key until the scan completes.
-                        self.deferred_scan = true;
-                        self.catalog_startup.cancel_refresh();
-                        return false;
-                    }
+            if let Some(key) = self.restore.as_ref()
+                && key.find(&self.plugins).is_none()
+            {
+                if let Some(mut plugin) = self.host.restore_plugin(key) {
+                    plugin.kind = crate::plugin_list::PluginKind::Instrument;
+                    self.plugins.push(plugin);
+                    self.patch_catalog.reconcile(&self.plugins);
+                } else {
+                    // A relocated saved target still needs scan-based
+                    // restoration; keep its key until the scan completes.
+                    self.deferred_scan = true;
+                    self.catalog_startup.cancel_refresh();
+                    return false;
                 }
             }
             self.restore_session();

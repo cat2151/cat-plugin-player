@@ -136,12 +136,14 @@ fn child_player_gets_original_data_home_or_removes_the_editors_override() {
         "X:/custom/Surge XT"
     );
     child_environment(&mut command, None);
-    assert!(command
-        .get_envs()
-        .find(|(key, _)| *key == ENV)
-        .unwrap()
-        .1
-        .is_none());
+    assert!(
+        command
+            .get_envs()
+            .find(|(key, _)| *key == ENV)
+            .unwrap()
+            .1
+            .is_none()
+    );
 }
 
 #[test]

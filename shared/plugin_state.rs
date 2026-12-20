@@ -1,6 +1,6 @@
 //! State bridge. All operations run on the UI thread with audio stopped.
-use super::{Host, UhHost, UH_OK};
-use std::ffi::{c_char, c_void, CStr};
+use super::{Host, UH_OK, UhHost};
+use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
     fn uh_state_save(

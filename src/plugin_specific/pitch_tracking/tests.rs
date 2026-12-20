@@ -1,5 +1,5 @@
 use super::*;
-use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+use crate::patch_browser_catalog::{Snapshot, tests::candidate};
 use cmrt_patch_select::FilterGroup;
 use cmrt_patches::PatchRole;
 use std::collections::{BTreeMap, BTreeSet};
@@ -151,10 +151,12 @@ fn installed_tracking_percussion_all_moves_to_lead() {
     // The app path (remote, else the cached copy) must give the same categories.
     let mut loaded = candidates;
     apply(&mut loaded);
-    assert!(applied
-        .iter()
-        .zip(&loaded)
-        .all(|(a, l)| a.entry.selector_category() == l.entry.selector_category()));
+    assert!(
+        applied
+            .iter()
+            .zip(&loaded)
+            .all(|(a, l)| a.entry.selector_category() == l.entry.selector_category())
+    );
     let after = Snapshot::build(applied, &[]).unwrap();
     let pitched = members(&after, lead, PITCHED_PERCUSSION);
     let expected: BTreeSet<_> = percussion.intersection(&tracking).cloned().collect();

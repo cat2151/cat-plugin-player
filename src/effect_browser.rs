@@ -1,14 +1,14 @@
 //! Effect browser state: Category / Kind / search filtering and the target slot.
 //! Filtering follows the clap-mml-render-tui effect selector.
 use crate::{
+    App,
     effect_catalog::Candidate,
     status::{EffectBrowserFilter, EffectPresetKey},
-    App,
 };
-use cmrt_tui_core::text_filter;
 use eframe::egui;
 
 pub(crate) const ALL: &str = "ALL";
+mod filter;
 
 #[derive(Default)]
 pub(crate) struct EffectBrowser {
@@ -26,7 +26,8 @@ pub(crate) struct EffectBrowser {
     pub kind: usize,
     pub query: String,
     pub error: Option<String>,
-    /// Candidate indices shown in the list.
+    pub solo_draft: Option<String>,
+    /// Candidate indices shown in category / kind / name order.
     pub results: Vec<usize>,
     pub selected: Option<usize>,
     pub scroll_to_selected: bool,
@@ -82,6 +83,7 @@ impl EffectBrowser {
     pub fn restored(filter: EffectBrowserFilter) -> Self {
         Self {
             query: filter.query.clone(),
+            fit_columns: filter.fit_columns,
             restore_slot: filter.slot,
             restore: Some(filter),
             ..Default::default()
@@ -112,6 +114,7 @@ impl EffectBrowser {
             category,
             kind,
             query: self.query.clone(),
+            fit_columns: self.fit_columns,
             slot: self
                 .target
                 .and_then(|id| effect_ids.iter().position(|&slot| slot == id))
@@ -155,6 +158,7 @@ impl EffectBrowser {
         self.count = None;
         self.desired = None;
         self.reveal_node = None;
+        self.solo_draft = None;
     }
 
     /// A removed or replaced slot falls back to the last effect, or to adding one.
@@ -287,8 +291,8 @@ impl EffectBrowser {
 
     /// `changed` moves the cursor to the first result when the selection was filtered out.
     pub fn filter(&mut self, changed: bool) {
-        let condition = match text_filter::compile_condition(&self.query) {
-            Ok(condition) => condition,
+        let matches = match filter::matching_candidates(&self.candidates, &self.query) {
+            Ok(matches) => matches,
             Err(error) => {
                 // Keep the previous list while a pattern is half typed.
                 self.error = Some(error);
@@ -298,17 +302,23 @@ impl EffectBrowser {
         self.error = None;
         let category = Self::chosen(&self.categories, self.category);
         let kind = Self::chosen(&self.kinds, self.kind);
-        self.results = (0..self.candidates.len())
+        self.results = matches
+            .into_iter()
             .filter(|&index| {
                 let c = &self.candidates[index];
                 category.is_none_or(|category| c.category == category)
                     && kind.is_none_or(|kind| c.kind == kind)
-                    && text_filter::matches_any_field(
-                        &condition,
-                        &[&c.name, &c.category, &c.kind, &c.plugin_name],
-                    )
             })
             .collect();
+        let candidates = &self.candidates;
+        self.results.sort_by(|&left, &right| {
+            let left = &candidates[left];
+            let right = &candidates[right];
+            left.category
+                .cmp(&right.category)
+                .then_with(|| left.kind.cmp(&right.kind))
+                .then_with(|| left.name.cmp(&right.name))
+        });
         if changed {
             self.scroll_to_selected = true;
             if !self

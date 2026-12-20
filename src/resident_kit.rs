@@ -1,8 +1,8 @@
 //! Resident kit browsing supports local audition or live application in the editor.
 use crate::{
+    App,
     drum_browser::{identity, same},
     resident_ipc::Open,
-    App,
 };
 impl App {
     pub(crate) fn resident_kit(&self) -> bool {

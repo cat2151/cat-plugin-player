@@ -2,7 +2,7 @@
 //! creations in one process change how long Surge XT takes to create?
 use crate::{audio, config, ffi};
 use std::{
-    ffi::{c_char, c_void, CStr, OsString},
+    ffi::{CStr, OsString, c_char, c_void},
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -11,14 +11,16 @@ const ENV: &str = "SURGE_DATA_HOME";
 
 unsafe extern "C" fn wake(_: *mut c_void) {}
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(if !error.is_null() {
-        Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-    } else if id < 0 {
-        Err("creation failed".into())
-    } else {
-        Ok(id)
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(if !error.is_null() {
+            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+        } else if id < 0 {
+            Err("creation failed".into())
+        } else {
+            Ok(id)
+        });
+    }
 }
 
 #[repr(C)]
@@ -33,7 +35,7 @@ struct ThreadEntry32 {
 }
 
 #[link(name = "kernel32")]
-extern "system" {
+unsafe extern "system" {
     fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> *mut c_void;
     fn Thread32First(snapshot: *mut c_void, entry: *mut ThreadEntry32) -> i32;
     fn Thread32Next(snapshot: *mut c_void, entry: *mut ThreadEntry32) -> i32;
@@ -90,9 +92,11 @@ fn minimal_data_home() -> PathBuf {
 }
 
 fn set_data_home(value: Option<&OsString>) {
+    // SAFETY: only the ignored native test below calls this; run it alone so no
+    // other thread reads the environment meanwhile.
     match value {
-        Some(value) => std::env::set_var(ENV, value),
-        None => std::env::remove_var(ENV),
+        Some(value) => unsafe { std::env::set_var(ENV, value) },
+        None => unsafe { std::env::remove_var(ENV) },
     }
 }
 

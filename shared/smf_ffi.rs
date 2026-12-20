@@ -1,7 +1,7 @@
 //! All C ABI pointers remain inside this module. Rust owns the copied result.
 use super::model::{Event, Music, Track};
 use std::{
-    ffi::{c_char, c_void, CStr},
+    ffi::{CStr, c_char, c_void},
     ptr,
 };
 
@@ -16,7 +16,7 @@ struct RawEvent {
 
 unsafe extern "C" {
     fn smf_read(data: *const u8, size: usize, error: *mut c_char, error_size: usize)
-        -> *mut c_void;
+    -> *mut c_void;
     fn smf_free(music: *mut c_void);
     fn smf_format(music: *const c_void) -> u8;
     fn smf_division(music: *const c_void) -> u16;

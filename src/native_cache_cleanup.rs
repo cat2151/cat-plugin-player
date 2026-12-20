@@ -1,6 +1,6 @@
 //! Sweep the player's normal native cache.
 #[cfg(test)]
-use super::embedded::{cleanup::sweep, shim_hash, SHIM_NAME};
+use super::embedded::{SHIM_NAME, cleanup::sweep, shim_hash};
 #[cfg(test)]
 use std::{fs, path::Path};
 

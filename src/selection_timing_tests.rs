@@ -3,7 +3,7 @@ use crate::{
     selection::Selection,
     selection_tests::{directory, input},
 };
-use std::{sync::atomic::Ordering, sync::Arc};
+use std::{sync::Arc, sync::atomic::Ordering};
 
 #[test]
 fn preview_starts_mid_song_restores_held_note_and_uses_whole_song_end() {

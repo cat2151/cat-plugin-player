@@ -99,9 +99,11 @@ fn restart_and_stop_release_custom_notes_and_preserve_leading_rest() {
     let stopped = collect(&mut seq, SequencePattern::Off, 0, 1000);
     assert!(stopped.iter().any(|(_, w)| w & 0xfff0_0000 == 0x2080_0000));
     seq.restart();
-    assert!(collect(&mut seq, SequencePattern::Off, 0, 1000)
-        .iter()
-        .all(|(_, w)| w & 0xfff0_0000 != 0x2090_0000));
+    assert!(
+        collect(&mut seq, SequencePattern::Off, 0, 1000)
+            .iter()
+            .all(|(_, w)| w & 0xfff0_0000 != 0x2090_0000)
+    );
 }
 
 #[test]
@@ -131,9 +133,11 @@ fn saturation_releases_every_emitted_note_and_can_restart() {
     assert!(!sounding.iter().any(|s| *s));
     assert!(collect(&mut seq, SequencePattern::Custom, 0, 1000).is_empty());
     seq.restart();
-    assert!(collect(&mut seq, SequencePattern::Custom, 0, 1000)
-        .iter()
-        .any(|(_, w)| w & 0xfff0_0000 == 0x2090_0000));
+    assert!(
+        collect(&mut seq, SequencePattern::Custom, 0, 1000)
+            .iter()
+            .any(|(_, w)| w & 0xfff0_0000 == 0x2090_0000)
+    );
 }
 
 #[test]
@@ -152,10 +156,11 @@ fn velocity_and_cc1_still_apply_without_changing_phrase_times() {
         &mut buf,
     );
     assert!(buf.as_slice().contains(&note_on(0, 62, 127)));
-    assert!(buf
-        .as_slice()
-        .iter()
-        .any(|w| w & 0xffff_ff00 == 0x20b0_0100));
+    assert!(
+        buf.as_slice()
+            .iter()
+            .any(|w| w & 0xffff_ff00 == 0x20b0_0100)
+    );
 }
 
 #[test]
@@ -166,11 +171,15 @@ fn switching_to_custom_keeps_the_last_delivered_fixed_cc1_meter() {
     collect(&mut seq, SequencePattern::Steps, 0, 1);
     assert_eq!(seq.current_values().1, 127);
     let custom = collect(&mut seq, SequencePattern::Custom, 0, 1);
-    assert!(custom
-        .iter()
-        .any(|(_, word)| word & 0xfff0_0000 == 0x2090_0000));
-    assert!(!custom
-        .iter()
-        .any(|(_, word)| word & 0xffff_ff00 == 0x20b0_0100));
+    assert!(
+        custom
+            .iter()
+            .any(|(_, word)| word & 0xfff0_0000 == 0x2090_0000)
+    );
+    assert!(
+        !custom
+            .iter()
+            .any(|(_, word)| word & 0xffff_ff00 == 0x20b0_0100)
+    );
     assert_eq!(seq.current_values().1, 127);
 }

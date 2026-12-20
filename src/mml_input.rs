@@ -1,5 +1,5 @@
 //! Single transient editor for MML and chord notation.
-use crate::{timed_sequence::Phrase, App, SequencePattern};
+use crate::{App, SequencePattern, timed_sequence::Phrase};
 use eframe::egui;
 use std::sync::Arc;
 

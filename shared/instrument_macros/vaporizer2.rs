@@ -1,6 +1,6 @@
 //! Vaporizer2 custom modulators 1-4 in its `VC2!`-wrapped JUCE XML state.
 use super::Macro;
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 pub(super) const ID: &str = "com.vastdynamics.VAST2";
 const MACROS: usize = 4;
 

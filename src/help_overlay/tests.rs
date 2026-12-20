@@ -89,7 +89,7 @@ fn question_mark_and_f1_toggle_and_the_open_overlay_takes_every_key() {
 
 #[test]
 fn reading_help_state_while_a_worker_requests_repaint_completes() {
-    use std::sync::{mpsc, Arc, Barrier};
+    use std::sync::{Arc, Barrier, mpsc};
     use std::time::Duration;
 
     let ctx = egui::Context::default();

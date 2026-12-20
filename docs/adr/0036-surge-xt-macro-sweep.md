@@ -18,12 +18,12 @@ CC1とMacroの値表示バーを横にドラッグすると、0〜127の任意�
 メインウィンドウの`M`キーで、Macro 1〜8をまとめてsweepと「-」の間で切り替える。表示中のMacroが全部sweepなら全部を「-」に、それ以外なら全部をsweepにする。欄ごとに選ぶ操作だけでは、全Macroを止める・動かすのに8回の操作が要ったため。非表示のMacroも同じ値にし、次のpatchで現れたMacroも直前の一括操作に揃える。Macro欄が1つも無いときは何もしない。
 ドラッグ中は毎フレーム値が変わるため、sessionの保存はドラッグを離したときにまとめて行う。
 
-Surge XT以外のプラグインにも類似の仕組み（Macroや割り当て可能なCC）がある。TyrellN6のControl A / Bは[ADR 0038](0038-tyrell-n6-control-ab-sweep.md)、Vaporizer2・Six Sines・FloeのMacroは[ADR 0039](0039-parameter-macro-sweep.md)で同じ欄に載せた。
+Surge XT以外のプラグインにも類似の仕組み（Macroや割り当て可能なCC）がある。TyrellN6のControl A / Bは[ADR 0038](0038-tyrell-n6-control-ab-sweep.md)、Vaporizer2・Six Sines・Floe・AltitudeのMacroは[ADR 0039](0039-parameter-macro-sweep.md)で同じ欄に載せた。
 JC-303の音色パラメーターも同じ欄で直接操作する（[ADR 0047](0047-jc303-filter-controls.md)）。
 
 Surge XTのMacro 1〜Macro 8は、1つの操作で複数のパラメータに同時に影響を与える仕組みと認識している。
 そのため、分解能が128段階しかないデメリットをあえて許容し、Control Changeを使っての制御でUXを検証すると決めた。
-プラグインパラメータを直接動かす方式は採らない。これはSurge XT（既定のCCでMacroが動く）についての決定で、既定のCC割り当てが無いVaporizer2・Six Sines・Floeはparameterを直接動かす（[ADR 0039](0039-parameter-macro-sweep.md)）。
+プラグインパラメータを直接動かす方式は採らない。これはSurge XT（既定のCCでMacroが動く）についての決定で、Vaporizer2・Six Sines・Floe・Altitudeはparameterを直接動かす（[ADR 0039](0039-parameter-macro-sweep.md)）。
 
 ## MacroとCCの判定
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+use crate::patch_browser_catalog::{Snapshot, tests::candidate};
 
 fn names(tints: &[RowTint]) -> Vec<Option<usize>> {
     tints.iter().map(|tint| tint.name).collect()

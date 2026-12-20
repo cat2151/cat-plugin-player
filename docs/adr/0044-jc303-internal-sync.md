@@ -21,6 +21,11 @@ state復元、Favorite／History／Browse patchesの後の音声再構築は、�
 値は同じ長さ（`1.0`→`0.0`）で置き換え、JUCEのbinary wrapperの長さ欄を保つ。
 Internal・Midi Clock・値の無いstateは変えない。
 
+共有の`Chain`（[chain.rs](../../shared/chain.rs)）の`open`と`reload`も、主音源のstateを
+instanceへ渡す前に同じ書き換えをする。`Chain`を使うアプリは`prepare_voice`を通らず、
+`Chain`は`open`・`reload`が戻る前に無音を処理するので、開いた後の書き換えでは遅い。
+書き換えるのはinstanceへ渡すbyteだけで、呼び出し元が持つstateはHostのまま残る。
+
 ## 却下案
 
 - shimが再生中を渡すのをやめる: 原因そのものは消えるが、全pluginの挙動が変わる。
@@ -37,4 +42,5 @@ Internal・Midi Clock・値の無いstateは変えない。
 
 回帰テストは2つある。1つは、識別と属性順と値の範囲を見る単体テスト。もう1つは、
 実物のJC303で新規instanceがHostで始まることと、切り替え後の音が新規ロード時と
-一致することを見る`real_jc303`（`#[ignore]`）。
+一致することを見る`real_jc303`（`#[ignore]`）。`Chain`の`open`と`reload`は、
+audio-plugin-keyboardの`jc303_native_tests`（`#[ignore]`）が見る。

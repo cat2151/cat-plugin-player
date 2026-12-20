@@ -1,7 +1,7 @@
 //! Compare measured ARIA settings while preserving original favorite snapshots.
 use crate::config::PluginKey;
 use flate2::read::ZlibDecoder;
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 use std::io::Read;
 
 #[cfg(test)]

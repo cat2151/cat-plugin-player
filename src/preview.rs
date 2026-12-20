@@ -1,5 +1,5 @@
 //! Fixed-size latest-request mailbox and one-shot playback. No callback allocations.
-use crate::seq::{jr_timestamp, note_off, note_on, EventBuf};
+use crate::seq::{EventBuf, jr_timestamp, note_off, note_on};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub(crate) use crate::mml::Notes;

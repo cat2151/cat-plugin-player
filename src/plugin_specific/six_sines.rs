@@ -1,7 +1,7 @@
 //! Six Sines: exclude the saved `Macro N Level` values, retaining full snapshots.
 use crate::config::PluginKey;
 use crate::instrument_macros::six_sines;
-use quick_xml::events::{attributes::Attribute, Event};
+use quick_xml::events::{Event, attributes::Attribute};
 
 #[cfg(test)]
 #[path = "six_sines_tests.rs"]

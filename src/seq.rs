@@ -9,7 +9,7 @@ pub const STEP_MILLIS: u32 = 250;
 #[cfg(test)]
 const VELOCITY: u8 = 100;
 const CHANNEL: u8 = 0;
-use crate::sequence_modulation::{Lanes, MacroLanes, SequenceModulation, MACROS};
+use crate::sequence_modulation::{Lanes, MACROS, MacroLanes, SequenceModulation};
 use crate::sequence_pattern::SequencePattern;
 use crate::sequence_velocity::SequenceVelocity;
 

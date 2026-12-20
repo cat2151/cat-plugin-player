@@ -1,5 +1,5 @@
 //! Sequence controls independent of their containing panel and placement.
-use crate::sequence_modulation::{MacroTarget, MACRO_HALF_PERIOD_MS};
+use crate::sequence_modulation::{MACRO_HALF_PERIOD_MS, MacroTarget};
 use crate::{App, SequenceModulation, SequencePattern, SequenceVelocity};
 use eframe::egui;
 use value_bar::{drag_bar, value_bar};

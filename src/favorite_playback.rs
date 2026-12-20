@@ -1,5 +1,5 @@
 //! Prepare saved playback before changing plugin state or the live chain.
-use crate::{favorites_store::Favorite, mml_input::MmlInput, SequencePattern};
+use crate::{SequencePattern, favorites_store::Favorite, mml_input::MmlInput};
 
 pub(crate) struct Playback {
     pub input: MmlInput,
@@ -113,23 +113,27 @@ id = "synth"
             );
         }
         favorite.mml = None;
-        assert!(favorite
-            .prepare_playback(
-                &MmlInput::default(),
-                SequencePattern::Steps,
-                SequencePattern::Steps,
-                48000
-            )
-            .is_err());
+        assert!(
+            favorite
+                .prepare_playback(
+                    &MmlInput::default(),
+                    SequencePattern::Steps,
+                    SequencePattern::Steps,
+                    48000
+                )
+                .is_err()
+        );
         favorite.mml = Some(" ".into());
-        assert!(favorite
-            .prepare_playback(
-                &MmlInput::default(),
-                SequencePattern::Steps,
-                SequencePattern::Steps,
-                48000
-            )
-            .is_err());
+        assert!(
+            favorite
+                .prepare_playback(
+                    &MmlInput::default(),
+                    SequencePattern::Steps,
+                    SequencePattern::Steps,
+                    48000
+                )
+                .is_err()
+        );
     }
 
     #[test]
@@ -156,9 +160,11 @@ id = "synth"
         for text in ["", "C F G"] {
             favorite.mml = Some(text.into());
             for current in [SequencePattern::Off, SequencePattern::Custom] {
-                assert!(favorite
-                    .prepare_playback(&input, current, SequencePattern::Custom, 48000)
-                    .is_err());
+                assert!(
+                    favorite
+                        .prepare_playback(&input, current, SequencePattern::Custom, 48000)
+                        .is_err()
+                );
                 assert_eq!(input.confirmed, "o5 l8 c");
                 assert!(std::sync::Arc::ptr_eq(
                     input.phrase.as_ref().unwrap(),

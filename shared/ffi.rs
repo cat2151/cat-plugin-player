@@ -3,7 +3,7 @@
 //! Everything here must be used from the main (UI) thread only; `Host` is
 //! neither `Send` nor `Sync` because it holds a raw pointer.
 
-use std::ffi::{c_char, c_void, CStr, CString};
+use std::ffi::{CStr, CString, c_char, c_void};
 use std::ptr;
 #[path = "identity.rs"]
 mod identity;

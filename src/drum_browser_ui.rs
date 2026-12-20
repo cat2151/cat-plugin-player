@@ -1,7 +1,7 @@
 //! Two bounded scrolling panes in the player's usual independent browser viewport.
 use crate::{
-    drum_browser::{identity, notes, same, Audition, Focus},
     App,
+    drum_browser::{Audition, Focus, identity, notes, same},
 };
 use eframe::egui::{self, Key, Modifiers};
 

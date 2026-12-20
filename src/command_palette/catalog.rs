@@ -145,15 +145,6 @@ pub(crate) fn main_commands(app: &App) -> Vec<Command> {
             true,
         ),
         Command::new(
-            "move-analysis-right-bottom",
-            "Move analysis right / bottom",
-            "解析の配置を右・下に切り替え",
-            "解析 右 下 配置",
-            "A → P",
-            &[Key::A, Key::P],
-            true,
-        ),
-        Command::new(
             "next-scope-cycle-count",
             "Next scope cycle count",
             "波形の表示周期数を切り替え",
@@ -190,6 +181,7 @@ pub(crate) fn main_commands(app: &App) -> Vec<Command> {
             true,
         ),
     ];
+    commands.extend(super::dock::commands(app));
     if standalone {
         commands.extend([
             Command::new(

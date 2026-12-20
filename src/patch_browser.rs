@@ -2,7 +2,7 @@
 use crate::patch_browser_catalog::{Listing, Snapshot};
 use crate::patch_filter_store::Store;
 use crate::status::{BrowserFilter, PatchIdentity};
-use crate::{patch_browser_requests::Requests, patch_preparation::Preparation, App};
+use crate::{App, patch_browser_requests::Requests, patch_preparation::Preparation};
 use crate::{patch_browser_ui::RowTint, patch_catalog::Candidate};
 use cmrt_patch_select::FilterGroup;
 use std::sync::mpsc::Receiver;
@@ -78,6 +78,7 @@ impl Browser {
             restore_playing: filter.playing,
             restore_selected: filter.selected,
             query: filter.query,
+            fit_columns: filter.fit_columns,
             ..Default::default()
         }
     }
@@ -91,6 +92,7 @@ impl Browser {
             role: FilterGroup::ALL[self.role].label().into(),
             preset: preset.unwrap_or_default(),
             query: self.query.clone(),
+            fit_columns: self.fit_columns,
             selected: self.saved_cursor(),
             playing: self
                 .requests
@@ -194,11 +196,11 @@ impl Browser {
         let Some(snapshot) = &self.snapshot else {
             return;
         };
-        if let Some((initial, fallback)) = self.initial_filter_fallback.take() {
-            if self.query == initial && snapshot.filter(0, 0, &initial).is_ok_and(|r| r.is_empty())
-            {
-                self.query = fallback;
-            }
+        if let Some((initial, fallback)) = self.initial_filter_fallback.take()
+            && self.query == initial
+            && snapshot.filter(0, 0, &initial).is_ok_and(|r| r.is_empty())
+        {
+            self.query = fallback;
         }
         self.listing = snapshot.listing(&self.query);
         // A restored or Solo / Mute narrowed role or preset may be hidden; fall back to a listed one.

@@ -1,9 +1,9 @@
 //! One-choice loading for startup and preset browsers; uses the normal load transaction.
 use crate::{
+    App, SequencePattern,
     ffi::PluginInfo,
     plugin_list::{self, PluginKind},
     session_load::LoadPurpose,
-    App, SequencePattern,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,12 +34,12 @@ impl App {
     }
 
     fn load_only_instrument(&mut self) {
-        if self.instrument_id().is_none() && !self.actions_busy() {
-            if let Some(index) =
+        if self.instrument_id().is_none()
+            && !self.actions_busy()
+            && let Some(index) =
                 only_plugin(&self.plugins, self.prefer_clap, PluginKind::Instrument)
-            {
-                self.load_auto_instrument(index);
-            }
+        {
+            self.load_auto_instrument(index);
         }
     }
 

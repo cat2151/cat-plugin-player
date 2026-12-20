@@ -36,13 +36,17 @@ fn clicking_only_selects_then_enter_runs_that_row_and_disabled_rows_are_not_pain
             _ => None,
         })
         .collect();
-    assert!(!labels
-        .iter()
-        .any(|t| t.galley.job.text.contains("Disabled action")));
+    assert!(
+        !labels
+            .iter()
+            .any(|t| t.galley.job.text.contains("Disabled action"))
+    );
     assert!(labels.iter().any(|t| t.galley.job.text == "1 / 2"));
-    assert!(!labels
-        .iter()
-        .any(|t| t.galley.job.text.contains("Enter / click")));
+    assert!(
+        !labels
+            .iter()
+            .any(|t| t.galley.job.text.contains("Enter / click"))
+    );
     let target = labels
         .iter()
         .find(|t| t.galley.job.text.contains("Next velocity"))
@@ -121,12 +125,14 @@ fn a_palette_in_another_viewport_blocks_background_keys_and_a_second_palette() {
     let child = egui::ViewportId::from_hash_of("child");
     claim_owner(&ctx, child);
     assert!(super::tests::frame(&ctx, vec![key(Key::V, Modifiers::NONE)], true).is_empty());
-    assert!(super::tests::frame(
-        &ctx,
-        vec![key(Key::P, Modifiers::CTRL | Modifiers::SHIFT)],
-        true
-    )
-    .is_empty());
+    assert!(
+        super::tests::frame(
+            &ctx,
+            vec![key(Key::P, Modifiers::CTRL | Modifiers::SHIFT)],
+            true
+        )
+        .is_empty()
+    );
     assert!(!state(&ctx).open);
     assert_eq!(owner(&ctx), Some(child));
 }

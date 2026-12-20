@@ -82,9 +82,10 @@ fn native_session_saves_on_replace_remove_and_exit_then_restores() {
     load(&mut app); // Restore the saved snapshot before starting audio.
     let live = app.host.save_state(app.instances[0].id).unwrap();
     if vaporizer {
-        assert!(live
-            .windows(changed_tuning.len())
-            .any(|bytes| bytes == changed_tuning));
+        assert!(
+            live.windows(changed_tuning.len())
+                .any(|bytes| bytes == changed_tuning)
+        );
     }
     state_store::save(&path, &key, b"stale snapshot").unwrap();
     app.save_on_shutdown(); // Save while the main window would still be visible.

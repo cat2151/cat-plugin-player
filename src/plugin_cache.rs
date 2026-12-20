@@ -5,7 +5,7 @@ use std::path::Path;
 #[path = "../shared/plugin_cache.rs"]
 mod metadata;
 use metadata::path;
-pub(crate) use metadata::{load, Entry};
+pub(crate) use metadata::{Entry, load};
 
 pub(crate) fn entries(plugins: &[PluginInfo]) -> Vec<Entry> {
     let mut entries: Vec<_> = plugins

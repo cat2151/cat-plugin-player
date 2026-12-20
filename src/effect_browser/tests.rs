@@ -85,12 +85,15 @@ fn category_narrows_kinds_and_list_without_requesting_on_open() {
     let mut browser = browser();
     assert_eq!(browser.categories, ["ALL", "Space", "Time"]);
     assert_eq!(browser.kinds, ["ALL", "Delay", "Plate", "Reverb"]);
-    assert_eq!(names(&browser).len(), 4);
+    assert_eq!(
+        names(&browser),
+        ["Plate", "Big Hall", "Small Room", "Tape Echo"]
+    );
     assert!(browser.desired.is_none(), "opening alone changes no sound");
     browser.choose_category(1);
     assert_eq!(browser.kinds, ["ALL", "Plate", "Reverb"]);
-    assert_eq!(names(&browser), ["Big Hall", "Small Room", "Plate"]);
-    assert_eq!(browser.desired.as_ref().unwrap().name, "Big Hall");
+    assert_eq!(names(&browser), ["Plate", "Big Hall", "Small Room"]);
+    assert_eq!(browser.desired.as_ref().unwrap().name, "Plate");
     browser.choose_kind(2);
     assert_eq!(names(&browser), ["Big Hall", "Small Room"]);
     // A new category resets kind to ALL.
@@ -119,21 +122,49 @@ fn search_matches_name_category_kind_or_plugin_and_keeps_list_on_bad_regex() {
 }
 
 #[test]
+fn plugin_solo_and_mute_terms_combine_with_text_search() {
+    let mut browser = browser();
+    browser.query = "hall plugin:surge".into();
+    browser.filter(true);
+    assert_eq!(names(&browser), ["Big Hall"]);
+
+    browser.query = "-plugin:dragonfly".into();
+    browser.filter(true);
+    assert_eq!(browser.results.len(), 3);
+    assert!(
+        browser
+            .results
+            .iter()
+            .all(|&index| browser.candidates[index].plugin_name == "Surge")
+    );
+}
+
+#[test]
 fn target_prefers_browsed_slot_then_last_effect_then_add() {
     let mut browser = browser();
     assert_eq!(browser.target, None, "no effect connected: add one");
     browser.close();
     browser.open_window(&[10, 11]);
     assert_eq!(browser.target, Some(11));
-    let hall = browser.candidates[0].clone();
+    let hall_index = browser
+        .candidates
+        .iter()
+        .position(|candidate| candidate.name == "Big Hall")
+        .unwrap();
+    let hall = browser.candidates[hall_index].clone();
     browser.applied(10, hall.clone());
     browser.close();
     browser.open_window(&[10, 11]);
     assert_eq!(browser.target, Some(10));
     // The slot holding the selected preset is not reloaded.
-    browser.select(0);
+    browser.select(hall_index);
     assert!(browser.desired.is_none());
-    browser.select(1);
+    let tape_echo_index = browser
+        .candidates
+        .iter()
+        .position(|candidate| candidate.name == "Tape Echo")
+        .unwrap();
+    browser.select(tape_echo_index);
     assert_eq!(browser.desired.as_ref().unwrap().name, "Tape Echo");
     browser.sync_target(&[11]);
     assert_eq!(browser.target, Some(11));
@@ -165,6 +196,7 @@ fn refresh_keeps_conditions_and_cursor_by_name() {
 #[test]
 fn conditions_cursor_and_target_position_survive_status_json_round_trip() {
     let mut browser = browser();
+    browser.fit_columns = true;
     browser.choose_category(1);
     browser.choose_kind(2);
     browser.select(2);
@@ -181,6 +213,7 @@ fn conditions_cursor_and_target_position_survive_status_json_round_trip() {
     std::fs::remove_dir_all(&root).unwrap();
     assert_eq!(saved.slot, Some(1));
     let mut restored = EffectBrowser::restored(saved.clone());
+    assert!(restored.fit_columns);
     // A session that never opens the browser keeps the conditions for the next one.
     assert_eq!(restored.saved_filter(&[]), saved);
     // New instance ids after restart; the same chain position is targeted.
@@ -205,6 +238,9 @@ fn conditions_cursor_and_target_position_survive_status_json_round_trip() {
     missing.refresh(1, browser.candidates.clone());
     assert_eq!(missing.category, 0);
     assert_eq!(missing.kinds[missing.kind], "Reverb");
+
+    let legacy: crate::status::EffectBrowserFilter = serde_json::from_str("{}").unwrap();
+    assert!(!EffectBrowser::restored(legacy).fit_columns);
 }
 
 #[test]

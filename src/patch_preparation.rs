@@ -1,5 +1,5 @@
 //! Owned preparation work; only temporary cmrt instances live on the worker.
-use crate::{patch_catalog::Candidate, App};
+use crate::{App, patch_catalog::Candidate};
 use eframe::egui;
 use rand::Rng;
 use std::sync::mpsc::{self, Receiver, TryRecvError};

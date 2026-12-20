@@ -1,13 +1,13 @@
 //! Keep the old chain alive until a fresh effect and its connection succeed.
 use crate::{
-    audio,
+    App, Instance, audio,
     config::PluginKey,
     effect_preparation::Prepared,
     ffi::PluginInfo,
     on_instance,
     plugin_list::PluginKind,
     session_load::{LoadPurpose, PendingLoad},
-    state_store, App, Instance,
+    state_store,
 };
 
 pub(crate) struct Replacement {
@@ -189,10 +189,10 @@ impl App {
             .as_ref()
             .map_err(Clone::clone)
             .and_then(|path| {
-                if let Some((previous, state)) = old_state {
-                    if previous.format != key.format || previous.id != key.id {
-                        state_store::save(path, &previous, &state)?;
-                    }
+                if let Some((previous, state)) = old_state
+                    && (previous.format != key.format || previous.id != key.id)
+                {
+                    state_store::save(path, &previous, &state)?;
                 }
                 state_store::save_named(
                     path,

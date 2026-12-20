@@ -1,7 +1,7 @@
 use super::*;
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
     Arc,
+    atomic::{AtomicUsize, Ordering},
 };
 use std::time::{Duration, Instant};
 
@@ -50,23 +50,27 @@ fn callback_gate_nonblocking_completion_repaint_and_one_shot() {
     let (repainted, repaint) = mpsc::channel();
     let count = Arc::new(AtomicUsize::new(0));
     let worker_count = count.clone();
-    assert!(catalog
-        .update_with(
-            true,
-            move || {
-                worker_count.fetch_add(1, Ordering::SeqCst);
-                wait.recv().unwrap();
-                Ok(vec![candidate()])
-            },
-            move || {
-                repainted.send(()).unwrap();
-            }
-        )
-        .is_none());
+    assert!(
+        catalog
+            .update_with(
+                true,
+                move || {
+                    worker_count.fetch_add(1, Ordering::SeqCst);
+                    wait.recv().unwrap();
+                    Ok(vec![candidate()])
+                },
+                move || {
+                    repainted.send(()).unwrap();
+                }
+            )
+            .is_none()
+    );
     // The loader remains blocked; a later GUI frame can still return immediately.
-    assert!(catalog
-        .update_with(true, || panic!("second load"), || {})
-        .is_none());
+    assert!(
+        catalog
+            .update_with(true, || panic!("second load"), || {})
+            .is_none()
+    );
     assert!(catalog.eligible.is_empty());
     release.send(()).unwrap();
     repaint.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -157,9 +161,11 @@ fn seven_identities_same_names_programs_and_effect_exclusion() {
     changed.pop();
     catalog.reconcile(&changed);
     assert_eq!(catalog.candidates().count(), 4);
-    assert!(catalog
-        .candidates()
-        .all(|c| c.plugin_id != ids[1] && c.plugin_id != ids[2] && c.plugin_id != ids[6]));
+    assert!(
+        catalog
+            .candidates()
+            .all(|c| c.plugin_id != ids[1] && c.plugin_id != ids[2] && c.plugin_id != ids[6])
+    );
     catalog.reconcile(&installed);
     assert_eq!(catalog.candidates().count(), 9);
 }
@@ -175,9 +181,16 @@ fn installed_catalog_extracts_owned_instrument_clap_paths() {
             &candidate.plugin_id
         ));
         assert!(candidate.path.is_absolute());
-        // Dexed paths carry a program suffix; every other catalog patch is a file.
+        // Dexed paths carry a program suffix, and factory patches built into the
+        // plugin (Apricot, Altitude, Niner) are virtual paths under the bundle.
+        // Every other catalog patch is a file.
         if candidate.plugin_id != cmrt_core::DEXED_PLUGIN_ID {
-            assert!(candidate.path.is_file(), "{}", candidate.path.display());
+            let file = if candidate.path.starts_with(&candidate.bundle_path) {
+                &candidate.bundle_path
+            } else {
+                &candidate.path
+            };
+            assert!(file.is_file(), "{}", candidate.path.display());
         }
         assert!(!candidate.display.is_empty());
         assert!(!candidate.plugin_name.is_empty());

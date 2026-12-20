@@ -1,8 +1,8 @@
 //! Favorite actions run on the UI thread, with audio stopped for state APIs.
 use crate::{
+    App,
     favorites_store::{Favorite, FavoriteCapture, Library},
     plugin_list::PluginKind,
-    App,
 };
 
 #[derive(Default)]

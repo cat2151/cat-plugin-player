@@ -81,11 +81,7 @@ pub(super) fn load(
     bounds: (u32, u32),
 ) -> Result<Option<image::RgbaImage>, String> {
     if let Some(image) = read(&path(config, key)?)? {
-        let thumbnail = fit(&image, bounds);
-        if thumbnail.dimensions() != image.dimensions() {
-            save(config, key, &image, bounds)?;
-        }
-        return Ok(Some(thumbnail));
+        return Ok(Some(fit(&image, bounds)));
     }
     // Existing format/ID images carry no metadata: resolve them only through known keys.
     // Sort candidates so the chosen image does not depend on which row is drawn first.
@@ -117,6 +113,7 @@ fn fit(image: &image::RgbaImage, bounds: (u32, u32)) -> image::RgbaImage {
     image::imageops::thumbnail(image, width, height)
 }
 
+/// Saves the whole image, as other apps show it larger. Returns it fitted to `bounds`.
 pub(super) fn save(
     config: &Path,
     key: &PluginKey,
@@ -126,13 +123,12 @@ pub(super) fn save(
     if is_blank(image) {
         return Err("Plugin UI is still blank".into());
     }
-    let image = fit(image, bounds);
     let mut bytes = std::io::Cursor::new(Vec::new());
     image
         .write_to(&mut bytes, image::ImageFormat::Png)
         .map_err(|error| error.to_string())?;
     state_store::atomic_write(&path(config, key)?, bytes.get_ref())?;
-    Ok(image)
+    Ok(fit(image, bounds))
 }
 
 #[cfg(test)]
@@ -218,7 +214,7 @@ mod tests {
         assert_eq!(saved.dimensions(), (27, 16));
         assert_eq!(
             image::image_dimensions(path(&config, &key).unwrap()).unwrap(),
-            (27, 16)
+            (192, 115)
         );
         assert_eq!(
             load(&config, &key, &[], (27, 18)).unwrap().unwrap(),
@@ -245,7 +241,6 @@ mod tests {
             image::RgbaImage::from_fn(192, 96, |x, y| image::Rgba([x as u8, y as u8, 50, 255]));
         std::fs::create_dir_all(directory.join("plugin-icons")).unwrap();
         image.save(legacy_path(&config, &vst).unwrap()).unwrap();
-        // Shared images from previous versions are also rewritten on first load.
         image.save(path(&config, &clap).unwrap()).unwrap();
         assert_eq!(
             load(&config, &clap, &[], (27, 18))
@@ -256,14 +251,16 @@ mod tests {
         );
         assert_eq!(
             image::image_dimensions(path(&config, &clap).unwrap()).unwrap(),
-            (27, 13)
+            (192, 96)
         );
         std::fs::remove_file(path(&config, &clap).unwrap()).unwrap();
         let mut other = clap.clone();
         other.vendor = "Other".into();
-        assert!(load(&config, &other, std::slice::from_ref(&vst), (27, 18))
-            .unwrap()
-            .is_none());
+        assert!(
+            load(&config, &other, std::slice::from_ref(&vst), (27, 18))
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(
             load(&config, &clap, std::slice::from_ref(&vst), (27, 18))
                 .unwrap()

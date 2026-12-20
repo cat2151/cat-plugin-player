@@ -1,7 +1,7 @@
 //! ADR 0036: automatic controllers for the instrument's macros, shown only when found.
-use crate::plugin_specific::{jc303, Controls};
-use crate::sequence_modulation::{MacroLanes, MACROS};
-use crate::{audio, plugin_list::PluginKind, App, SequenceModulation};
+use crate::plugin_specific::{Controls, jc303};
+use crate::sequence_modulation::{MACROS, MacroLanes};
+use crate::{App, SequenceModulation, audio, plugin_list::PluginKind};
 #[derive(Default)]
 pub(crate) struct MacroLane {
     /// What the current instrument state reports; macro rows follow its CCs.
@@ -132,7 +132,7 @@ impl App {
         Ok(())
     }
 
-    /// Call before playing a patch the app loads. TyrellN6, Vaporizer2, Six Sines and
+    /// Call before playing a patch the app loads. TyrellN6, Zebralette3, Vaporizer2, Six Sines and
     /// Floe never rescan their parameter lists, so read the new patch's state anyway.
     pub(crate) fn patch_changing(&mut self) {
         self.macro_lane.state = None;

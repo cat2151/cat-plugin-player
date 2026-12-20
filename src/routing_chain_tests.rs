@@ -155,11 +155,13 @@ fn native_ordered_effects_transaction_restore_and_dsp() {
     settle(&mut failed);
     assert_eq!(failed.instances.len(), 1, "{}", failed.status);
     assert!(failed.effect_ids().is_empty() && !failed.restoring);
-    assert!(failed
-        .config_error
-        .as_ref()
-        .unwrap()
-        .contains("Previous effect not found"));
+    assert!(
+        failed
+            .config_error
+            .as_ref()
+            .unwrap()
+            .contains("Previous effect not found")
+    );
     assert_eq!(std::fs::read(crate::status::path(&path)).unwrap(), bytes);
     drop(failed);
     std::fs::remove_dir_all(dir).unwrap();
@@ -212,8 +214,8 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
         )),
         ..Default::default()
     };
-    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui, false)));
-    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui, false)));
+    let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui)));
+    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| app.routing_panel(ui)));
     let handles = frame
         .shapes
         .iter()
@@ -241,11 +243,10 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
             modifiers: Default::default(),
         },
     ];
-    let _ = crate::egui_frame::headless(ctx.run_ui(press, |ui| app.routing_panel(ui, false)));
+    let _ = crate::egui_frame::headless(ctx.run_ui(press, |ui| app.routing_panel(ui)));
     let mut movement = input();
     movement.events = vec![egui::Event::PointerMoved(start + egui::vec2(0.0, -12.0))];
-    let dragging =
-        crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui, false)));
+    let dragging = crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui)));
     assert_eq!(
         *egui::DragAndDrop::payload::<i32>(&ctx).unwrap(),
         app.effect_ids()[from]
@@ -256,8 +257,7 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
     );
     let mut movement = input();
     movement.events = vec![egui::Event::PointerMoved(end)];
-    let dragging =
-        crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui, false)));
+    let dragging = crate::egui_frame::headless(ctx.run_ui(movement, |ui| app.routing_panel(ui)));
     assert!(dragging.shapes.iter().any(|shape| matches!(&shape.shape,
         egui::epaint::Shape::Text(text) if text.galley.job.text.starts_with("Dragging: "))));
     let mut release = input();
@@ -267,7 +267,7 @@ fn drag_effect(app: &mut App, from: usize, to: usize) {
         pressed: false,
         modifiers: Default::default(),
     }];
-    let _ = crate::egui_frame::headless(ctx.run_ui(release, |ui| app.routing_panel(ui, false)));
+    let _ = crate::egui_frame::headless(ctx.run_ui(release, |ui| app.routing_panel(ui)));
     assert!(egui::DragAndDrop::payload::<i32>(&ctx).is_none());
 }
 

@@ -1,8 +1,8 @@
 //! Main-window kit audition omits the pitched copies at either end of a kit.
 use crate::{
+    App,
     drum_browser::{identity, notes, same},
     patch_catalog::Candidate,
-    App,
 };
 
 pub(crate) fn main_notes(candidate: &Candidate) -> Vec<u8> {

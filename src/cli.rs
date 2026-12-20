@@ -88,16 +88,18 @@ mod tests {
 
     #[test]
     fn selection_arguments_are_explicit_and_validated() {
-        assert!(Cli::try_parse_from([
-            "app",
-            "--select-smf",
-            "X:/one.mid",
-            "--browser",
-            "effect",
-            "--preserve-position",
-            "--browser-only"
-        ])
-        .is_ok());
+        assert!(
+            Cli::try_parse_from([
+                "app",
+                "--select-smf",
+                "X:/one.mid",
+                "--browser",
+                "effect",
+                "--preserve-position",
+                "--browser-only"
+            ])
+            .is_ok()
+        );
         for args in [
             vec!["app", "--select-smf", "X:/one.mid"],
             vec!["app", "--browser", "effect"],
@@ -121,15 +123,17 @@ mod tests {
         let cli = Cli::try_parse_from(["app", "--resident", "editor-42"]).unwrap();
         assert_eq!(cli.resident.as_deref(), Some("editor-42"));
         assert!(Cli::try_parse_from(["app", "--resident"]).is_err());
-        assert!(Cli::try_parse_from([
-            "app",
-            "--resident",
-            "editor-42",
-            "--select-smf",
-            "X:/one.mid",
-            "--preserve-position"
-        ])
-        .is_err());
+        assert!(
+            Cli::try_parse_from([
+                "app",
+                "--resident",
+                "editor-42",
+                "--select-smf",
+                "X:/one.mid",
+                "--preserve-position"
+            ])
+            .is_err()
+        );
     }
 
     #[test]
@@ -153,15 +157,17 @@ mod tests {
         assert_eq!(parsed.start_seconds, Some(12.5));
         assert_eq!(parsed.loop_end_seconds, Some(60.0));
         for value in ["NaN", "inf", "-1", "text"] {
-            assert!(Cli::try_parse_from([
-                "app",
-                "--select-smf",
-                "X:/one.mid",
-                "--preserve-position",
-                "--start-seconds",
-                value
-            ])
-            .is_err());
+            assert!(
+                Cli::try_parse_from([
+                    "app",
+                    "--select-smf",
+                    "X:/one.mid",
+                    "--preserve-position",
+                    "--start-seconds",
+                    value
+                ])
+                .is_err()
+            );
         }
         assert!(Cli::try_parse_from(["app", "--start-seconds", "1"]).is_err());
         assert!(Cli::try_parse_from(["app", "--loop-end-seconds", "2"]).is_err());

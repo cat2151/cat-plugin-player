@@ -1,17 +1,17 @@
 use crate::{
+    App,
     chain_settings::{self, PluginState, Settings},
     cli::Browser,
     smf,
     smf_timeline::Timeline,
-    App,
 };
 use eframe::egui;
 use std::{
     io::Write,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 

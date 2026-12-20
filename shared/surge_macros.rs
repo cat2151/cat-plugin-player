@@ -1,5 +1,5 @@
 //! Shared Surge XT state inspection; routed macros are independent of MIDI mappings.
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 pub const MACROS: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Polarity {

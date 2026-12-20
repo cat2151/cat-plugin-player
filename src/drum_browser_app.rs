@@ -1,7 +1,7 @@
 //! Drum intent feeds the existing latest-only preparation and patch transaction.
 use crate::{
-    drum_browser::{identity, notes, same, Audition},
     App, SequencePattern,
+    drum_browser::{Audition, identity, notes, same},
 };
 
 impl App {
@@ -38,10 +38,10 @@ impl App {
             self.drum_browser.kits = self.patch_catalog.drum_candidates().cloned().collect();
             self.drum_browser.filter();
         }
-        if self.patch_catalog.notice().is_none() {
-            if let Some(node) = self.drum_browser.reveal_node.take() {
-                self.drum_browser.reveal_node_kit(&node);
-            }
+        if self.patch_catalog.notice().is_none()
+            && let Some(node) = self.drum_browser.reveal_node.take()
+        {
+            self.drum_browser.reveal_node_kit(&node);
         }
     }
 
@@ -261,17 +261,16 @@ impl App {
 
     pub(crate) fn toggle_drum_velocity(&mut self) {
         self.drum_browser.compare_velocity = !self.drum_browser.compare_velocity;
-        if self.drum_browser.compare_velocity {
-            if let Some((candidate, note)) = self
+        if self.drum_browser.compare_velocity
+            && let Some((candidate, note)) = self
                 .drum_browser
                 .selected()
                 .cloned()
                 .zip(self.current_drum_note())
-            {
-                self.drum_browser.saved.set_note(&candidate, note);
-                self.drum_browser.scroll = true;
-                self.save_drum_cursor();
-            }
+        {
+            self.drum_browser.saved.set_note(&candidate, note);
+            self.drum_browser.scroll = true;
+            self.save_drum_cursor();
         }
         // An in-flight load will use the new mode on completion. Otherwise audition
         // the current note if its kit is already loaded, without starting a load.

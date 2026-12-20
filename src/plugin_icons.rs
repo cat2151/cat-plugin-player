@@ -1,5 +1,5 @@
 //! One editor thumbnail shared across formats of the same plugin.
-use crate::{config::PluginKey, App};
+use crate::{App, config::PluginKey};
 use eframe::egui;
 use std::{
     collections::HashMap,

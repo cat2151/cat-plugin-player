@@ -34,11 +34,13 @@ fn drum_categories_are_exclusive_and_dexed_shares_instrument_categories() {
             .len(),
         1
     );
-    assert!(snapshot
-        .presets
-        .iter()
-        .flatten()
-        .all(|p| !p.label.contains("FM ")));
+    assert!(
+        snapshot
+            .presets
+            .iter()
+            .flatten()
+            .all(|p| !p.label.contains("FM "))
+    );
 }
 
 fn assert_drum_partition(snapshot: &Snapshot) {
@@ -101,11 +103,13 @@ fn installed_drum_categories_survive_catalog_reload() {
     for _ in 0..2 {
         let snapshot = Snapshot::build(crate::patch_catalog::load().unwrap(), &[]).unwrap();
         assert_drum_partition(&snapshot);
-        assert!(snapshot
-            .presets
-            .iter()
-            .flatten()
-            .all(|p| !p.label.contains("FM ")));
+        assert!(
+            snapshot
+                .presets
+                .iter()
+                .flatten()
+                .all(|p| !p.label.contains("FM "))
+        );
         let saved = crate::status::Status::load(&crate::config::path().unwrap())
             .unwrap()
             .patch_browser;
@@ -184,10 +188,12 @@ fn shared_search_roles_aliases_and_sorted_identity_stay_aligned() {
     assert!(snapshot.filter(0, 0, "[").is_err());
     assert!(snapshot.filter(0, 0, "no-such-patch").unwrap().is_empty());
     let programs = snapshot.filter(0, 0, "plugin:dexed").unwrap();
-    assert!(snapshot.candidates[programs[0]]
-        .path
-        .to_string_lossy()
-        .ends_with("01 LAURIE"));
+    assert!(
+        snapshot.candidates[programs[0]]
+            .path
+            .to_string_lossy()
+            .ends_with("01 LAURIE")
+    );
 }
 
 #[test]
@@ -206,21 +212,41 @@ fn user_conditions_reclassify_with_shared_rules() {
 }
 
 #[test]
+fn fit_columns_survives_status_json_round_trip() {
+    let browser = crate::patch_browser::Browser {
+        fit_columns: true,
+        ..Default::default()
+    };
+    let serialized = serde_json::to_vec(&browser.saved_filter()).unwrap();
+    let saved: crate::status::BrowserFilter = serde_json::from_slice(&serialized).unwrap();
+    assert!(crate::patch_browser::Browser::restored(saved).fit_columns);
+
+    let legacy: crate::status::BrowserFilter = serde_json::from_str("{}").unwrap();
+    assert!(!crate::patch_browser::Browser::restored(legacy).fit_columns);
+}
+
+#[test]
 #[ignore = "read-only installed catalog and performance acceptance"]
 fn installed_browser_snapshot_and_condition_timings() {
     let started = std::time::Instant::now();
     let candidates = crate::patch_catalog::load().unwrap();
     let loaded = started.elapsed();
     let count = candidates.len();
-    assert!(candidates
-        .iter()
-        .any(|candidate| candidate.entry.merged_count() > 1));
-    assert!(candidates
-        .iter()
-        .any(|candidate| candidate.entry.selector_category().is_some()));
-    assert!(candidates
-        .iter()
-        .any(|candidate| candidate.measurement.is_heavy_offline_load()));
+    assert!(
+        candidates
+            .iter()
+            .any(|candidate| candidate.entry.merged_count() > 1)
+    );
+    assert!(
+        candidates
+            .iter()
+            .any(|candidate| candidate.entry.selector_category().is_some())
+    );
+    assert!(
+        candidates
+            .iter()
+            .any(|candidate| candidate.measurement.is_heavy_offline_load())
+    );
     let started = std::time::Instant::now();
     let snapshot = Snapshot::build(candidates, &[]).unwrap();
     let classified = started.elapsed();
@@ -244,7 +270,9 @@ fn installed_browser_snapshot_and_condition_timings() {
     let labeled = started.elapsed();
     assert_eq!(browser.row_labels.len(), count);
     println!("full results including cached display names: {labeled:?}");
-    println!("{count} patches: read {loaded:?}, sorted/classified {classified:?}; immutable worker snapshot");
+    println!(
+        "{count} patches: read {loaded:?}, sorted/classified {classified:?}; immutable worker snapshot"
+    );
 }
 
 #[test]

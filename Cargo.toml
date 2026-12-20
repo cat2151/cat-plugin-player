@@ -1,7 +1,7 @@
 [package]
 name = "cat-plugin-player"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 build = "build.rs"
 
 [features]
@@ -12,6 +12,8 @@ recording-mode = []
 mmlabc-to-smf = { git = "https://github.com/cat2151/mmlabc-to-smf-rust.git", package = "mmlabc-to-smf", features = ["cli"] }
 # Pinned: this is the eframe API the code below was written against.
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "system_fonts", "wayland", "web_screen_reader", "x11"] }
+# The main window's panes; the version that matches eframe 0.38.
+egui_tiles = "=0.19.0"
 # The same handle API implemented by eframe CreationContext.
 raw-window-handle = "0.6"
 # Audio output (WASAPI on Windows).

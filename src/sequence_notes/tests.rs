@@ -1,5 +1,5 @@
 use super::*;
-use crate::seq::{note_off, note_on, EventBuf, Sequencer};
+use crate::seq::{EventBuf, Sequencer, note_off, note_on};
 use crate::{SequencePattern, SequenceVelocity};
 
 #[test]

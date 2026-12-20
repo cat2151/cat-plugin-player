@@ -1,5 +1,5 @@
 //! Central favorite/plugin tabs and the favorite naming dialog.
-use crate::{plugin_list::PluginKind, App};
+use crate::{App, plugin_list::PluginKind};
 use eframe::egui;
 
 #[cfg(test)]
@@ -53,7 +53,7 @@ impl App {
         let mut rename = None;
         let mut move_favorite = None;
         let mut sort_favorites = false;
-        egui::CentralPanel::default().show(ui, |ui| {
+        ui.scope(|ui| {
             // Reserve a fixed gutter so the scrollbar cannot cover row actions.
             ui.style_mut().spacing.scroll = egui::style::ScrollStyle {
                 bar_width: 10.0,
@@ -127,6 +127,9 @@ impl App {
                             .clicked() {
                             self.rebuild_patch_catalog(ui.ctx());
                             egui::Popup::close_all(ui.ctx());
+                        }
+                        if let Some(pane) = crate::dock::reopen_items(ui, self.dock.closed()) {
+                            self.dock.ask(pane);
                         }
                     });
                 });

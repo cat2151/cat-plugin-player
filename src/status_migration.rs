@@ -89,7 +89,10 @@ pub(crate) fn migrate(config: &Path) -> Result<(), String> {
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             if std::fs::read(&backup).map_err(|error| error.to_string())? != original.as_bytes() {
-                return Err(format!("{} differs from config.toml; preserve both files and resolve the migration backup before retrying", backup.display()));
+                return Err(format!(
+                    "{} differs from config.toml; preserve both files and resolve the migration backup before retrying",
+                    backup.display()
+                ));
             }
         }
         Err(error) => return Err(format!("{}: {error}", backup.display())),

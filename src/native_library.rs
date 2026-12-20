@@ -3,7 +3,7 @@
 pub(crate) mod cleanup;
 #[path = "../shared/native_library.rs"]
 mod embedded;
-pub(crate) use embedded::cleanup::{background_priority, wait_for_idle, IDLE_DELAY};
+pub(crate) use embedded::cleanup::{IDLE_DELAY, background_priority, wait_for_idle};
 #[cfg(test)]
 #[path = "native_host_parallel_tests.rs"]
 mod host_parallel;
@@ -45,7 +45,7 @@ mod tests {
             return;
         }
         let library = super::load().expect("embedded shim should load");
-        extern "C" {
+        unsafe extern "C" {
             fn uh_plugin_count(host: *mut crate::ffi::UhHost) -> i32;
         }
         // Resolve without creating a host, scanning plugins, or opening audio.

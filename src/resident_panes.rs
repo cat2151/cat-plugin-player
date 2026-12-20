@@ -1,8 +1,8 @@
 //! Pane labels travel independently of sound selection and preparation.
 use crate::{
+    App,
     resident_ipc::{Open, ToEditor},
     status::PatchIdentity,
-    App,
 };
 use cmrt_patch_select::FilterGroup;
 
@@ -102,14 +102,14 @@ impl App {
             return;
         };
         let context = context.clone();
-        if matches!(open, Open::Patch { .. } | Open::Layer { .. }) {
-            if let Some(playing) = self.patch_browser.saved_filter().playing {
-                self.resident
-                    .as_mut()
-                    .unwrap()
-                    .playing_cache
-                    .insert(context.clone(), playing);
-            }
+        if matches!(open, Open::Patch { .. } | Open::Layer { .. })
+            && let Some(playing) = self.patch_browser.saved_filter().playing
+        {
+            self.resident
+                .as_mut()
+                .unwrap()
+                .playing_cache
+                .insert(context.clone(), playing);
         }
         let resident = self.resident.as_ref().unwrap();
         let (_, previous, previous_query) = resident.panes.as_ref().unwrap();
@@ -148,7 +148,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+    use crate::patch_browser_catalog::{Snapshot, tests::candidate};
 
     #[test]
     fn restores_panes_after_catalog_load_and_never_requests_a_sound() {

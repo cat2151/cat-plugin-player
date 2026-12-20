@@ -80,10 +80,12 @@ fn native_browser_preset_names_capture_recall_restart_and_failure() {
     wait(&mut restored);
     assert_eq!(restored.instances[0].preset_name, favorite.preset_name);
     assert_eq!(restored.instances[1].preset_name, saved_effect.preset_name);
-    assert!(restored
-        .favorites
-        .library
-        .entries
-        .iter()
-        .any(|f| f.matches_filter("large hall")));
+    assert!(
+        restored
+            .favorites
+            .library
+            .entries
+            .iter()
+            .any(|f| f.matches_filter("large hall"))
+    );
 }

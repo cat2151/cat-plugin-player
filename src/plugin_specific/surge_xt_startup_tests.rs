@@ -1,20 +1,22 @@
 //! Read-only native probe: compare first-note output with several settling times.
 use crate::{config, favorites_store::Library, ffi, seq, sequence_pattern::SequencePattern};
 use std::{
-    ffi::{c_char, c_void, CStr},
+    ffi::{CStr, c_char, c_void},
     time::{Duration, Instant},
 };
 
 unsafe extern "C" fn wake(_: *mut c_void) {}
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(if !error.is_null() {
-        Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-    } else if id < 0 {
-        Err("creation failed".into())
-    } else {
-        Ok(id)
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(if !error.is_null() {
+            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+        } else if id < 0 {
+            Err("creation failed".into())
+        } else {
+            Ok(id)
+        });
+    }
 }
 
 #[test]
@@ -100,7 +102,10 @@ fn native_first_note_settling_measurement() {
                 drop(processor);
                 host.destroy_instance(id);
             }
-            eprintln!("{format} favorite={} delay={delay_ms}ms first-note signal={sounded}/3 onset_ms={onset_ms:?}", favorite.name);
+            eprintln!(
+                "{format} favorite={} delay={delay_ms}ms first-note signal={sounded}/3 onset_ms={onset_ms:?}",
+                favorite.name
+            );
             if delay_ms == 100 {
                 assert_eq!(sounded, 3, "100ms failed on {format}");
             }

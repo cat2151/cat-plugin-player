@@ -1,6 +1,6 @@
 use crate::{
-    ffi::PluginInfo, patch_browser_catalog::tests::candidate, patch_catalog::Catalog,
-    plugin_list::PluginKind, App,
+    App, ffi::PluginInfo, patch_browser_catalog::tests::candidate, patch_catalog::Catalog,
+    plugin_list::PluginKind,
 };
 use eframe::egui;
 use std::time::{Duration, Instant};

@@ -1,11 +1,12 @@
 //! Real shim/chain acceptance with narrowly injected transaction failures.
 use super::*;
 use crate::{
-    config::PluginKey, patch_apply::Operation, plugin_list::PluginKind, state_store,
-    SequencePattern,
+    SequencePattern, config::PluginKey, patch_apply::Operation, plugin_list::PluginKind,
+    state_store,
 };
 use std::path::{Path, PathBuf};
 
+mod altitude;
 mod browser;
 mod editor;
 mod favorite_mml;
@@ -17,6 +18,7 @@ mod real_surge;
 mod retained_latency;
 mod retention;
 mod route;
+mod zebralette3;
 
 fn key(mode: &str) -> PluginKey {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))

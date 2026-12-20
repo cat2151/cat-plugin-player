@@ -97,15 +97,17 @@ fn search_and_escape_are_isolated_and_restore_focus() {
     let original = egui::Id::unique("original-filter");
     ctx.memory_mut(|m| m.request_focus(original));
     open(&ctx);
-    assert!(frame(
-        &ctx,
-        vec![
-            Event::Text("random".into()),
-            key(Key::Space, Modifiers::NONE)
-        ],
-        true
-    )
-    .is_empty());
+    assert!(
+        frame(
+            &ctx,
+            vec![
+                Event::Text("random".into()),
+                key(Key::Space, Modifiers::NONE)
+            ],
+            true
+        )
+        .is_empty()
+    );
     assert_eq!(state(&ctx).query, "random");
     assert!(frame(&ctx, vec![key(Key::Escape, Modifiers::NONE)], true).is_empty());
     assert!(!state(&ctx).open);
@@ -374,9 +376,7 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
                 let input = begin(&ctx, main_commands(app), !app.mml_input.open);
                 crate::main_menu::keyboard(&ctx, true);
                 app.mml_editor(&ctx);
-                egui::Panel::top("controls").show(ui, |ui| app.playback_controls(ui));
-                app.scope_panel(ui, false);
-                app.library_panel(ui);
+                crate::dock::show(ui, app);
                 end(&ctx, input);
             },
         ));
@@ -392,9 +392,6 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
     let velocity = app.sequence_velocity;
     run(&mut app, "next velocity");
     assert_eq!(app.sequence_velocity, velocity.adjacent(true));
-    let on_right = app.scope_ui.on_right;
-    run(&mut app, "move analysis");
-    assert_ne!(app.scope_ui.on_right, on_right);
     run(&mut app, "filter library");
     assert_eq!(
         ctx.memory(|m| m.focused()),
@@ -410,5 +407,4 @@ fn native_main_palette_reuses_controls_menus_and_mml_without_touching_user_setti
     );
     let saved = crate::status::Status::load(&root.join("config.toml")).unwrap();
     assert_eq!(saved.sequence_velocity, app.sequence_velocity);
-    assert_eq!(saved.on_right, app.scope_ui.on_right);
 }

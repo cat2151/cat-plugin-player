@@ -1,5 +1,5 @@
 //! Fresh-process, unpaced instrument rendering. Never opens the app or an audio device.
-use crate::{config::PluginKey, ffi, seq, SequenceModulation, SequencePattern, SequenceVelocity};
+use crate::{SequenceModulation, SequencePattern, SequenceVelocity, config::PluginKey, ffi, seq};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{
@@ -37,12 +37,14 @@ pub struct Args {
 
 unsafe extern "C" fn wake(_: *mut c_void) {}
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(match ffi::error_string(error) {
-        Some(error) => Err(error),
-        None if id < 0 => Err("Instance creation failed".into()),
-        None => Ok(id),
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(match ffi::error_string(error) {
+            Some(error) => Err(error),
+            None if id < 0 => Err("Instance creation failed".into()),
+            None => Ok(id),
+        });
+    }
 }
 
 struct Instance<'a>(&'a ffi::Host, i32);
@@ -191,6 +193,7 @@ fn render(args: &Args, started: Instant) -> Result<(Capture, serde_json::Value),
         .ok_or("Plugin registration failed")?;
     let host_ms = host_start.elapsed().as_secs_f64() * 1000.0;
     let creation = Instant::now();
+    crate::plugin_specific::keep_loaded(&plugin);
     unsafe {
         host.create_instance(
             plugin.index,

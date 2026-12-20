@@ -1,16 +1,16 @@
 //! Macro rows bound to an instrument's macro parameters move those parameters and the sound,
 //! through the same sequencer lanes and batch the audio callback uses.
 //! Run each case alone (`--exact`): a second native host in one process never finishes opening.
-use super::macro_value_native_tests::{open, routing_favorite, wait_one_block, BLOCK};
+use super::macro_value_native_tests::{BLOCK, open, routing_favorite, wait_one_block};
 use crate::{
-    audio,
+    SequencePattern, SequenceVelocity, audio,
+    config::PluginKey,
     ffi::{self, parameters::ParameterValue},
     instrument_macros::Instrument,
     macro_parameters::{self, Bindings},
     plugin_specific::jc303,
     seq::{EventBuf, Sequencer},
-    sequence_modulation::{MacroTarget, SequenceModulation, MACROS},
-    SequencePattern, SequenceVelocity,
+    sequence_modulation::{MACROS, MacroTarget, SequenceModulation},
 };
 
 /// Level, and the RMS of the sample-to-sample change relative to it (higher is brighter).
@@ -126,10 +126,9 @@ fn read(
         .collect()
 }
 
-fn check(id_of_plugin: &str) {
+fn check((name, plugin, state): (String, PluginKey, Vec<u8>)) {
     let _dll = crate::native_library::load().unwrap();
-    let instrument = Instrument::of("CLAP", id_of_plugin).unwrap();
-    let (name, plugin, state) = routing_favorite(id_of_plugin);
+    let instrument = Instrument::of("CLAP", &plugin.id).unwrap();
     let (host, id) = open(&plugin, 48000);
     host.load_state(id, &state).unwrap();
     let numbers = rows(instrument, &state);
@@ -306,19 +305,25 @@ fn native_floe_live_macro_rows_move_their_parameters() {
 #[test]
 #[ignore = "requires installed Vaporizer2 CLAP and saved favorites (read only)"]
 fn native_vaporizer2_macro_rows_move_their_parameters() {
-    check("com.vastdynamics.VAST2");
+    check(routing_favorite("com.vastdynamics.VAST2"));
 }
 
 #[test]
 #[ignore = "requires installed Six Sines CLAP and saved favorites (read only)"]
 fn native_six_sines_macro_rows_move_their_parameters() {
-    check("org.baconpaul.six-sines");
+    check(routing_favorite("org.baconpaul.six-sines"));
 }
 
 #[test]
 #[ignore = "requires installed Floe CLAP and saved favorites (read only)"]
 fn native_floe_macro_rows_move_their_parameters() {
-    check("com.floe-audio.floe");
+    check(routing_favorite("com.floe-audio.floe"));
+}
+
+#[test]
+#[ignore = "requires installed Altitude CLAP and cmrt's patch catalog"]
+fn native_altitude_macro_rows_move_their_parameters() {
+    check(super::altitude::tests::factory("LD Hands Up Inc"));
 }
 
 #[test]

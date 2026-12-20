@@ -103,16 +103,15 @@ fn show(
                         modifiers,
                         ..
                     } = event
+                        && *modifiers == Modifiers::NONE
                     {
-                        if *modifiers == Modifiers::NONE {
-                            cancel |= *key == Key::Escape;
-                            if selected.is_none() {
-                                selected = KEYS
-                                    .iter()
-                                    .position(|k| k == key)
-                                    .and_then(|index| rows.get(index))
-                                    .map(|row| row.0);
-                            }
+                        cancel |= *key == Key::Escape;
+                        if selected.is_none() {
+                            selected = KEYS
+                                .iter()
+                                .position(|k| k == key)
+                                .and_then(|index| rows.get(index))
+                                .map(|row| row.0);
                         }
                     }
                 }

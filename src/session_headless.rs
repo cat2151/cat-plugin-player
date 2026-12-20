@@ -1,5 +1,5 @@
 //! Explicit native-test sink: retains the transaction's processor, never opens a device.
-use crate::{config::PluginKey, ffi, macro_parameters, seq, SequencePattern, SequenceVelocity};
+use crate::{SequencePattern, SequenceVelocity, config::PluginKey, ffi, macro_parameters, seq};
 use std::{cell::RefCell, time::Instant};
 
 #[derive(Default)]

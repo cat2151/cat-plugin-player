@@ -1,7 +1,7 @@
 //! Kit auditions timed entirely in samples with fixed callback storage.
 use crate::{
     preview::Notes,
-    seq::{jr_timestamp, note_off, note_on, EventBuf},
+    seq::{EventBuf, jr_timestamp, note_off, note_on},
 };
 
 const VELOCITIES: [u8; 8] = [40, 64, 80, 100, 127, 100, 80, 64];

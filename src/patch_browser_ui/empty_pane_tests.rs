@@ -1,6 +1,6 @@
 //! Roles and presets without patches are not painted, so no click lands on an empty list.
 use super::*;
-use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+use crate::patch_browser_catalog::{Snapshot, tests::candidate};
 
 fn painted(browser: &mut Browser, ctx: &egui::Context) -> Vec<String> {
     let output = crate::egui_frame::headless(ctx.run_ui(

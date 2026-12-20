@@ -43,14 +43,13 @@ impl Runtime {
         let table = std::fs::read(local_path(config))
             .ok()
             .and_then(|b| Table::parse(&b).ok().map(|t| (hash(&b), t)));
-        if let (Some((revision, table)), Some(permit)) = (&table, &mut saved) {
-            if table
+        if let (Some((revision, table)), Some(permit)) = (&table, &mut saved)
+            && table
                 .entries
                 .get(&permit.patch)
                 .is_some_and(|e| e.zero_wait_allowed && e.fxp_sha256 == permit.fxp_sha256)
-            {
-                permit.dataset_sha256 = revision.clone();
-            }
+        {
+            permit.dataset_sha256 = revision.clone();
         }
         Self {
             table,

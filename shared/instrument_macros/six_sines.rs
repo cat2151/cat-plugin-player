@@ -3,7 +3,7 @@ use super::Macro;
 #[cfg(test)]
 #[path = "six_sines_tests.rs"]
 mod tests;
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 
 pub const ID: &str = "org.baconpaul.six-sines";
 pub const MACROS: usize = 6;

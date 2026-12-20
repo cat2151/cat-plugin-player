@@ -1,5 +1,5 @@
 //! Layout and selection following cat-smf-editor; row drawing lives in row.rs.
-use super::{filter, id, row, Command, State};
+use super::{Command, State, filter, id, row};
 use eframe::egui;
 
 pub(super) fn show<'a>(

@@ -92,9 +92,11 @@ fn json_wins_over_stale_toml_and_invalid_files_are_never_overwritten() {
         Status::load(&config).unwrap().sequence_pattern,
         SequencePattern::Off
     );
-    assert!(std::fs::read_to_string(&config)
-        .unwrap()
-        .contains("# keep me"));
+    assert!(
+        std::fs::read_to_string(&config)
+            .unwrap()
+            .contains("# keep me")
+    );
     std::fs::write(path(&config), "{broken").unwrap();
     let original = "sequence_pattern = 'steps'\n";
     std::fs::write(&config, original).unwrap();
@@ -194,19 +196,21 @@ fn normal_save_preserves_live_user_edits_byte_for_byte() {
     let original = "# preferences\r\n[window.main]\r\nx=1.0 # home\r\ny=2.0\r\n";
     std::fs::write(&config, original).unwrap();
     let mut status = Status::load(&config).unwrap();
-    assert!(status.on_right);
-    assert!(serde_json::from_str::<Status>("{}").unwrap().on_right);
-    status.on_right = false;
+    assert!(!status.show_history);
+    // A key no longer written, as in an older status.json, still reads.
+    assert!(serde_json::from_str::<Status>(r#"{"on_right":false}"#).is_ok());
+    status.show_history = true;
     let edited = "# edited while running\r\n[window.main]\r\nx=3.0 # new\r\ny=4.0\r\n[custom]\r\nvalue='keep'\r\n";
     std::fs::write(&config, edited).unwrap();
     status.save(&config).unwrap();
     let restored = Status::load(&config).unwrap();
-    assert!(!restored.on_right);
-    assert!(!crate::scope_ui::ScopeUi::with_on_right(restored.on_right).on_right);
+    assert!(restored.show_history);
     assert_eq!(std::fs::read_to_string(&config).unwrap(), edited);
-    assert!(!config
-        .with_extension("toml.before-status-migration.bak")
-        .exists());
+    assert!(
+        !config
+            .with_extension("toml.before-status-migration.bak")
+            .exists()
+    );
     std::fs::remove_dir_all(directory).unwrap();
 }
 

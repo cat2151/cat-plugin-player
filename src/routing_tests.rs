@@ -135,16 +135,17 @@ fn native_effect_routing_and_session_restore() {
         std::fs::read(crate::status::path(&path)).unwrap(),
         previous_config
     );
-    assert!(app
-        .host
-        .create_chain(
-            old_source.unwrap(),
-            &[old_source.unwrap()],
-            false,
-            48_000,
-            1024
-        )
-        .is_none());
+    assert!(
+        app.host
+            .create_chain(
+                old_source.unwrap(),
+                &[old_source.unwrap()],
+                false,
+                48_000,
+                1024
+            )
+            .is_none()
+    );
 
     // A save failure leaves the old chain intact.
     let blocker = directory.join("blocked");
@@ -157,10 +158,12 @@ fn native_effect_routing_and_session_restore() {
     assert_eq!(app.effect_ids(), vec![vst_fx]);
     assert!(app.remove_plugin(vst_fx));
     assert!(app.effect_ids().is_empty());
-    assert!(crate::status::Status::load(&path)
-        .unwrap()
-        .effects
-        .is_empty());
+    assert!(
+        crate::status::Status::load(&path)
+            .unwrap()
+            .effects
+            .is_empty()
+    );
     app.load_plugin(effect);
     settle(&mut app);
     // B toggles bypass from the main window, but not while the MML editor takes keys.
@@ -252,11 +255,13 @@ fn native_effect_routing_and_session_restore() {
     settle(&mut absent);
     assert_eq!(absent.instances.len(), 1);
     assert!(!absent.restoring && !absent.effect_bypassed);
-    assert!(absent
-        .config_error
-        .as_ref()
-        .unwrap()
-        .contains("Previous effect not found"));
+    assert!(
+        absent
+            .config_error
+            .as_ref()
+            .unwrap()
+            .contains("Previous effect not found")
+    );
     assert_eq!(std::fs::read(crate::status::path(&path)).unwrap(), bytes);
     drop(absent);
     std::fs::remove_dir_all(directory).unwrap();
@@ -275,7 +280,7 @@ fn press_b(app: &mut App) {
         ..Default::default()
     };
     let _ = crate::egui_frame::headless(
-        egui::Context::default().run_ui(input, |ui| app.routing_panel(ui, false)),
+        egui::Context::default().run_ui(input, |ui| app.routing_panel(ui)),
     );
 }
 

@@ -8,10 +8,10 @@ impl Host {
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
         match placement {
             crate::window_config::Placement::RightThenBottomRight => {
-                if let Ok(handle) = context.window_handle() {
-                    if let RawWindowHandle::Win32(handle) = handle.as_raw() {
-                        self.set_main_window(handle.hwnd.get());
-                    }
+                if let Ok(handle) = context.window_handle()
+                    && let RawWindowHandle::Win32(handle) = handle.as_raw()
+                {
+                    self.set_main_window(handle.hwnd.get());
                 }
             }
         }

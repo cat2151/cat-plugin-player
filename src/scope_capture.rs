@@ -1,7 +1,7 @@
 //! Bounded single-producer/single-consumer transport. All storage is allocated
 //! before playback; the audio callback only performs atomic loads and stores.
-use std::sync::atomic::{AtomicU64, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
 
 const CAPACITY: usize = 16_384;
 

@@ -1,7 +1,7 @@
 //! Report named patch cursors separately from pane filters and audio selections.
 use crate::{
-    resident_ipc::{Open, ToEditor},
     App,
+    resident_ipc::{Open, ToEditor},
 };
 
 impl App {

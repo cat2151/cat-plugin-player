@@ -237,10 +237,11 @@ fn native_retained_browser_memory_round_trip_and_restart() {
             assert_eq!(app.selected_sequence, SequencePattern::Steps);
         }
         assert!(app.retained_instruments.len() <= 1);
-        assert!(app
-            .retained_instruments
-            .iter()
-            .all(|r| r.instance.voice.is_none() && !app.host.ui_is_visible(r.instance.id)));
+        assert!(
+            app.retained_instruments
+                .iter()
+                .all(|r| r.instance.voice.is_none() && !app.host.ui_is_visible(r.instance.id))
+        );
         records.push(serde_json::json!({"patch": selected.display, "id":id,
             "selected_to_saved_ms":applied.as_secs_f64()*1000.0,
             "selected_to_settled_memory_signal_ms":applied.as_secs_f64()*1000.0+settled_signal,

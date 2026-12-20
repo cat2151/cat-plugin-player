@@ -1,8 +1,8 @@
 //! Exit-only UI: native drawing continues while plugin state blocks the main thread.
 use crate::App;
-use std::ffi::{c_char, c_void, CString};
+use std::ffi::{CString, c_char, c_void};
 
-extern "C" {
+unsafe extern "C" {
     fn uh_shutdown_overlay_start(window: isize) -> *mut c_void;
     fn uh_shutdown_overlay_update(
         overlay: *mut c_void,
@@ -28,10 +28,10 @@ impl Shutdown {
         #[cfg(windows)]
         {
             use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-            if let Ok(handle) = context.window_handle() {
-                if let RawWindowHandle::Win32(handle) = handle.as_raw() {
-                    self.window = handle.hwnd.get();
-                }
+            if let Ok(handle) = context.window_handle()
+                && let RawWindowHandle::Win32(handle) = handle.as_raw()
+            {
+                self.window = handle.hwnd.get();
             }
         }
         #[cfg(not(windows))]

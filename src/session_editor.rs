@@ -1,6 +1,6 @@
 //! ADR 0034: release Surge's minimal DLL before normal creation, with bounded recovery.
 use crate::{
-    audio, config::PluginKey, ffi::PluginInfo, on_instance, session_load::*, App, Instance,
+    App, Instance, audio, config::PluginKey, ffi::PluginInfo, on_instance, session_load::*,
 };
 
 pub(crate) struct Rebuild {
@@ -122,7 +122,9 @@ impl App {
         }
         if rebuild.error.is_some() {
             rebuild.failed = true;
-            self.config_error = Some(format!("{message}; recovery also failed. Latest state and session remain saved; load the plugin again to retry."));
+            self.config_error = Some(format!(
+                "{message}; recovery also failed. Latest state and session remain saved; load the plugin again to retry."
+            ));
             self.status = self.config_error.clone().unwrap();
             return true;
         }

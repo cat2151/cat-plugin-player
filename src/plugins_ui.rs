@@ -1,6 +1,6 @@
 //! Plugin rows represent hidden VST3 connections without changing load identities.
 use crate::{
-    config::PluginKey, ffi::PluginInfo, plugin_list, plugin_list::PluginKind, App, Instance,
+    App, Instance, config::PluginKey, ffi::PluginInfo, plugin_list, plugin_list::PluginKind,
 };
 use eframe::egui;
 

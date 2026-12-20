@@ -1,5 +1,5 @@
 //! Native checks that only the startup restoration sees the minimal data home.
-use crate::{native_library::process::ROOT, App};
+use crate::{App, native_library::process::ROOT};
 use std::{
     path::{Path, PathBuf},
     process::Command,

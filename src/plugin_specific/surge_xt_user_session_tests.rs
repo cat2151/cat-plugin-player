@@ -1,6 +1,6 @@
 //! Explicit real-user-data verification. Parent backs up and restores every touched file.
 use super::{catalog_probe::CatalogProbe, editor_rebuild_tests::settle};
-use crate::{config, native_library::process::ROOT, App};
+use crate::{App, config, native_library::process::ROOT};
 use std::{path::Path, process::Command};
 
 const PHASE: &str = "CAT_SURGE_USER_SESSION_PHASE";
@@ -81,7 +81,10 @@ fn native_surge_user_session_survives_editor_and_restart() {
         for (phase, passed, errors) in results {
             assert!(passed, "{phase}: {errors}");
         }
-        eprintln!("user-session: normal startup -> Show UI -> graceful save -> fresh process restored; originals restored; evidence {}", work.display());
+        eprintln!(
+            "user-session: normal startup -> Show UI -> graceful save -> fresh process restored; originals restored; evidence {}",
+            work.display()
+        );
         return;
     };
     let _dll = crate::native_library::load().unwrap();

@@ -4,9 +4,10 @@
 //! A chosen patch or effect is not loaded here: its state goes to the editor,
 //! which plays it with its own plugin instances.
 use crate::{
+    App,
     cli::Browser,
     resident_ipc::{self, NodeBrowser, Open, SharedState, ToPlayer},
-    resident_log, App,
+    resident_log,
 };
 use std::sync::mpsc;
 
@@ -59,24 +60,26 @@ impl Resident {
     /// Reads the editor's lines on a thread so the GUI never waits on the pipe.
     fn start(sender: resident_ipc::Sender, mut receiver: resident_ipc::Receiver) -> Self {
         let (deliver, incoming) = mpsc::channel();
-        std::thread::spawn(move || loop {
-            let next = match receiver.receive::<ToPlayer>() {
-                Ok(Some(message)) => Incoming::Message(Box::new(message)),
-                Ok(None) => Incoming::Closed,
-                Err(error) => {
-                    eprintln!("Resident link failed: {error}");
-                    Incoming::Closed
+        std::thread::spawn(move || {
+            loop {
+                let next = match receiver.receive::<ToPlayer>() {
+                    Ok(Some(message)) => Incoming::Message(Box::new(message)),
+                    Ok(None) => Incoming::Closed,
+                    Err(error) => {
+                        eprintln!("Resident link failed: {error}");
+                        Incoming::Closed
+                    }
+                };
+                let closed = matches!(next, Incoming::Closed);
+                if deliver.send(next).is_err() {
+                    return;
                 }
-            };
-            let closed = matches!(next, Incoming::Closed);
-            if deliver.send(next).is_err() {
-                return;
-            }
-            if let Some(context) = crate::GUI_CONTEXT.lock().unwrap().clone() {
-                context.request_repaint();
-            }
-            if closed {
-                return;
+                if let Some(context) = crate::GUI_CONTEXT.lock().unwrap().clone() {
+                    context.request_repaint();
+                }
+                if closed {
+                    return;
+                }
             }
         });
         Self {
@@ -328,7 +331,10 @@ impl App {
             ticket(&requests.confirmation),
             ticket(&requests.preparing),
             ticket(&requests.applying),
-            requests.applied.as_ref().map_or("-", |c| c.display.as_str()),
+            requests
+                .applied
+                .as_ref()
+                .map_or("-", |c| c.display.as_str()),
             resident.offered.as_ref().map_or("-", |o| o.label.as_str()),
             self.scanning,
             self.deferred_scan,

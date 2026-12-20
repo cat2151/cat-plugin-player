@@ -1,5 +1,5 @@
 //! Explicit CMRT catalog rebuild, off the UI and audio threads.
-use crate::{patch_catalog, App};
+use crate::{App, patch_catalog};
 use eframe::egui;
 use std::process::Command;
 use std::sync::mpsc::{self, Receiver, TryRecvError};

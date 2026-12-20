@@ -79,7 +79,7 @@ const SMTO_ABORTIFHUNG: u32 = 0x0002;
 
 #[cfg(windows)]
 #[link(name = "user32")]
-extern "system" {
+unsafe extern "system" {
     fn SendMessageTimeoutW(
         window: *mut std::ffi::c_void,
         message: u32,

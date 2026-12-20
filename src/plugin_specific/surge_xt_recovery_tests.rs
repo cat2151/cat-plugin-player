@@ -1,6 +1,6 @@
 //! Failure contracts for the destructive minimal-to-normal DLL transition.
 use super::editor_rebuild_tests::{edited_state, peak, settle};
-use crate::{native_library::process::ROOT, plugin_list::PluginKind, App};
+use crate::{App, native_library::process::ROOT, plugin_list::PluginKind};
 use std::{path::PathBuf, process::Command};
 
 const CASE: &str = "CAT_SURGE_RECOVERY_CASE";

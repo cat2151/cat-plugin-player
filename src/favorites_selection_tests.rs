@@ -48,14 +48,18 @@ fn restored_selection_requires_the_saved_slot_and_plugin_identity() {
             .id,
         "effect"
     );
-    assert!(favorites
-        .take_restored(PluginKind::Effect, &plugin)
-        .is_none());
+    assert!(
+        favorites
+            .take_restored(PluginKind::Effect, &plugin)
+            .is_none()
+    );
     for invalid in ["deleted", "effect"] {
         favorites.restore.instrument = Some(invalid.into());
-        assert!(favorites
-            .take_restored(PluginKind::Instrument, &plugin)
-            .is_none());
+        assert!(
+            favorites
+                .take_restored(PluginKind::Instrument, &plugin)
+                .is_none()
+        );
     }
     for other in [
         crate::config::PluginKey {
@@ -68,8 +72,10 @@ fn restored_selection_requires_the_saved_slot_and_plugin_identity() {
         },
     ] {
         favorites.restore.instrument = Some("instrument".into());
-        assert!(favorites
-            .take_restored(PluginKind::Instrument, &other)
-            .is_none());
+        assert!(
+            favorites
+                .take_restored(PluginKind::Instrument, &other)
+                .is_none()
+        );
     }
 }

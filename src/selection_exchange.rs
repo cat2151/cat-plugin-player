@@ -1,9 +1,9 @@
 //! Sidecar filter exchange and a separate, read-only all-track preview.
 use crate::{
+    App,
     effect_browser::EffectBrowser,
     patch_browser::Browser,
     status::{BrowserFilter, EffectBrowserFilter},
-    App,
 };
 use std::{
     path::{Path, PathBuf},
@@ -204,6 +204,7 @@ mod tests {
             role: cmrt_patch_select::FilterGroup::ALL[1].label().into(),
             preset: "ALL".into(),
             query: String::new(),
+            fit_columns: false,
             playing: None,
             selected: None,
         };

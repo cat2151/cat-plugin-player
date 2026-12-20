@@ -26,11 +26,10 @@ fn take_transport_shortcut(ctx: &egui::Context, enabled: bool) -> bool {
                 modifiers,
                 ..
             } = event
+                && modifiers.is_none()
             {
-                if modifiers.is_none() {
-                    toggle |= !repeat;
-                    return false;
-                }
+                toggle |= !repeat;
+                return false;
             }
             true
         });

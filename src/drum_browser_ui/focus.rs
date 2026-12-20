@@ -109,9 +109,11 @@ mod tests {
             assert_eq!(before[0].1, before[1].1);
             assert_eq!(after[0].1, after[1].1);
             assert_ne!(before[0].1.color, after[0].1.color);
-            assert!(before
-                .iter()
-                .all(|(rect, _)| (rect.center().x > 340.0) == (focused == 1)));
+            assert!(
+                before
+                    .iter()
+                    .all(|(rect, _)| (rect.center().x > 340.0) == (focused == 1))
+            );
         }
     }
 }

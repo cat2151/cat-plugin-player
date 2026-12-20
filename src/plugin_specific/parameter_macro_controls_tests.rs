@@ -15,6 +15,7 @@ fn plugin(id: &str) -> PluginKey {
 const VAPORIZER2: &str = "com.vastdynamics.VAST2";
 const SIX_SINES: &str = "org.baconpaul.six-sines";
 const FLOE: &str = "com.floe-audio.floe";
+const ALTITUDE: &str = "nakst.Altitude";
 
 /// Custom modulators 2 and 4 drive matrix rows; modulator 1 has a value but no row.
 fn vaporizer2(modulator2: &str, tune: &str) -> Vec<u8> {
@@ -71,6 +72,20 @@ fn floe(macros: [f32; 4], volume: f32) -> Vec<u8> {
     )
 }
 
+/// Macro 3 has a name but moves nothing.
+fn altitude(macros: [f32; 4], cutoff: f32) -> Vec<u8> {
+    let [a, b, c, d] = macros;
+    crate::instrument_macros::altitude::tests::state(
+        [
+            ("Phaser", a, true),
+            ("HP", b, true),
+            ("Unused", c, false),
+            ("Macro 4", d, true),
+        ],
+        cutoff,
+    )
+}
+
 fn rows(controls: &Controls) -> Vec<(usize, &str, Option<&str>, Option<u8>)> {
     (0..MACROS)
         .filter(|&i| controls.targets[i] == Some(Parameter))
@@ -91,10 +106,12 @@ fn only_used_macros_get_parameter_rows_named_by_the_patch() {
         let controls = crate::plugin_specific::controls(&plugin(id), state);
         assert!(crate::plugin_specific::reports_controls(&plugin(id)));
         assert_eq!(controls.wheel, None);
-        assert!(controls
-            .targets
-            .iter()
-            .all(|t| t.is_none() || *t == Some(Parameter)));
+        assert!(
+            controls
+                .targets
+                .iter()
+                .all(|t| t.is_none() || *t == Some(Parameter))
+        );
         assert_eq!(rows(&controls), expected, "{id}");
     };
     check(
@@ -123,11 +140,20 @@ fn only_used_macros_get_parameter_rows_named_by_the_patch() {
             (4, "Macro 4", None, Some(127)),
         ],
     );
+    check(
+        ALTITUDE,
+        &altitude([0.0, 0.465, 0.5, 1.0], 0.4),
+        &[
+            (1, "Macro 1", Some("Phaser"), Some(0)),
+            (2, "Macro 2", Some("HP"), Some(59)),
+            (4, "Macro 4", None, Some(127)),
+        ],
+    );
 }
 
 #[test]
 fn unreadable_states_and_cc_instruments_get_no_parameter_rows() {
-    for id in [VAPORIZER2, SIX_SINES, FLOE] {
+    for id in [VAPORIZER2, SIX_SINES, FLOE, ALTITUDE] {
         assert_eq!(controls(&plugin(id), b"broken"), Controls::default());
     }
     for id in ["org.surge-synth-team.surge-xt", "com.u-he.TyrellN6"] {
@@ -161,6 +187,12 @@ fn moved_macro_parameters_are_no_patch_change() {
             floe([0.25, 0.5, 0.75, 1.0], 0.8),
             floe([0.9, 0.1, 0.0, 0.3], 0.8),
             floe([0.25, 0.5, 0.75, 1.0], 0.7),
+        ),
+        (
+            ALTITUDE,
+            altitude([0.0, 0.0, 0.5, 0.5], 0.4),
+            altitude([1.0, 0.2, 0.0, 0.9], 0.4),
+            altitude([0.0, 0.0, 0.5, 0.5], 0.5),
         ),
     ];
     for (id, state, moved, edited) in cases {

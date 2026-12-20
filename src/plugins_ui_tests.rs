@@ -128,9 +128,11 @@ fn preference_off_and_unrelated_or_missing_metadata_do_not_alias_connections() {
         plugin("VST3", PluginKind::Effect),
     ];
     let connected = [instance(42, &catalog[1])];
-    assert!(PluginRow::new(&catalog[0], &catalog, &connected, false)
-        .connected
-        .is_empty());
+    assert!(
+        PluginRow::new(&catalog[0], &catalog, &connected, false)
+            .connected
+            .is_empty()
+    );
     for change in ["vendor", "name", "kind", "empty", "format"] {
         let mut other = catalog.clone();
         match change {

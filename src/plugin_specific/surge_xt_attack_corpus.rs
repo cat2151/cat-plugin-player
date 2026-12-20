@@ -1,5 +1,5 @@
 use crate::{config::PluginKey, favorites_store::Library, patch_catalog::Candidate};
-use rand::{rngs::StdRng, seq::SliceRandom, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, path::Path};
 

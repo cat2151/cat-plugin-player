@@ -58,7 +58,9 @@ fn envelope_contract_covers_threshold_silence_and_stereo_energy() {
     assert_eq!(compare(&quiet, &reference).silence_mismatches, 1);
     assert!(compare(&quiet, &quiet).matched);
     let stereo: Vec<_> = (0..9600).flat_map(|_| [0.0, 1.0]).collect();
-    assert!(rms(&stereo)
-        .iter()
-        .all(|x| (x - 0.5f64.sqrt()).abs() < 1e-12));
+    assert!(
+        rms(&stereo)
+            .iter()
+            .all(|x| (x - 0.5f64.sqrt()).abs() < 1e-12)
+    );
 }

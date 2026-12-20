@@ -1,9 +1,9 @@
 //! Deferred startup logging and a one-shot DLL cache sweep.
 use crate::{
-    config,
+    App, config,
     main_reached::Report,
-    native_library::{self, background_priority, wait_for_idle, IDLE_DELAY},
-    plugin_scan, App,
+    native_library::{self, IDLE_DELAY, background_priority, wait_for_idle},
+    plugin_scan,
 };
 use eframe::egui;
 use std::{
@@ -81,10 +81,10 @@ impl Maintenance {
             return;
         }
         self.worker_idle = idle;
-        if let Some(sender) = self.activity.as_ref() {
-            if sender.send(idle).is_err() {
-                self.activity = None;
-            }
+        if let Some(sender) = self.activity.as_ref()
+            && sender.send(idle).is_err()
+        {
+            self.activity = None;
         }
     }
 

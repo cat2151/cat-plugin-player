@@ -435,9 +435,10 @@ fn same_pattern_restart_releases_hold_and_discards_remaining_wait() {
         buf.clear();
         seq.restart();
         seq.render(SequencePattern::Off, SequenceVelocity::V100, 1000, &mut buf);
-        assert!(!buf
-            .as_slice()
-            .iter()
-            .any(|w| w & 0xfff0_0000 == 0x2090_0000));
+        assert!(
+            !buf.as_slice()
+                .iter()
+                .any(|w| w & 0xfff0_0000 == 0x2090_0000)
+        );
     }
 }

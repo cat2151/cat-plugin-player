@@ -3,7 +3,7 @@
 use crate::config::PluginKey;
 use crate::ffi::{
     self,
-    parameters::{domain::Position, ParameterValue},
+    parameters::{ParameterValue, domain::Position},
 };
 use crate::plugin_specific::{jc303, parameter_macros};
 use crate::sequence_modulation::MACROS;

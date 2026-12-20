@@ -34,6 +34,8 @@ unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
 #[path = "default_instrument.rs"]
 mod default_instrument;
 pub use default_instrument::default_instrument;
+#[path = "playable_state.rs"]
+pub(crate) mod playable_state;
 
 impl Chain {
     pub fn open(rate: u32, settings: &Settings) -> Result<Self, String> {
@@ -75,7 +77,7 @@ impl Chain {
             };
             let id = chain.create(key, rate)?;
             if let Some(slot) = &settings.instrument {
-                chain.host.load_state(id, &slot.state)?;
+                chain.load_instrument(id, slot)?;
             }
         }
         for slot in &settings.effects {
@@ -125,16 +127,14 @@ impl Chain {
     #[allow(dead_code)] // Used by the editor and shared native contract tests.
     pub fn reload(mut self, rate: u32, settings: &Settings) -> Result<Self, String> {
         settings.validate()?;
-        let slots: Vec<_> = settings
+        let instrument = settings
             .instrument
-            .iter()
-            .chain(&settings.effects)
-            .collect();
-        if settings.instrument.is_none() || slots.len() != self.ids.len() {
-            return Err("Chain does not match the reloaded plugins".into());
-        }
+            .as_ref()
+            .filter(|_| self.ids.len() == 1 + settings.effects.len())
+            .ok_or("Chain does not match the reloaded plugins")?;
         self.processor.take();
-        for (&id, slot) in self.ids.iter().zip(slots) {
+        self.load_instrument(self.ids[0], instrument)?;
+        for (&id, slot) in self.ids[1..].iter().zip(&settings.effects) {
             self.host.load_state(id, &slot.state)?;
         }
         self.processor = Some(
@@ -146,6 +146,13 @@ impl Chain {
         self.host
             .settle_processor(self.processor.as_ref().unwrap(), rate)?;
         Ok(self)
+    }
+
+    /// ADR 0044: settling already processes the instrument, so its state is made playable here.
+    fn load_instrument(&self, id: i32, slot: &PluginState) -> Result<(), String> {
+        let playable = playable_state::internal_sync(&slot.plugin, &slot.state);
+        self.host
+            .load_state(id, playable.as_deref().unwrap_or(&slot.state))
     }
 
     fn create(&mut self, key: &PluginKey, rate: u32) -> Result<i32, String> {

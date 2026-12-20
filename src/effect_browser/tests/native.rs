@@ -1,4 +1,4 @@
-use crate::{effect_catalog::Catalog, App};
+use crate::{App, effect_catalog::Catalog};
 use std::time::{Duration, Instant};
 
 fn settle(app: &mut App, ctx: &eframe::egui::Context) {

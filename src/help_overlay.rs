@@ -75,6 +75,12 @@ const LIBRARY: Group = &[
     ("A", "解析表示メニュー"),
 ];
 
+const PANES: Group = &[
+    ("F6  Shift+F6", "Pane 移動"),
+    ("Ctrl+F6", "Pane 折りたたみ"),
+    ("Ctrl+Shift+F6", "折りたたみ検索"),
+];
+
 const SETTINGS: &[Group] = &[
     &[
         ("O", "お気に入りの並べ替え"),
@@ -82,6 +88,7 @@ const SETTINGS: &[Group] = &[
         ("D", "重複 plugin は CLAP だけ"),
         ("Y", "plugin 再スキャン"),
         ("R", "patch catalog 再構築"),
+        ("P  T  A", "閉じた Playback / Routing / Analysis を開く"),
     ],
     &[("Esc", "メニューを閉じる")],
 ];
@@ -89,7 +96,6 @@ const SETTINGS: &[Group] = &[
 const ANALYSIS: &[Group] = &[
     &[
         ("A", "解析ラベル"),
-        ("P", "解析を右 / 下へ"),
         ("C", "表示周期数"),
         ("Z", "トリガー"),
         ("G", "赤ガイド"),
@@ -120,6 +126,7 @@ const MAIN: &[Group] = &[
         ("O → a–z", "エフェクト UI 切替（1つなら O のみ）"),
     ],
     LIBRARY,
+    PANES,
 ];
 
 const SMF: &[Group] = &[
@@ -136,6 +143,7 @@ const SMF: &[Group] = &[
         ("O → a–z", "エフェクト UI 切替（1つなら O のみ）"),
     ],
     LIBRARY,
+    PANES,
     &[("Esc  Q", "保存して戻る")],
 ];
 

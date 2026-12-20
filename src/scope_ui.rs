@@ -1,5 +1,5 @@
 //! Oscilloscope controls and stereo drawing.
-use crate::{scope, scope_trigger::Trigger, App};
+use crate::{App, scope, scope_trigger::Trigger};
 use eframe::egui;
 
 pub struct ScopeUi {
@@ -7,7 +7,6 @@ pub struct ScopeUi {
     trigger: Trigger,
     guides: bool,
     show_labels: bool,
-    pub(crate) on_right: bool,
 }
 
 impl Default for ScopeUi {
@@ -17,38 +16,15 @@ impl Default for ScopeUi {
             trigger: Trigger::Similarity,
             guides: false,
             show_labels: false,
-            on_right: crate::status::Status::default().on_right,
-        }
-    }
-}
-
-impl ScopeUi {
-    pub(crate) fn with_on_right(on_right: bool) -> Self {
-        Self {
-            on_right,
-            ..Default::default()
         }
     }
 }
 
 impl App {
-    pub(crate) fn scope_panel(&mut self, ui: &mut egui::Ui, on_right: bool) {
-        let ctx = &ui.ctx().clone();
-        if !on_right {
-            egui::Panel::bottom("audio_analysis_bottom")
-                .show(ui, |ui| self.analysis_contents(ui, ctx, false));
-        }
-    }
-
     fn scope_menu_keys(&mut self, ctx: &egui::Context) {
-        let [labels, cycles, trigger, guides, placement] = [
-            egui::Key::A,
-            egui::Key::C,
-            egui::Key::Z,
-            egui::Key::G,
-            egui::Key::P,
-        ]
-        .map(|key| crate::main_menu::Menu::Analysis.take(ctx, key));
+        let [labels, cycles, trigger, guides] =
+            [egui::Key::A, egui::Key::C, egui::Key::Z, egui::Key::G]
+                .map(|key| crate::main_menu::Menu::Analysis.take(ctx, key));
         let scope = &mut self.scope_ui;
         if labels {
             scope.show_labels = !scope.show_labels;
@@ -70,18 +46,14 @@ impl App {
         if guides {
             scope.guides = !scope.guides;
         }
-        // Placement is snapshotted per frame, so the move shows on the next one.
-        if placement {
-            scope.on_right = !scope.on_right;
-            self.save_session();
-        }
     }
 
+    /// `stacked` puts the views one below another instead of side by side.
     pub(crate) fn analysis_contents(
         &mut self,
         ui: &mut egui::Ui,
         ctx: &egui::Context,
-        on_right: bool,
+        stacked: bool,
     ) {
         if self.scope_ui.show_labels {
             ui.heading("Audio analysis");
@@ -93,7 +65,7 @@ impl App {
         let spectrum = scope.and_then(|scope| scope.spectrum());
         let lissajous = scope.and_then(|scope| scope.lissajous());
         let has_audio = scope.is_some();
-        if on_right {
+        if stacked {
             crate::spectrum_ui::panel(
                 ui,
                 spectrum.as_deref(),
@@ -155,12 +127,6 @@ impl App {
             crate::main_menu::Menu::Analysis.button(ui, |ui| {
                 self.scope_menu_keys(ctx);
                 ui.checkbox(&mut self.scope_ui.show_labels, "Show analysis labels (A)");
-                if ui.checkbox(&mut self.scope_ui.on_right, "On right (P)")
-                    .on_hover_text(
-                        "Move spectrum, oscilloscope and Lissajous between the right sidebar and bottom",
-                    ).changed() {
-                    self.save_session();
-                }
                 ui.separator();
                 ui.label("Display cycles (C)");
                 ui.horizontal(|ui| {

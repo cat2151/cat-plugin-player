@@ -6,7 +6,7 @@
 #[path = "../src/surge_fx_states/table.rs"]
 mod table;
 
-use cmrt_core::{audio_effect::PresetLocation, AudioEffectCatalog};
+use cmrt_core::{AudioEffectCatalog, audio_effect::PresetLocation};
 
 /// The state does not depend on it; any rate the plugin accepts will do.
 const SAMPLE_RATE: f64 = 48_000.0;

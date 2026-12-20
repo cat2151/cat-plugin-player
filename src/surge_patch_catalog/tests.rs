@@ -1,5 +1,5 @@
 use super::*;
-use crate::patch_catalog::{candidates, SURGE_ID};
+use crate::patch_catalog::{SURGE_ID, candidates};
 use cmrt_tui_core::patch_catalog_cache::load_from;
 
 fn catalog(format_version: u32, display: &str) -> Vec<u8> {

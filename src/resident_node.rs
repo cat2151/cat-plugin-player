@@ -1,4 +1,4 @@
-use crate::{plugin_list::PluginKind, resident_ipc::NodeBrowser, App};
+use crate::{App, plugin_list::PluginKind, resident_ipc::NodeBrowser};
 
 impl App {
     pub(super) fn node_is_effect(&self, node: &NodeBrowser) -> Option<bool> {

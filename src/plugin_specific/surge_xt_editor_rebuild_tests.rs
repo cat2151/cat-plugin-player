@@ -1,5 +1,5 @@
 //! Native check that opening the editor of a minimal-data-home instance rebuilds it.
-use crate::{native_library::process::ROOT, session_load::LoadPurpose, App, SequencePattern};
+use crate::{App, SequencePattern, native_library::process::ROOT, session_load::LoadPurpose};
 use std::{
     path::PathBuf,
     process::Command,
@@ -65,14 +65,16 @@ fn child(case: &str) {
     if case.ends_with("set") && !case.ends_with("unset") {
         let custom = root.join("custom-home");
         let source = PathBuf::from(std::env::var_os("ProgramData").unwrap()).join("Surge XT");
-        assert!(Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&custom)
-            .arg(source)
-            .output()
-            .unwrap()
-            .status
-            .success());
+        assert!(
+            Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(&custom)
+                .arg(source)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
         command.env(ENV, custom);
     }
     let out = command.output().unwrap();
@@ -186,10 +188,12 @@ fn native_editor_rebuilds_minimal_surge_with_normal_data_home() {
     let elapsed = started.elapsed();
     catalog.assert_normal();
     if case.ends_with("set") && !case.ends_with("unset") {
-        assert!(catalog
-            .paths()
-            .iter()
-            .any(|p| p.contains("/custom-home/patches_factory/Basses/")));
+        assert!(
+            catalog
+                .paths()
+                .iter()
+                .any(|p| p.contains("/custom-home/patches_factory/Basses/"))
+        );
     }
 
     assert_eq!(app.instances.len(), 1, "{}", app.status);

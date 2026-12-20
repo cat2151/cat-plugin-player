@@ -1,5 +1,5 @@
 //! Prepare an effect preset state: prepared ahead (ADR 0028), or in an owned temporary CLAP instance.
-use crate::{effect_catalog::Candidate, App};
+use crate::{App, effect_catalog::Candidate};
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 

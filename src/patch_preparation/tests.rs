@@ -1,5 +1,5 @@
 use super::*;
-use rand::{rngs::StdRng, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng};
 use std::time::{Duration, Instant};
 
 pub(super) fn candidate() -> Candidate {

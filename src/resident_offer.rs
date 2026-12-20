@@ -1,10 +1,10 @@
 //! Prepared state and its matching catalog notes cross the resident boundary together.
 use crate::{
+    App,
     cli::Browser,
     config::PluginKey,
-    resident::{browser, log, Offer},
+    resident::{Offer, browser, log},
     resident_ipc::{Open, Selected, ToEditor},
-    App,
 };
 struct Choice {
     browser: Browser,

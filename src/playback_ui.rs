@@ -45,10 +45,10 @@ impl App {
             && self.favorites.rename.is_none()
             && !self.confirm_rescan
             && !self.first_instrument.dialog_open();
-        if take_favorite_shortcut(ctx, enabled) {
-            if let Some(id) = self.instrument_id() {
-                self.add_favorite(id);
-            }
+        if take_favorite_shortcut(ctx, enabled)
+            && let Some(id) = self.instrument_id()
+        {
+            self.add_favorite(id);
         }
         if enabled && self.main_shortcut(ctx, egui::Key::Slash) {
             ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("library_filter")));

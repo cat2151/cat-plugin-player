@@ -1,4 +1,4 @@
-use crate::{config, state_store, App};
+use crate::{App, config, state_store};
 
 impl App {
     pub(crate) fn restore_plugin_state(
@@ -7,16 +7,15 @@ impl App {
         key: &config::PluginKey,
     ) -> Result<(), String> {
         if let Some(selection) = &self.selection {
-            if self.restoring {
-                if let Some(slot) = selection
+            if self.restoring
+                && let Some(slot) = selection
                     .settings
                     .instrument
                     .iter()
                     .chain(&selection.settings.effects)
                     .find(|s| s.plugin.format == key.format && s.plugin.id == key.id)
-                {
-                    return self.host.load_state(id, &slot.state);
-                }
+            {
+                return self.host.load_state(id, &slot.state);
             }
             return Ok(());
         }

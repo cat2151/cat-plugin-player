@@ -1,5 +1,5 @@
 //! Candidate ownership and deferred navigation through the existing browser lifecycle.
-use super::{catalog, history, viewport_id, Command, State};
+use super::{Command, State, catalog, history, viewport_id};
 use crate::App;
 use eframe::egui;
 

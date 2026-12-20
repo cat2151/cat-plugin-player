@@ -1,7 +1,7 @@
 //! Session ownership, state persistence and changes to a stopped audio chain.
 #[cfg(test)]
 use crate::audio;
-use crate::{config, plugin_list::PluginKind, App};
+use crate::{App, config, plugin_list::PluginKind};
 #[path = "session_voice.rs"]
 mod voice;
 
@@ -140,7 +140,6 @@ impl App {
                 .and_then(|id| self.surge_start_delay.snapshot(id)),
             show_favorites: Some(self.favorites.show),
             show_history: self.favorites.show_history,
-            on_right: self.scope_ui.on_right,
             last_played,
             effects: self
                 .instances

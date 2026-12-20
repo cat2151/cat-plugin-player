@@ -1,5 +1,5 @@
-use crate::seq::{note_on, EventBuf, Sequencer, NOTES};
-use crate::sequence_modulation::{cc, cc1, MacroLanes, MacroTarget, MACROS, MACRO_HALF_PERIOD_MS};
+use crate::seq::{EventBuf, NOTES, Sequencer, note_on};
+use crate::sequence_modulation::{MACRO_HALF_PERIOD_MS, MACROS, MacroLanes, MacroTarget, cc, cc1};
 use crate::{SequenceModulation as M, SequencePattern as P, SequenceVelocity as V};
 
 fn render(seq: &mut Sequencer, pattern: P, total: usize, block: usize) -> Vec<(usize, u32)> {
@@ -176,9 +176,11 @@ fn macro_lane_without_choice_or_controller_sends_nothing_and_controller_change_r
     seq.set_macro_modulation(&macros(&[(0, 20, M::Fixed(127)), (1, 42, M::Fixed(0))]));
     assert_eq!(render(&mut seq, P::Off, 1, 1), vec![(0, cc(20, 127))]);
     seq.set_macro_modulation(&macros(&[]));
-    assert!(render(&mut seq, P::Steps, 1000, 64)
-        .iter()
-        .all(|(_, w)| w & 0xFFFF_0000 != 0x20B0_0000));
+    assert!(
+        render(&mut seq, P::Steps, 1000, 64)
+            .iter()
+            .all(|(_, w)| w & 0xFFFF_0000 != 0x20B0_0000)
+    );
 }
 
 #[test]

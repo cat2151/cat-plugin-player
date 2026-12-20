@@ -156,7 +156,9 @@ fn native_browser_memory_latency_and_restart() {
         }));
         let rms = rms(&sound);
         assert!(rms > 1e-5);
-        eprintln!("browser {name}: applied={applied:?} max headless egui dispatch={max_dispatch:?} memory RMS={rms}");
+        eprintln!(
+            "browser {name}: applied={applied:?} max headless egui dispatch={max_dispatch:?} memory RMS={rms}"
+        );
         sounds.push(rms);
         previous = Some(id);
     }

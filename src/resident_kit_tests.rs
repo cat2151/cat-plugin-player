@@ -116,7 +116,7 @@ fn node_kit_applies_on_load_and_both_keys_close() {
     if crate::native_library::process::isolated() {
         return;
     }
-    use crate::drum_browser::{identity, Focus};
+    use crate::drum_browser::{Focus, identity};
     use crate::resident_ipc::NodePreset;
     let _library = crate::native_library::load().unwrap();
     let (mut app, (mut editor, mut receiver)) = app("resident live kit");

@@ -122,14 +122,16 @@ fn native_favorites_restore_both_slots_without_overwriting_snapshots() {
     next.restore_before_gui();
     settle(&mut next);
     assert!(next.favorites.show);
-    assert!(next
-        .favorites
-        .active
-        .contains(&(next.instrument_id().unwrap(), stopped.id.clone())));
-    assert!(next
-        .favorites
-        .active
-        .contains(&(next.effect_id().unwrap(), effect_favorite.id.clone())));
+    assert!(
+        next.favorites
+            .active
+            .contains(&(next.instrument_id().unwrap(), stopped.id.clone()))
+    );
+    assert!(
+        next.favorites
+            .active
+            .contains(&(next.effect_id().unwrap(), effect_favorite.id.clone()))
+    );
     assert!(next.effect_bypassed);
     assert_eq!(
         next.host.save_state(next.instrument_id().unwrap()).unwrap(),
@@ -291,10 +293,12 @@ fn native_favorites_restore_both_slots_without_overwriting_snapshots() {
             .unwrap(),
         fx_state
     );
-    assert!(crate::status::Status::load(&path)
-        .unwrap()
-        .effects
-        .is_empty());
+    assert!(
+        crate::status::Status::load(&path)
+            .unwrap()
+            .effects
+            .is_empty()
+    );
     assert!(!app.instances.iter().any(|i| i.id == effect));
 
     // Once removed, the same row recalls the effect rather than removing the
@@ -373,9 +377,11 @@ pub(super) fn click_favorite(app: &mut App, name: &str, width: f32, connected: b
             }
             if label == "Effect" {
                 kind_visible = true;
-                assert!(shape
-                    .clip_rect
-                    .contains(text.pos + text.galley.size() / 2.0));
+                assert!(
+                    shape
+                        .clip_rect
+                        .contains(text.pos + text.galley.size() / 2.0)
+                );
             }
             hint_visible |= label.starts_with("Connected");
         }

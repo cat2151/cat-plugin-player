@@ -142,10 +142,10 @@ fn run(queue: Arc<Queue>, shared: Arc<Shared>, sample_rate: u32) {
             serial = Some(sample.serial);
             note = sample.note;
             if trigger == Trigger::Similarity {
-                if let Some(frame) = stream.sample(sample) {
-                    if shared.settings.load(Ordering::Relaxed) == settings {
-                        *shared.display.lock().unwrap() = Some(Arc::new(frame));
-                    }
+                if let Some(frame) = stream.sample(sample)
+                    && shared.settings.load(Ordering::Relaxed) == settings
+                {
+                    *shared.display.lock().unwrap() = Some(Arc::new(frame));
                 }
                 continue;
             }
@@ -233,12 +233,14 @@ mod tests {
             assert!(Instant::now() < deadline);
             thread::sleep(Duration::from_millis(5));
         }
-        assert!(scope
-            .lissajous()
-            .unwrap()
-            .samples
-            .iter()
-            .all(|s| *s == [0.0; 2]));
+        assert!(
+            scope
+                .lissajous()
+                .unwrap()
+                .samples
+                .iter()
+                .all(|s| *s == [0.0; 2])
+        );
     }
 
     #[test]

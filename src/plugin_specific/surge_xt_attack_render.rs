@@ -1,6 +1,6 @@
-use crate::{ffi, seq, sequence_modulation::SequenceModulation, SequencePattern, SequenceVelocity};
+use crate::{SequencePattern, SequenceVelocity, ffi, seq, sequence_modulation::SequenceModulation};
 use std::{
-    ffi::{c_char, c_void, CStr},
+    ffi::{CStr, c_char, c_void},
     time::{Duration, Instant},
 };
 
@@ -11,14 +11,16 @@ const ATTACK: usize = RATE as usize / 5;
 pub(super) unsafe extern "C" fn wake(_: *mut c_void) {}
 
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(if !error.is_null() {
-        Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-    } else if id < 0 {
-        Err("creation failed".into())
-    } else {
-        Ok(id)
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(if !error.is_null() {
+            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+        } else if id < 0 {
+            Err("creation failed".into())
+        } else {
+            Ok(id)
+        });
+    }
 }
 
 pub(super) struct Instance<'a> {

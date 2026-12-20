@@ -3,6 +3,7 @@
 use eframe::egui::{self, Event, Key, Modifiers};
 
 mod catalog;
+mod dock;
 mod drums;
 mod history;
 #[cfg(test)]
@@ -11,7 +12,7 @@ mod history_tests;
 mod interaction_tests;
 mod routing;
 mod row;
-pub(crate) use routing::{allowed, commands, prepare, take_focus, Screen};
+pub(crate) use routing::{Screen, allowed, commands, prepare, take_focus};
 pub(crate) use row::shortcut_hint;
 #[cfg(test)]
 mod layout_tests;
@@ -35,6 +36,7 @@ pub(crate) struct Command {
     words: &'static str,
     shortcut: &'static str,
     keys: Vec<Key>,
+    modifiers: Modifiers,
     enabled: bool,
 }
 
@@ -57,8 +59,15 @@ impl Command {
             words,
             shortcut,
             keys: keys.to_vec(),
+            modifiers: Modifiers::NONE,
             enabled,
         }
+    }
+
+    /// Replays its keys with `modifiers` held, for shortcuts such as Ctrl+F6.
+    fn held(mut self, modifiers: Modifiers) -> Self {
+        self.modifiers = modifiers;
+        self
     }
 
     fn label(&self) -> String {
@@ -213,7 +222,7 @@ pub(crate) fn begin(
                             physical_key: None,
                             pressed: true,
                             repeat: false,
-                            modifiers: Modifiers::NONE,
+                            modifiers: command.modifiers,
                         })
                         .collect();
                 });
@@ -369,10 +378,8 @@ pub(crate) fn end(ctx: &egui::Context, suspended: Option<Suspended>) {
         if let Some(focus) = ctx.memory(|m| m.focused()) {
             ctx.memory_mut(|m| m.surrender_focus(focus));
         }
-        if cancel {
-            if let Some(focus) = state.focus {
-                ctx.memory_mut(|m| m.request_focus(focus));
-            }
+        if cancel && let Some(focus) = state.focus {
+            ctx.memory_mut(|m| m.request_focus(focus));
         }
         ctx.request_repaint();
     }

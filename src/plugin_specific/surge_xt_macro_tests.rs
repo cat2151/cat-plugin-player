@@ -119,17 +119,19 @@ fn named_macros_report_their_names_and_unnamed_ones_none() {
 #[ignore = "requires installed Surge XT CLAP and its factory Organ 1 patch"]
 fn native_organ_one_macros_follow_their_ccs() {
     use crate::ffi;
-    use std::ffi::{c_char, c_void, CStr};
+    use std::ffi::{CStr, c_char, c_void};
     unsafe extern "C" fn wake(_: *mut c_void) {}
     unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-        let result = &mut *(user as *mut Option<Result<i32, String>>);
-        *result = Some(if error.is_null() && id >= 0 {
-            Ok(id)
-        } else if error.is_null() {
-            Err("creation failed".into())
-        } else {
-            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-        });
+        unsafe {
+            let result = &mut *(user as *mut Option<Result<i32, String>>);
+            *result = Some(if error.is_null() && id >= 0 {
+                Ok(id)
+            } else if error.is_null() {
+                Err("creation failed".into())
+            } else {
+                Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+            });
+        }
     }
     // Surge's .fxp: a 60-byte VST2 program header, then the same chunk as the plugin state.
     let fxp = std::fs::read("C:/ProgramData/Surge XT/patches_factory/Keys/Organ 1.fxp").unwrap();

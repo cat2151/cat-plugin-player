@@ -104,7 +104,7 @@ pub(crate) fn atomic_write(destination: &Path, data: &[u8]) -> Result<(), String
 fn replace(source: &Path, destination: &Path) -> std::io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
-    extern "system" {
+    unsafe extern "system" {
         fn MoveFileExW(source: *const u16, destination: *const u16, flags: u32) -> i32;
     }
     let source: Vec<_> = source.as_os_str().encode_wide().chain(Some(0)).collect();

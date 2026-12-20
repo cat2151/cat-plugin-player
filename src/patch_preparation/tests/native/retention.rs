@@ -44,10 +44,11 @@ fn native_retained_round_trips_and_failure_preservation() {
         assert_eq!(app.effect_ids(), effects);
         assert_eq!(app.host.save_state(effects[0]).unwrap(), [1]);
         assert!(app.retained_instruments.len() <= 2);
-        assert!(app
-            .retained_instruments
-            .iter()
-            .all(|r| r.instance.voice.is_none() && !app.host.ui_is_visible(r.instance.id)));
+        assert!(
+            app.retained_instruments
+                .iter()
+                .all(|r| r.instance.voice.is_none() && !app.host.ui_is_visible(r.instance.id))
+        );
         assert_eq!(
             crate::status::Status::load(&path)
                 .unwrap()
@@ -86,10 +87,11 @@ fn native_retained_round_trips_and_failure_preservation() {
         assert_eq!(app.instrument_id(), Some(current));
         assert_eq!(app.host.save_state(current).unwrap(), [10]);
         assert!(app.unsafe_state.is_empty());
-        assert!(!app
-            .retained_instruments
-            .iter()
-            .any(|r| r.instance.plugin.id == a.id));
+        assert!(
+            !app.retained_instruments
+                .iter()
+                .any(|r| r.instance.plugin.id == a.id)
+        );
         assert_eq!(files(path.parent().unwrap()), before);
         app.patch_failures.clear();
         app.save_plugin_state(current).unwrap();
@@ -100,10 +102,11 @@ fn native_retained_round_trips_and_failure_preservation() {
     app.load_plugin(2);
     wait(&mut app);
     assert_ne!(app.instrument_id(), Some(c_id));
-    assert!(!app
-        .retained_instruments
-        .iter()
-        .any(|r| r.instance.plugin.id == c.id));
+    assert!(
+        !app.retained_instruments
+            .iter()
+            .any(|r| r.instance.plugin.id == c.id)
+    );
     // Scan removal invalidates an inactive instance, without touching live slots.
     app.apply_patch(prepared(&a, &[13]));
     wait(&mut app);
@@ -111,10 +114,11 @@ fn native_retained_round_trips_and_failure_preservation() {
     app.plugins.retain(|p| p.id != c.id);
     app.reconcile_retained();
     assert_eq!(app.instrument_id(), live);
-    assert!(!app
-        .retained_instruments
-        .iter()
-        .any(|r| r.instance.plugin.id == c.id));
+    assert!(
+        !app.retained_instruments
+            .iter()
+            .any(|r| r.instance.plugin.id == c.id)
+    );
     app.clear_retained();
     assert!(app.retained_instruments.is_empty());
 }

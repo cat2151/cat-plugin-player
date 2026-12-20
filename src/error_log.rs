@@ -30,10 +30,10 @@ impl crate::App {
     }
 
     pub(crate) fn log_error(&self, message: &str) {
-        if let Ok(path) = &self.config_path {
-            if let Err(error) = append(path, message) {
-                eprintln!("{error}");
-            }
+        if let Ok(path) = &self.config_path
+            && let Err(error) = append(path, message)
+        {
+            eprintln!("{error}");
         }
     }
 }

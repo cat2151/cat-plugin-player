@@ -1,7 +1,7 @@
 //! Opt-in regression against installed TyrellN6 and a read-only favorite.
 use super::*;
 use crate::{favorites_store::Library, ffi, sequence_pattern::SequencePattern};
-use std::ffi::{c_char, c_void, CStr};
+use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" fn wake(_: *mut c_void) {}
 
@@ -78,14 +78,16 @@ fn saved_tyrell_ui_transition_reuses_immutable_favorite() {
 }
 
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(if error.is_null() && id >= 0 {
-        Ok(id)
-    } else if error.is_null() {
-        Err("creation failed".into())
-    } else {
-        Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(if error.is_null() && id >= 0 {
+            Ok(id)
+        } else if error.is_null() {
+            Err("creation failed".into())
+        } else {
+            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+        });
+    }
 }
 
 #[test]
@@ -202,4 +204,15 @@ fn native_tyrell_playback_deduplicates_but_cutoff_edits_survive() {
     host.destroy_instance(id);
     drop(host);
     std::fs::remove_dir_all(directory).unwrap();
+}
+
+/// One patch of each `#Vers=`, and one whose checksum wraps across lines.
+#[test]
+#[ignore = "requires installed TyrellN6 CLAP and cmrt's patch catalog"]
+fn native_playing_keeps_the_favorite_for_every_preset_version() {
+    crate::plugin_specific::zebralette3::tests::playing_keeps_the_favorite(
+        "com.u-he.TyrellN6",
+        &["Airy Pad", "Juno Skritch", "Blocker I", "FuNkY dUcK"],
+        ("Tyrell", "Cutoff"),
+    );
 }

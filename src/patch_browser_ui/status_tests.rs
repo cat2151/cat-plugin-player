@@ -28,9 +28,11 @@ fn patch_names_with_warning_words_do_not_create_a_success_footer() {
         &ctx,
         "Preparing browse patch: Alpha — Error Bass...",
     );
-    assert!(!texts
-        .iter()
-        .any(|text| text.starts_with("Preparing browse patch:")));
+    assert!(
+        !texts
+            .iter()
+            .any(|text| text.starts_with("Preparing browse patch:"))
+    );
     let (texts, _) = draw(
         &mut browser,
         &ctx,
@@ -92,9 +94,11 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
         &ctx,
         "Preparing browse patch: Alpha — Bass...",
     );
-    assert!(texts
-        .iter()
-        .any(|text| text.starts_with("Not yet applied:") && text.contains("playing:")));
+    assert!(
+        texts
+            .iter()
+            .any(|text| text.starts_with("Not yet applied:") && text.contains("playing:"))
+    );
     assert!(normal_height > pending_height + 10.0);
     browser.requests.desired = browser.requests.selected.clone();
     browser.requests.next().unwrap();
@@ -103,29 +107,41 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
         &ctx,
         "Preparing browse patch: Alpha — Bass...",
     );
-    assert!(texts
-        .iter()
-        .any(|text| text == "Loading, please wait: Bass"));
-    assert!(!texts
-        .iter()
-        .any(|text| text.starts_with("Not yet applied:")));
+    assert!(
+        texts
+            .iter()
+            .any(|text| text == "Loading, please wait: Bass")
+    );
+    assert!(
+        !texts
+            .iter()
+            .any(|text| text.starts_with("Not yet applied:"))
+    );
     browser.requests.ready().unwrap();
     let (texts, _) = draw(&mut browser, &ctx, "Loading Browse patch: Alpha...");
-    assert!(texts
-        .iter()
-        .any(|text| text == "Loading, please wait: Bass"));
+    assert!(
+        texts
+            .iter()
+            .any(|text| text == "Loading, please wait: Bass")
+    );
     browser.select(1);
     let (texts, _) = draw(&mut browser, &ctx, "Browse patch: Alpha — Bass");
-    assert!(texts
-        .iter()
-        .any(|text| text.starts_with("Not yet applied: Beta — Heavy")
-            && text.contains("Alpha — Bass")));
-    assert!(texts
-        .iter()
-        .any(|text| text == "Space: confirm sample load"));
-    assert!(!texts
-        .iter()
-        .any(|text| text.starts_with("Loading, please wait:")));
+    assert!(
+        texts
+            .iter()
+            .any(|text| text.starts_with("Not yet applied: Beta — Heavy")
+                && text.contains("Alpha — Bass"))
+    );
+    assert!(
+        texts
+            .iter()
+            .any(|text| text == "Space: confirm sample load")
+    );
+    assert!(
+        !texts
+            .iter()
+            .any(|text| text.starts_with("Loading, please wait:"))
+    );
     assert!(browser.requests.desired.is_none());
     browser.requests.finish(false);
     let (texts, _) = draw(&mut browser, &ctx, "Browse patch failed: test state error");
@@ -145,12 +161,16 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
         &ctx,
         "Browse patch: Alpha — Bass; applied, saving failed: disk full",
     );
-    assert!(texts
-        .iter()
-        .any(|text| text.contains("applied, saving failed: disk full")));
-    assert!(!texts
-        .iter()
-        .any(|text| text.starts_with("Not yet applied:")));
+    assert!(
+        texts
+            .iter()
+            .any(|text| text.contains("applied, saving failed: disk full"))
+    );
+    assert!(
+        !texts
+            .iter()
+            .any(|text| text.starts_with("Not yet applied:"))
+    );
     browser.store = Some(Store::load(&Err("test config unavailable".into())));
     let (texts, _) = draw(&mut browser, &ctx, "Browse patch: Alpha — Bass");
     assert!(texts.iter().any(|text| text.contains("Saved conditions:")));

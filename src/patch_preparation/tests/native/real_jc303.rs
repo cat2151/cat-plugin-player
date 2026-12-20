@@ -111,20 +111,22 @@ fn native_real_jc303_plays_incoming_notes_after_host_sync() {
     // A Host state loaded into the running instance (favorite, patch, history)
     // is switched by the same chain preparation.
     app.host.load_state(second, &host).unwrap();
-    assert!(app
-        .prepare_voice(second, &[], false, None)
-        .unwrap()
-        .is_none());
+    assert!(
+        app.prepare_voice(second, &[], false, None)
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(sync_mode(&app.host.save_state(second).unwrap()), "0.0");
 
     // Midi Clock waits for a MIDI Start the app never sends, so it stays.
     app.host
         .load_state(second, &with_mode(&internal, "0.0", "2.0"))
         .unwrap();
-    assert!(app
-        .prepare_voice(second, &[], false, None)
-        .unwrap()
-        .is_none());
+    assert!(
+        app.prepare_voice(second, &[], false, None)
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(sync_mode(&app.host.save_state(second).unwrap()), "2.0");
 }
 

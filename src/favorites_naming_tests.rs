@@ -24,6 +24,14 @@ fn labels_strip_directories_and_preset_extensions_but_preserve_name_dots() {
         ),
         ("Bank.syx/03 FLUTE    4", "Dexed", false, "03 FLUTE    4"),
         ("factory/dice_acid.json", "JC303", false, "dice_acid"),
+        ("Patches/Bass/Slim Jim.fxp:o", "OB-Xf", false, "Slim Jim"),
+        (
+            "Altitude.clap/patches/Factory Leads/LD Constant.synthpatch:a",
+            "Altitude",
+            false,
+            "LD Constant",
+        ),
+        ("niner.clap/hh.niner", "Niner", false, "hh"),
         (
             "Surge XT Effects: Reverb/Hall/Large Hall.srgfx",
             "Surge XT Effects",

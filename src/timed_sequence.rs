@@ -1,5 +1,5 @@
 //! Immutable UI-prepared phrase and sample-timed loop playback.
-use crate::seq::{jr_timestamp, note_off, note_on, EventBuf};
+use crate::seq::{EventBuf, jr_timestamp, note_off, note_on};
 use crate::sequence_modulation::Lanes;
 use crate::sequence_velocity::SequenceVelocity;
 use std::sync::Arc;

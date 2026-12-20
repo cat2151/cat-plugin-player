@@ -185,10 +185,11 @@ fn failed_order_save_rolls_back_moves_sort_and_promotion() {
         .unwrap()
         .plugin
         .clone();
-    assert!(f
-        .library
-        .add(&f.config, plugin, false, &[2], SequencePattern::Steps)
-        .is_err());
+    assert!(
+        f.library
+            .add(&f.config, plugin, false, &[2], SequencePattern::Steps)
+            .is_err()
+    );
     assert_eq!(toml::to_string(&f.library).unwrap(), before);
     assert_eq!(f.library.state(&f.config, &a).unwrap(), [1]);
 }

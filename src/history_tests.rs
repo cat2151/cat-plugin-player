@@ -69,9 +69,11 @@ fn history_registration_refreshes_timestamp_without_replacing_snapshot() {
     let text = std::fs::read_to_string(&index).unwrap();
     std::fs::remove_file(&index).unwrap();
     std::fs::create_dir(&index).unwrap();
-    assert!(library
-        .add_automatic(&config, plugin.clone(), false, &[2], SequencePattern::Steps)
-        .is_err());
+    assert!(
+        library
+            .add_automatic(&config, plugin.clone(), false, &[2], SequencePattern::Steps)
+            .is_err()
+    );
     assert_eq!(
         library
             .entries
@@ -104,10 +106,12 @@ fn history_registration_refreshes_timestamp_without_replacing_snapshot() {
     }
     std::fs::write(&index, toml::to_string(&metadata).unwrap()).unwrap();
     let migrated = Library::load(&config).unwrap();
-    assert!(migrated
-        .entries
-        .iter()
-        .all(|entry| entry.history && entry.registered_at > 0));
+    assert!(
+        migrated
+            .entries
+            .iter()
+            .all(|entry| entry.history && entry.registered_at > 0)
+    );
     assert_eq!(migrated.entries.len(), 2);
     assert!(
         migrated

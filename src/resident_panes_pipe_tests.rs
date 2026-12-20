@@ -5,7 +5,7 @@ fn node_browser_opens_on_the_catalog_role_and_current_patch() {
     if crate::native_library::process::isolated() {
         return;
     }
-    use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+    use crate::patch_browser_catalog::{Snapshot, tests::candidate};
     use crate::resident_ipc::{NodeBrowser, NodePreset};
     let _library = crate::native_library::load().unwrap();
     let (mut app, (mut editor, _input)) = app("node role cursor");
@@ -108,7 +108,7 @@ fn random_role_open_waits_for_catalog_and_offers_the_selected_patch_once() {
     if crate::native_library::process::isolated() {
         return;
     }
-    use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+    use crate::patch_browser_catalog::{Snapshot, tests::candidate};
     let _library = crate::native_library::load().unwrap();
     let (mut app, (mut editor, mut input)) = app("random role open");
     app.plugins = vec![plugin("synth", crate::plugin_list::PluginKind::Instrument)];
@@ -236,7 +236,7 @@ fn closing_reports_pane_changes_without_selecting_any_patch() {
         std::thread::sleep(Duration::from_millis(1));
     }
     // A played patch belongs to this target even when opening clears its cursor.
-    use crate::patch_browser_catalog::{tests::candidate, Snapshot};
+    use crate::patch_browser_catalog::{Snapshot, tests::candidate};
     let patches = ["Bass 1", "Bass 2"].map(|name| candidate("a", "Alpha", name, Some("Bass")));
     app.patch_browser.requests.applied = Some(patches[1].clone());
     // No catalog or patch transaction is needed to remember these labels.

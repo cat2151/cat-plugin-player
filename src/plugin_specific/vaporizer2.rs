@@ -1,7 +1,7 @@
 //! Tolerate measured MSEG serialization/recalculation drift and Custom modulator values,
 //! retaining full snapshots.
 use crate::config::PluginKey;
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 
 #[cfg(test)]
 #[path = "vaporizer2_tests.rs"]

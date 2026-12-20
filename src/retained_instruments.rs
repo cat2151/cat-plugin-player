@@ -1,5 +1,5 @@
 //! Inactive browser instruments have no renderer and never enter the live slot list.
-use crate::{config::PluginKey, ffi::PluginInfo, plugin_list::PluginKind, App, Instance};
+use crate::{App, Instance, config::PluginKey, ffi::PluginInfo, plugin_list::PluginKind};
 use std::{ffi::OsString, path::PathBuf, time::SystemTime};
 
 #[derive(Clone, PartialEq, Eq)]

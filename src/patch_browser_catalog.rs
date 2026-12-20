@@ -1,8 +1,8 @@
 //! An immutable selector snapshot; indices never cross snapshot generations.
 use crate::patch_catalog::Candidate;
 use cmrt_patch_select::{
-    filter_candidates, plugin_menu::PluginMenu, preset_rank, sort_for_selector, FilterGroup,
-    FilterPreset, PatchCatalogEntry, PreparedPresets,
+    FilterGroup, FilterPreset, PatchCatalogEntry, PreparedPresets, filter_candidates,
+    plugin_menu::PluginMenu, preset_rank, sort_for_selector,
 };
 use cmrt_patches::{PatchRoleIndex, PatchRoleInput, PluginTerm};
 use std::cell::RefCell;
@@ -121,10 +121,10 @@ impl Snapshot {
             .filter(|term| PluginTerm::parse(term).is_some())
             .collect();
         let plugins = plugins.join(" ");
-        if let Some((cached, listing)) = &*self.listing.borrow() {
-            if *cached == plugins {
-                return listing.clone();
-            }
+        if let Some((cached, listing)) = &*self.listing.borrow()
+            && *cached == plugins
+        {
+            return listing.clone();
         }
         let has = |preset: &FilterPreset| {
             filter_candidates(&self.entries, &preset.matches, &plugins)

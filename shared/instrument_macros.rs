@@ -1,4 +1,6 @@
 //! Routed macros of the instruments whose patches save which macros they use.
+#[path = "instrument_macros/altitude.rs"]
+pub mod altitude;
 #[path = "instrument_macros/floe.rs"]
 pub mod floe;
 #[path = "instrument_macros/six_sines.rs"]
@@ -24,6 +26,7 @@ pub enum Instrument {
     Vaporizer2,
     SixSines,
     Floe,
+    Altitude,
 }
 impl Instrument {
     pub fn of(format: &str, id: &str) -> Option<Self> {
@@ -37,6 +40,7 @@ impl Instrument {
             (vaporizer2::ID, Self::Vaporizer2),
             (six_sines::ID, Self::SixSines),
             (floe::ID, Self::Floe),
+            (altitude::ID, Self::Altitude),
         ]
         .into_iter()
         .find_map(|(clap, instrument)| (clap == id).then_some(instrument))
@@ -47,6 +51,7 @@ impl Instrument {
             Self::Vaporizer2 => "Vaporizer2",
             Self::SixSines => "Six Sines",
             Self::Floe => "Floe",
+            Self::Altitude => "Altitude",
         }
     }
     /// None when the state cannot be inspected.
@@ -70,6 +75,7 @@ impl Instrument {
             Self::Vaporizer2 => vaporizer2::parse(state),
             Self::SixSines => six_sines::parse(state),
             Self::Floe => floe::routed(state),
+            Self::Altitude => altitude::routed(state),
         }
     }
     /// The routed macros a parameter may move; a macro the state maps CC1 onto already follows
@@ -93,7 +99,7 @@ impl Instrument {
             Self::SurgeXt => name.starts_with(&format!("M{number}:")),
             Self::Vaporizer2 => name == format!("Custom modulator {number}"),
             Self::SixSines => name == format!("Macro {number} Level"),
-            Self::Floe => name == format!("Macro {number}"),
+            Self::Floe | Self::Altitude => name == format!("Macro {number}"),
         }
     }
 }

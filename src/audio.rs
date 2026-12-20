@@ -3,13 +3,13 @@
 
 use crate::macro_parameters::{self, Bindings};
 use crate::seq::{EventBuf, Sequencer};
-use crate::sequence_modulation::{MacroLanes, MacroTarget, SequenceModulation, MACROS};
+use crate::sequence_modulation::{MACROS, MacroLanes, MacroTarget, SequenceModulation};
 use crate::sequence_velocity::SequenceVelocity;
 use crate::startup::{self, Stage};
 use crate::{ffi, sequence_pattern::SequencePattern};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU16, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU16, AtomicU64, Ordering};
 
 use crate::seq::note_off;
 
@@ -223,16 +223,17 @@ impl Voice {
                         } else {
                             sequencer.render(pattern, velocity, chunk.len() / channels, &mut ump);
                             // The preview source is another instrument; the bindings are not its.
-                            if preview_render.is_none() && !parameters_failed {
-                                if let Err(code) = macro_parameters::send(
+                            if preview_render.is_none()
+                                && !parameters_failed
+                                && let Err(code) = macro_parameters::send(
                                     &mut render,
                                     &macro_parameters,
                                     sequencer.macro_parameters(),
                                     &mut parameter_batch,
-                                ) {
-                                    parameters_failed = true;
-                                    failure_flag.store(code, Ordering::Release);
-                                }
+                                )
+                            {
+                                parameters_failed = true;
+                                failure_flag.store(code, Ordering::Release);
                             }
                             ump.as_slice()
                         };
@@ -242,10 +243,8 @@ impl Voice {
                         } else {
                             render.process(events, chunk, channels)
                         };
-                        if !rendered {
-                            if let Some(failed) = &selection_failure {
-                                failed.store(true, Ordering::Release);
-                            }
+                        if !rendered && let Some(failed) = &selection_failure {
+                            failed.store(true, Ordering::Release);
                         }
                         fade.apply(chunk, channels, fading_out);
                         note_tracker.record(events, &note_meter);

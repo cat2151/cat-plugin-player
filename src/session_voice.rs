@@ -1,7 +1,7 @@
 //! Build the stopped instrument/effect route and attach its renderer.
 #[cfg(test)]
 use super::{headless, route_trace};
-use crate::{audio, ffi, plugin_specific::jc303, sequence_ui::PatchSource, startup, App};
+use crate::{App, audio, ffi, plugin_specific::jc303, sequence_ui::PatchSource, startup};
 
 impl App {
     pub(crate) fn chain_processor(

@@ -1,6 +1,6 @@
 //! Cache-first startup and one refresh after the UI becomes idle.
 use crate::native_library::IDLE_DELAY;
-use crate::{on_scan_done, plugin_cache, plugin_list::PluginKind, startup, App, Stage};
+use crate::{App, Stage, on_scan_done, plugin_cache, plugin_list::PluginKind, startup};
 use eframe::egui;
 use std::time::{Duration, Instant};
 

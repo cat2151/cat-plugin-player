@@ -75,9 +75,10 @@ fn identifies_level_parameters_and_rejects_other_states() {
     let i = Instrument::of("CLAP", "org.baconpaul.six-sines").unwrap();
     assert!(i.parameter(2, "Macro 2 Level"));
     assert!(!i.parameter(2, "Macro 2"));
-    assert!(i
-        .routed("CLAP", b"<patch id=\"other\"></patch>\0")
-        .is_none());
+    assert!(
+        i.routed("CLAP", b"<patch id=\"other\"></patch>\0")
+            .is_none()
+    );
     assert!(i.routed("CLAP", b"").is_none());
     assert!(Instrument::of("VST3", "org.baconpaul.six-sines").is_none());
     assert_eq!(i.range(), (-1.0, 1.0));

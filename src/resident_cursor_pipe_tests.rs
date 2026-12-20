@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    patch_browser_catalog::{tests::candidate, Snapshot},
+    patch_browser_catalog::{Snapshot, tests::candidate},
     status::PatchIdentity,
 };
 

@@ -7,10 +7,12 @@ fn installed_default_and_lightweight_fallback() {
     let exists = |c: &Candidate| c.path.is_file() && c.bundle_path.exists();
     let preferred = choose(&candidates, exists).unwrap();
     assert_eq!(preferred.display, DEFAULT);
-    assert!(!crate::drum_browser::kit_metadata(preferred, 1)
-        .unwrap()
-        .notes
-        .is_empty());
+    assert!(
+        !crate::drum_browser::kit_metadata(preferred, 1)
+            .unwrap()
+            .notes
+            .is_empty()
+    );
     candidates.retain(|c| !(c.plugin_id == PLUGIN && c.display == DEFAULT));
     let fallback = choose(&candidates, exists).unwrap();
     assert_eq!(

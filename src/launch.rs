@@ -91,6 +91,9 @@ pub(super) fn run() -> eframe::Result {
         options,
         Box::new(move |cc| {
             startup::mark(Stage::AppCreation);
+            if !hidden && let Some(dir) = app.config_path.as_ref().ok().and_then(|p| p.parent()) {
+                app.dock.keep_layout_in(dir);
+            }
             app.shutdown.set_window(cc);
             app.host
                 .configure_editor_placement(cc, app.window_config.plugin.placement);

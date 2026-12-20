@@ -9,6 +9,12 @@ use crate::{
 const LABEL_INSET: f32 = 6.0;
 const PLAYING: &str = "▶ ";
 
+struct LabelStyle<'a> {
+    tints: (Option<usize>, Option<usize>),
+    mixed: bool,
+    qualifier: Option<&'a str>,
+}
+
 impl EffectBrowser {
     pub(super) fn rows(&mut self, ui: &mut egui::Ui, view: &View) {
         ui.label(format!("Effects ({} results)", self.results.len()));
@@ -19,8 +25,21 @@ impl EffectBrowser {
         let rows: Vec<_> = self.results.iter().map(|&i| &self.candidates[i]).collect();
         let tints = tints(&rows);
         let mixed = tints.iter().any(|(plugin, _)| plugin.is_some());
+        let qualifiers = if self.fit_columns && !mixed {
+            let category_selected = self
+                .categories
+                .get(self.category)
+                .is_some_and(|name| name != crate::effect_browser::ALL);
+            let kind_selected = self
+                .kinds
+                .get(self.kind)
+                .is_some_and(|name| name != crate::effect_browser::ALL);
+            qualifiers(&rows, category_selected, kind_selected)
+        } else {
+            vec![None; rows.len()]
+        };
         let cell = if self.fit_columns {
-            widest(ui, &rows, mixed) + 2.0 * LABEL_INSET
+            widest(ui, &rows, mixed, &qualifiers) + 2.0 * LABEL_INSET
         } else {
             240.0
         };
@@ -82,7 +101,18 @@ impl EffectBrowser {
                             let playing = applied.is_some_and(|applied| {
                                 crate::effect_browser::same(applied, candidate)
                             });
-                            paint_row(ui, &response, candidate, tints[cell], mixed, taken, playing);
+                            paint_row(
+                                ui,
+                                &response,
+                                candidate,
+                                LabelStyle {
+                                    tints: tints[cell],
+                                    mixed,
+                                    qualifier: qualifiers[cell].as_deref(),
+                                },
+                                taken,
+                                playing,
+                            );
                             if response.hovered() {
                                 hover =
                                     Some(hover_tooltip(&response, index, self.hover_since, || {
@@ -127,15 +157,51 @@ fn tints(rows: &[&Candidate]) -> Vec<(Option<usize>, Option<usize>)> {
         .collect()
 }
 
+/// Unselected facets that distinguish the current results.
+fn qualifiers(
+    rows: &[&Candidate],
+    category_selected: bool,
+    kind_selected: bool,
+) -> Vec<Option<String>> {
+    let distinct = |values: Vec<&str>| {
+        values
+            .into_iter()
+            .filter(|value| !value.is_empty())
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            > 1
+    };
+    let show_category =
+        !category_selected && distinct(rows.iter().map(|row| row.category.as_str()).collect());
+    let show_kind = !kind_selected && distinct(rows.iter().map(|row| row.kind.as_str()).collect());
+    rows.iter()
+        .map(|row| {
+            let values = [
+                show_category.then_some(row.category.as_str()),
+                show_kind.then_some(row.kind.as_str()),
+            ]
+            .into_iter()
+            .flatten()
+            .filter(|value| !value.is_empty())
+            .collect::<Vec<_>>();
+            (!values.is_empty()).then(|| values.join(" / "))
+        })
+        .collect()
+}
+
 fn paint_row(
     ui: &egui::Ui,
     response: &egui::Response,
     candidate: &Candidate,
-    (plugin, kind): (Option<usize>, Option<usize>),
-    mixed: bool,
+    style: LabelStyle<'_>,
     taken: bool,
     playing: bool,
 ) {
+    let LabelStyle {
+        tints: (plugin, kind),
+        mixed,
+        qualifier,
+    } = style;
     // Fixed-height virtual rows must not expand when a name wraps.
     crate::japanese_font::add_for_text(ui.ctx(), &candidate.name);
     if mixed {
@@ -146,8 +212,8 @@ fn paint_row(
     let dark = ui.visuals().dark_mode;
     let plain = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
-    let paint = |slot: Option<usize>| {
-        if taken {
+    let paint = |slot: Option<usize>, dim_taken: bool| {
+        if taken && dim_taken {
             weak
         } else {
             slot.map_or(plain, |slot| row_colors::color(slot, dark))
@@ -158,15 +224,22 @@ fn paint_row(
     let (prefix, name) = ui.fonts_mut(|fonts| {
         let fonts = std::cell::RefCell::new(fonts);
         let char_width = |c| fonts.borrow_mut().glyph_width(&font, c);
-        let room = inner.width() - marker.chars().map(char_width).sum::<f32>();
+        let qualifier_width = qualifier.map_or(0.0, |text| {
+            (text.chars().chain(" · ".chars()))
+                .map(char_width)
+                .sum::<f32>()
+        });
+        let room = inner.width() - marker.chars().map(char_width).sum::<f32>() - qualifier_width;
         let plugin = mixed.then_some(candidate.plugin_name.as_str());
         label::fit(plugin, &candidate.name, room, char_width)
     });
     let mut job = egui::text::LayoutJob::default();
     for (text, color) in [
-        (marker, paint(None)),
-        (prefix.as_str(), paint(plugin)),
-        (name.as_str(), paint(kind)),
+        (marker, paint(None, true)),
+        (prefix.as_str(), paint(plugin, true)),
+        (qualifier.unwrap_or_default(), plain),
+        (qualifier.map_or("", |_| " · "), plain),
+        (name.as_str(), paint(kind, false)),
     ] {
         job.append(text, 0.0, egui::TextFormat::simple(font.clone(), color));
     }
@@ -176,7 +249,7 @@ fn paint_row(
 }
 
 /// Width of the longest whole label in `rows`, the playing marker included.
-fn widest(ui: &egui::Ui, rows: &[&Candidate], mixed: bool) -> f32 {
+fn widest(ui: &egui::Ui, rows: &[&Candidate], mixed: bool, qualifiers: &[Option<String>]) -> f32 {
     let font = egui::TextStyle::Body.resolve(ui.style());
     ui.fonts_mut(|fonts| {
         let fonts = std::cell::RefCell::new(fonts);
@@ -195,7 +268,14 @@ fn widest(ui: &egui::Ui, rows: &[&Candidate], mixed: bool) -> f32 {
         width(PLAYING)
             + rows
                 .iter()
-                .map(|candidate| plugin(candidate) + width(&candidate.name))
+                .zip(qualifiers)
+                .map(|(candidate, qualifier)| {
+                    plugin(candidate)
+                        + qualifier
+                            .as_deref()
+                            .map_or(0.0, |text| width(text) + width(" · "))
+                        + width(&candidate.name)
+                })
                 .fold(0.0, f32::max)
     })
 }
@@ -208,4 +288,57 @@ fn details(candidate: &Candidate) -> String {
         candidate.category,
         candidate.kind
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::effect_browser::tests::candidate;
+
+    #[test]
+    fn qualifiers_use_only_unselected_facets_that_vary() {
+        let rows = [
+            candidate("Surge", "Hall", "Space", "Reverb"),
+            candidate("Surge", "Plate", "Space", "Plate"),
+            candidate("Surge", "Echo", "Time", "Delay"),
+        ];
+        let refs: Vec<_> = rows.iter().collect();
+
+        assert_eq!(
+            qualifiers(&refs, false, false),
+            [
+                Some("Space / Reverb".into()),
+                Some("Space / Plate".into()),
+                Some("Time / Delay".into())
+            ]
+        );
+        assert_eq!(
+            qualifiers(&refs, false, true),
+            [
+                Some("Space".into()),
+                Some("Space".into()),
+                Some("Time".into())
+            ]
+        );
+        assert_eq!(
+            qualifiers(&refs, true, false),
+            [
+                Some("Reverb".into()),
+                Some("Plate".into()),
+                Some("Delay".into())
+            ]
+        );
+    }
+
+    #[test]
+    fn no_qualifier_when_the_remaining_facets_do_not_distinguish_results() {
+        let rows = [
+            candidate("Surge", "Hall", "Space", "Reverb"),
+            candidate("Surge", "Room", "Space", "Reverb"),
+        ];
+        let refs: Vec<_> = rows.iter().collect();
+
+        assert_eq!(qualifiers(&refs, false, false), [None, None]);
+        assert_eq!(qualifiers(&refs, false, true), [None, None]);
+    }
 }

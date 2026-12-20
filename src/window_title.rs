@@ -1,6 +1,6 @@
 //! Main window title naming the current instrument and effects with their presets.
-use crate::plugin_list::PluginKind;
 use crate::App;
+use crate::plugin_list::PluginKind;
 use eframe::egui;
 
 const APP_NAME: &str = "cat plugin player";
@@ -36,7 +36,7 @@ fn stem(preset: &str, kind: PluginKind) -> &str {
     // The effect catalog names presets `<plugin>: <preset>`.
     let preset = match kind {
         PluginKind::Effect => preset.split_once(": ").map_or(preset, |(_, name)| name),
-        _ => preset,
+        _ => return cmrt_core::patch_stem(preset),
     };
     let name = preset.rsplit(['/', '\\']).next().unwrap_or(preset);
     // `Path::file_stem` would cut program names such as `04 FLUTE 22.6` or `01 <Flute.01>`.
@@ -103,6 +103,7 @@ mod tests {
                 "01 <Flute.01>",
             ),
             ("Bass 1", "Bass 1"),
+            ("Patches/Bass/Slim Jim.fxp:o", "Slim Jim"),
         ] {
             assert_eq!(stem(preset, PluginKind::Instrument), expected);
         }

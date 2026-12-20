@@ -39,11 +39,7 @@ const MONOKAI: [(Color32, Color32); 5] = [
 
 pub(crate) fn color(slot: usize, dark: bool) -> Color32 {
     let (on_dark, on_light) = MONOKAI[slot % MONOKAI.len()];
-    if dark {
-        on_dark
-    } else {
-        on_light
-    }
+    if dark { on_dark } else { on_light }
 }
 
 /// Plugin prefix by plugin when names are shown; background by the left pane's preset

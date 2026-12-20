@@ -7,12 +7,14 @@ const RATE: u32 = 48_000;
 
 unsafe extern "C" fn wake(_: *mut c_void) {}
 unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-    let result = &mut *(user as *mut Option<Result<i32, String>>);
-    *result = Some(match ffi::error_string(error) {
-        Some(error) => Err(error),
-        None if id < 0 => Err("creation failed".into()),
-        None => Ok(id),
-    });
+    unsafe {
+        let result = &mut *(user as *mut Option<Result<i32, String>>);
+        *result = Some(match ffi::error_string(error) {
+            Some(error) => Err(error),
+            None if id < 0 => Err("creation failed".into()),
+            None => Ok(id),
+        });
+    }
 }
 
 /// Peaks of each rendered block after `first` frames carrying `events`, then 480-frame

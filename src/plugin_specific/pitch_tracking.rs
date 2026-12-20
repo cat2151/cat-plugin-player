@@ -1,10 +1,10 @@
 //! Measured keyboard tracking moves melodic percussion to lead (ADR 0040).
 use crate::patch_catalog::Candidate;
-use cmrt_patches::pitch_tracking::{
-    pitched_percussion_indices, PitchTrackingTable, TrackingCandidate, PITCHED_PERCUSSION,
-    PITCH_TRACKING_FILE, PITCH_TRACKING_URL,
-};
 use cmrt_patches::PatchRoleInput;
+use cmrt_patches::pitch_tracking::{
+    PITCH_TRACKING_FILE, PITCH_TRACKING_URL, PITCHED_PERCUSSION, PitchTrackingTable,
+    TrackingCandidate, pitched_percussion_indices,
+};
 use std::{path::Path, time::Duration};
 
 pub(super) fn apply(candidates: &mut [Candidate]) {

@@ -1,8 +1,8 @@
 //! Independent effect browser viewport, laid out like the patch browser.
 use crate::{
+    App,
     effect_browser::EffectBrowser,
     patch_browser_ui::{editing_text, navigation, pane},
-    App,
 };
 use eframe::egui::{self, Color32, Key};
 
@@ -118,14 +118,13 @@ impl App {
         if exit_selection {
             self.browser_exit_requested();
         }
-        if std::mem::take(&mut self.effect_browser.favorite_requested) {
-            if let Some(id) = self
+        if std::mem::take(&mut self.effect_browser.favorite_requested)
+            && let Some(id) = self
                 .effect_browser
                 .target
                 .filter(|id| self.effect_ids().contains(id))
-            {
-                self.add_favorite(id);
-            }
+        {
+            self.add_favorite(id);
         }
         self.selection_browser_closed(crate::cli::Browser::Effect);
         self.selection_action(action, ctx);
@@ -152,6 +151,10 @@ impl EffectBrowser {
                 self.panes(ui, view);
             }
         });
+        if self.solo_draft.is_some() {
+            self.solo_overlay(ctx);
+            return;
+        }
         if !editing_before && !editing_text(ctx) {
             self.keys(ctx);
         }
@@ -166,10 +169,12 @@ impl EffectBrowser {
             let height = 24.0;
             let target_width = 220.0_f32.min(ui.available_width() * 0.35);
             let random_width = 62.0;
+            let solo_width = 84.0;
             let search_width = (ui.available_width()
                 - target_width
                 - random_width
-                - 2.0 * ui.spacing().item_spacing.x)
+                - solo_width
+                - 3.0 * ui.spacing().item_spacing.x)
                 .max(1.0);
             changed = ui
                 .add_sized(
@@ -199,6 +204,13 @@ impl EffectBrowser {
                 })
                 .response
                 .on_hover_text("Slot the selected preset is loaded into");
+            if ui
+                .add_sized([solo_width, height], egui::Button::new("Solo/Mute"))
+                .on_hover_text("Open Solo/Mute overlay (M)")
+                .clicked()
+            {
+                self.solo_draft = Some(self.query.clone());
+            }
             if ui
                 .add_enabled_ui(!self.results.is_empty(), |ui| {
                     ui.add_sized([random_width, height], egui::Button::new("Random"))
@@ -264,6 +276,11 @@ impl EffectBrowser {
             self.close();
             return;
         }
+        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::M)) {
+            self.solo_draft = Some(self.query.clone());
+            ctx.request_repaint();
+            return;
+        }
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Slash)) {
             // The typed "/" arrives in the same frame; the field gains focus only afterwards.
             ctx.memory_mut(|memory| {
@@ -280,16 +297,15 @@ impl EffectBrowser {
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::W)) {
             self.fit_columns = !self.fit_columns;
         }
-        if let Some((step, times)) = ctx.input_mut(navigation::consume_step) {
-            if !self.results.is_empty() {
-                let at = self
-                    .selected
-                    .and_then(|index| self.results.iter().position(|&row| row == index));
-                let times = times.saturating_mul(count.unwrap_or(1));
-                let next =
-                    navigation::next_by(at, self.results.len(), self.list_columns, step, times);
-                self.select(self.results[next]);
-            }
+        if let Some((step, times)) = ctx.input_mut(navigation::consume_step)
+            && !self.results.is_empty()
+        {
+            let at = self
+                .selected
+                .and_then(|index| self.results.iter().position(|&row| row == index));
+            let times = times.saturating_mul(count.unwrap_or(1));
+            let next = navigation::next_by(at, self.results.len(), self.list_columns, step, times);
+            self.select(self.results[next]);
         }
     }
 }
@@ -346,6 +362,7 @@ pub(crate) fn viewport() -> egui::ViewportId {
     egui::ViewportId::from_hash_of("effect_browser_window")
 }
 
+mod controls;
 mod label;
 mod rows;
 #[cfg(test)]

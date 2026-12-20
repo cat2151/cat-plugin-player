@@ -1,6 +1,6 @@
 use crate::{
     chain_settings::Settings,
-    selection::{exit_key, Selection},
+    selection::{Selection, exit_key},
     smf::{
         self,
         model::{Event, Music, Track},
@@ -331,11 +331,12 @@ fn native_selection_patch_effect_favorite_keep_position_and_pending_exit_saves_f
     app.selection.as_mut().unwrap().exit_requested = true;
     assert!(!app.selection_exit(&ctx));
     assert!(app.patch_browser.open);
-    assert!(app
-        .config_error
-        .as_ref()
-        .unwrap()
-        .contains("Could not save selection"));
+    assert!(
+        app.config_error
+            .as_ref()
+            .unwrap()
+            .contains("Could not save selection")
+    );
     assert!(!app.selection.as_ref().unwrap().saved);
     app.selection.as_mut().unwrap().path = path.clone();
     app.patch_browser.open = false;

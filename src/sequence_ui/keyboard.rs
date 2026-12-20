@@ -1,5 +1,5 @@
 //! A compact, non-interactive keyboard: phrase membership and delivered note gates.
-use crate::{sequence_notes::contains, timed_sequence::Phrase, SequencePattern};
+use crate::{SequencePattern, sequence_notes::contains, timed_sequence::Phrase};
 use eframe::egui::{self, Color32, Rect, Stroke, StrokeKind};
 use std::sync::Arc;
 

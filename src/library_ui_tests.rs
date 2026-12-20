@@ -149,9 +149,10 @@ fn native_library_rows_toggle_by_name_and_icon_and_highlight_all_connected_plugi
     app.effect_bypassed = true;
     row(&mut app, &hall_label, true, Some("icon"));
     assert_eq!(app.effect_ids().len(), 1);
-    assert!(app
-        .connected_effect(&crate::config::PluginKey::from_plugin(&app.plugins[plate]))
-        .is_some());
+    assert!(
+        app.connected_effect(&crate::config::PluginKey::from_plugin(&app.plugins[plate]))
+            .is_some()
+    );
     row(&mut app, &hall_label, false, Some("icon"));
     assert_eq!(app.effect_ids().len(), 2);
     let effect = app

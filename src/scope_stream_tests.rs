@@ -1,5 +1,5 @@
 use super::*;
-use crate::scope::{settings, Display};
+use crate::scope::{Display, settings};
 use crate::scope_trigger::Trigger;
 
 fn feed(stream: &mut Stream, epoch: u64, note: u8, serial: u64, count: usize) -> Vec<Display> {

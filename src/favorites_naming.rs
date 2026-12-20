@@ -13,40 +13,25 @@ pub(super) fn default_name(capture: &FavoriteCapture, plugin: &PluginKey, effect
 
 fn stem<'a>(name: &'a str, plugin: &str, effect: bool) -> &'a str {
     let mut name = name.trim();
-    if effect && !plugin.is_empty() {
-        if let Some(preset) = name
+    if effect
+        && !plugin.is_empty()
+        && let Some(preset) = name
             .strip_prefix(plugin)
             .and_then(|name| name.strip_prefix(':'))
-        {
-            name = preset.trim();
-        }
+    {
+        name = preset.trim();
     }
-    let leaf = name.rsplit(['/', '\\']).next().unwrap_or(name).trim();
-    // Only preset-file suffixes are extensions. Program labels and already
-    // extensionless names can contain dots (e.g. "22 <Flute.22>" or "FLUTE 22.6").
-    if let Some((stem, extension)) = leaf.rsplit_once('.') {
-        if !stem.is_empty()
-            && [
-                "fxp",
-                "fxb",
-                "syx",
-                "sfz",
-                "floe-preset",
-                "sxsnp",
-                "h2p",
-                "vvp",
-                "json",
-                "srgfx",
-                "t3kpreset",
-                "pst",
-            ]
+    let name = cmrt_core::patch_stem(name);
+    // Instrument extensions and tags are cmrt's; these are the effect and bank files it never reads.
+    if let Some((stem, extension)) = name.rsplit_once('.')
+        && !stem.is_empty()
+        && ["fxb", "srgfx", "t3kpreset", "pst"]
             .iter()
             .any(|known| extension.eq_ignore_ascii_case(known))
-        {
-            return stem.trim();
-        }
+    {
+        return stem.trim();
     }
-    leaf
+    name.trim()
 }
 
 #[cfg(test)]

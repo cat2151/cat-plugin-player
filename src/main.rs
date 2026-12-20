@@ -15,6 +15,7 @@ mod correlation;
 #[path = "../shared/correlation_ui.rs"]
 mod correlation_ui;
 mod default_drum_kit;
+mod dock;
 mod drum_browser;
 mod drum_browser_app;
 mod drum_browser_ui;
@@ -196,16 +197,20 @@ unsafe extern "C" fn on_wake(_user: *mut c_void) {
 }
 
 unsafe extern "C" fn on_scan_done(_user: *mut c_void, error: *const c_char) {
-    startup::mark(Stage::ScanCallback);
-    push_event(Event::ScanDone(ffi::error_string(error)));
+    unsafe {
+        startup::mark(Stage::ScanCallback);
+        push_event(Event::ScanDone(ffi::error_string(error)));
+    }
 }
 
 unsafe extern "C" fn on_instance(_user: *mut c_void, instance_id: i32, error: *const c_char) {
-    startup::mark(Stage::InstanceCallback);
-    push_event(Event::InstanceCreated {
-        id: instance_id,
-        error: ffi::error_string(error),
-    });
+    unsafe {
+        startup::mark(Stage::InstanceCallback);
+        push_event(Event::InstanceCreated {
+            id: instance_id,
+            error: ffi::error_string(error),
+        });
+    }
 }
 
 struct Instance {
@@ -282,6 +287,7 @@ struct App {
     patch_failures: Vec<patch_apply::Operation>,
     // Keep the overlay alive through native instance and host destruction.
     shutdown: shutdown::Shutdown,
+    dock: dock::Dock,
 }
 
 impl App {
@@ -296,6 +302,7 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.begin_shutdown();
         self.repaint_heartbeat.take();
+        self.dock.save_layout();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -326,15 +333,7 @@ impl eframe::App for App {
         if !routing_ui::effect_ui::is_open(ctx) {
             help_overlay::show(ctx, help);
         }
-        main_menu::keyboard(
-            ctx,
-            !routing_ui::effect_ui::is_open(ctx)
-                && !self.mml_input.open
-                && !self.browser_open()
-                && self.favorites.rename.is_none()
-                && !self.confirm_rescan
-                && !self.first_instrument.dialog_open(),
-        );
+        main_menu::keyboard(ctx, self.menu_keys_enabled(ctx));
         self.effect_ui_picker(ctx);
         if let Some(unsaved) = self.selection.as_mut().filter(|s| !s.saved) {
             if selection::exit_key(ctx) {
@@ -394,22 +393,12 @@ impl eframe::App for App {
         if self.selection.is_none() {
             self.mml_editor(ctx);
         }
-        // Keep sound selection in its own pane beside the sequence controls.
-        egui::Panel::top("sequence_controls").show(ui, |ui| {
-            self.playback_controls(ui);
-        });
-
         if let Some(error) = &self.config_error {
             egui::Panel::top("config_error").show(ui, |ui| {
                 ui.colored_label(egui::Color32::YELLOW, error);
             });
         }
-
-        // Snapshot placement so toggling takes effect together on the next frame.
-        let analysis_on_right = self.scope_ui.on_right;
-        self.scope_panel(ui, analysis_on_right);
-        self.routing_panel(ui, analysis_on_right);
-        self.library_panel(ui);
+        dock::show(ui, self);
         self.first_instrument_dialog(ctx);
         self.patch_browser.show_main_random_overlay(ctx);
         command_palette::end(ctx, palette_input);

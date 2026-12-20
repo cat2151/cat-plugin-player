@@ -2,8 +2,8 @@
 use crate::ffi;
 #[path = "../shared/first_instrument_install.rs"]
 mod shared;
-pub(crate) use shared::japanese_font;
 pub use shared::FirstInstrument;
+pub(crate) use shared::japanese_font;
 
 impl crate::App {
     pub(crate) fn first_instrument_dialog(&mut self, ctx: &eframe::egui::Context) {

@@ -175,15 +175,17 @@ fn failed_or_invalid_download_does_not_replace_local_table() {
 #[test]
 fn cli_options_reject_conflicting_modes_and_invalid_thresholds() {
     use clap::Parser;
-    assert!(crate::cli::Cli::try_parse_from([
-        "app",
-        "measure-surge-start-delay",
-        "--output",
-        "X:/table.json",
-        "--candidate-wait-ms",
-        "0"
-    ])
-    .is_ok());
+    assert!(
+        crate::cli::Cli::try_parse_from([
+            "app",
+            "measure-surge-start-delay",
+            "--output",
+            "X:/table.json",
+            "--candidate-wait-ms",
+            "0"
+        ])
+        .is_ok()
+    );
     for args in [
         vec![
             "app",

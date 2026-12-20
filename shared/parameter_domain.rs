@@ -131,8 +131,9 @@ mod tests {
         assert!(Domain::new(ValueSpace::Normalized, -1.0, 1.0).is_err());
         assert!(Domain::new(ValueSpace::Plain, -f64::MAX, f64::MAX).is_err());
         assert!(d.describe(-1.0, Ok("0")).contains("pos ?"));
-        assert!(d
-            .describe(0.5, Ok("2.3 kHz"))
-            .contains("Plugin 2.3 kHz · pos 0.500"));
+        assert!(
+            d.describe(0.5, Ok("2.3 kHz"))
+                .contains("Plugin 2.3 kHz · pos 0.500")
+        );
     }
 }

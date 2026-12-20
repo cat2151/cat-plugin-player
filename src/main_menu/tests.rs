@@ -142,10 +142,11 @@ fn disabled_text_modified_and_repeated_prefixes_do_not_open() {
     }));
     frame(&ctx, vec![key(Key::D), Event::Text("d".into())], true);
     assert!(!egui::Popup::is_any_open(&ctx));
-    assert!(ctx.input(|i| i
-        .events
-        .iter()
-        .any(|e| matches!(e, Event::Text(t) if t == "d"))));
+    assert!(ctx.input(|i| {
+        i.events
+            .iter()
+            .any(|e| matches!(e, Event::Text(t) if t == "d"))
+    }));
 }
 
 #[test]

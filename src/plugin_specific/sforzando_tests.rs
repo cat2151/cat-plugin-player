@@ -1,6 +1,6 @@
 use super::*;
 use crate::favorites_store::Library;
-use flate2::{write::ZlibEncoder, Compression};
+use flate2::{Compression, write::ZlibEncoder};
 use std::io::Write;
 
 fn plugin() -> PluginKey {
@@ -23,7 +23,9 @@ fn wrap(xml: &str) -> Vec<u8> {
 }
 
 fn fixture(counter: u32, runtime: &str, tuning: u32) -> Vec<u8> {
-    wrap(&format!("<AriaSave version=\"1982\" productID=\"1014\"><Settings sc=\"{counter}\" quality=\"1\"/><Slot id=\"0\" sc=\"{counter}\" name=\"TableWarp2\" tuning=\"{tuning}\"><Main id=\"0\" value=\"1\"/>{runtime}</Slot><EffectSlot sc=\"{counter}\" name=\"Ambience\"/><GUI selectedTab=\"3\"/></AriaSave>"))
+    wrap(&format!(
+        "<AriaSave version=\"1982\" productID=\"1014\"><Settings sc=\"{counter}\" quality=\"1\"/><Slot id=\"0\" sc=\"{counter}\" name=\"TableWarp2\" tuning=\"{tuning}\"><Main id=\"0\" value=\"1\"/>{runtime}</Slot><EffectSlot sc=\"{counter}\" name=\"Ambience\"/><GUI selectedTab=\"3\"/></AriaSave>"
+    ))
 }
 
 #[test]
@@ -96,27 +98,31 @@ fn unknown_or_broken_states_do_not_match() {
     let mut trailing = a.clone();
     trailing.push(0);
     assert!(!same_sound(&plugin(), &trailing, &b));
-    assert!(settings(&wrap(
-        "<AriaSave version=\"1982\" productID=\"1014\"><Slot></AriaSave>"
-    ))
-    .is_none());
+    assert!(
+        settings(&wrap(
+            "<AriaSave version=\"1982\" productID=\"1014\"><Slot></AriaSave>"
+        ))
+        .is_none()
+    );
 }
 
 #[test]
 #[ignore = "requires installed sforzando CLAP and existing favorite, read only"]
 fn native_sforzando_repeated_favorites_do_not_grow() {
     use crate::ffi;
-    use std::ffi::{c_char, c_void, CStr};
+    use std::ffi::{CStr, c_char, c_void};
     unsafe extern "C" fn wake(_: *mut c_void) {}
     unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
-        let result = &mut *(user as *mut Option<Result<i32, String>>);
-        *result = Some(if error.is_null() && id >= 0 {
-            Ok(id)
-        } else if error.is_null() {
-            Err("creation failed".into())
-        } else {
-            Err(CStr::from_ptr(error).to_string_lossy().into_owned())
-        });
+        unsafe {
+            let result = &mut *(user as *mut Option<Result<i32, String>>);
+            *result = Some(if error.is_null() && id >= 0 {
+                Ok(id)
+            } else if error.is_null() {
+                Err("creation failed".into())
+            } else {
+                Err(CStr::from_ptr(error).to_string_lossy().into_owned())
+            });
+        }
     }
     let _dll = crate::native_library::load().unwrap();
     let user_config = crate::config::path().unwrap();

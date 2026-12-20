@@ -1,7 +1,20 @@
 use super::*;
 use crate::effect_browser::tests::browser;
 
-fn frame(browser: &mut EffectBrowser, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn frame(
+    browser: &mut EffectBrowser,
+    ctx: &egui::Context,
+    events: Vec<egui::Event>,
+) -> egui::FullOutput {
+    frame_with_taken(browser, ctx, events, vec![])
+}
+
+fn frame_with_taken(
+    browser: &mut EffectBrowser,
+    ctx: &egui::Context,
+    events: Vec<egui::Event>,
+    taken: Vec<String>,
+) -> egui::FullOutput {
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
@@ -12,13 +25,13 @@ fn frame(browser: &mut EffectBrowser, ctx: &egui::Context, events: Vec<egui::Eve
     };
     let view = View {
         slots: vec![(10, "Surge [CLAP]".into())],
-        taken: vec![],
+        taken,
         loading: false,
         busy: false,
         status: "",
         success: None,
     };
-    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| {
+    crate::egui_frame::headless(ctx.run_ui(input, |ui| {
         let palette_input = crate::command_palette::begin(
             ctx,
             crate::command_palette::effect_commands(browser),
@@ -26,7 +39,13 @@ fn frame(browser: &mut EffectBrowser, ctx: &egui::Context, events: Vec<egui::Eve
         );
         browser.show(ui, &view);
         crate::command_palette::end(ctx, palette_input);
-    }));
+    }))
+}
+
+fn has_row_label(output: &egui::FullOutput, label: &str) -> bool {
+    output.shapes.iter().any(|shape| {
+        matches!(&shape.shape, egui::Shape::Text(text) if text.galley.text().contains(label))
+    })
 }
 
 #[test]
@@ -99,18 +118,18 @@ fn headless_grid_keys_count_search_focus_and_close() {
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![]);
     assert!(browser.desired.is_none(), "open alone does not apply");
-    // 900px fits three columns: Big Hall, Tape Echo, Small Room / Plate.
-    frame(&mut browser, &ctx, vec![key(Key::J)]);
-    assert_eq!(selected(&browser), "Big Hall");
-    frame(&mut browser, &ctx, vec![key(Key::L)]);
-    assert_eq!(selected(&browser), "Tape Echo");
-    assert_eq!(browser.desired.as_ref().unwrap().name, "Tape Echo");
+    // 900px fits three columns: Plate, Big Hall, Small Room / Tape Echo.
     frame(&mut browser, &ctx, vec![key(Key::J)]);
     assert_eq!(selected(&browser), "Plate");
-    // A count repeats the step: Plate -> Small Room -> Tape Echo.
+    frame(&mut browser, &ctx, vec![key(Key::L)]);
+    assert_eq!(selected(&browser), "Big Hall");
+    assert_eq!(browser.desired.as_ref().unwrap().name, "Big Hall");
+    frame(&mut browser, &ctx, vec![key(Key::J)]);
+    assert_eq!(selected(&browser), "Tape Echo");
+    // A count repeats the step: Tape Echo -> Small Room -> Big Hall.
     frame(&mut browser, &ctx, vec![key(Key::Num2)]);
     frame(&mut browser, &ctx, vec![key(Key::H)]);
-    assert_eq!(selected(&browser), "Tape Echo");
+    assert_eq!(selected(&browser), "Big Hall");
     // "/" focuses search; typed letters then edit the query instead of moving.
     frame(&mut browser, &ctx, vec![key(Key::Slash)]);
     frame(
@@ -143,6 +162,69 @@ fn headless_w_toggles_columns_that_fit_every_label() {
     frame(&mut browser, &ctx, vec![key(Key::W)]);
     frame(&mut browser, &ctx, vec![]);
     assert_eq!(browser.list_columns, default);
+}
+
+#[test]
+fn long_mode_uses_only_unselected_facets_for_same_plugin() {
+    let ctx = egui::Context::default();
+    let mut browser = EffectBrowser::default();
+    browser.open_window(&[]);
+    browser.refresh(
+        1,
+        vec![
+            crate::effect_browser::tests::candidate("Surge", "Hall", "Space", "Reverb"),
+            crate::effect_browser::tests::candidate("Surge", "Large Room", "Time", "Reverb"),
+            crate::effect_browser::tests::candidate("Surge", "Copper", "Space", "Plate"),
+        ],
+    );
+
+    let short = frame(&mut browser, &ctx, vec![]);
+    assert!(!has_row_label(&short, "Space / Reverb · Hall"));
+
+    let reverb = browser
+        .kinds
+        .iter()
+        .position(|kind| kind == "Reverb")
+        .unwrap();
+    browser.choose_kind(reverb);
+    frame(&mut browser, &ctx, vec![]);
+    frame(&mut browser, &ctx, vec![key(Key::W)]);
+    let long = frame(&mut browser, &ctx, vec![]);
+    assert!(has_row_label(&long, "Space · Hall"));
+    assert!(has_row_label(&long, "Time · Large Room"));
+    assert!(!has_row_label(&long, "Reverb · Hall"));
+}
+
+#[test]
+fn taken_plugin_does_not_dim_effect_names_after_filtering() {
+    let ctx = egui::Context::default();
+    ctx.set_visuals(egui::Visuals::dark());
+    let mut browser = EffectBrowser::default();
+    browser.open_window(&[]);
+    browser.refresh(
+        1,
+        vec![
+            crate::effect_browser::tests::candidate("Surge", "Hall", "Space", "Reverb"),
+            crate::effect_browser::tests::candidate("Surge", "Room", "Space", "Reverb"),
+        ],
+    );
+    browser.choose_category(1);
+    browser.choose_kind(1);
+
+    let output = frame_with_taken(&mut browser, &ctx, vec![], vec!["id.Surge".into()]);
+    let label = output
+        .shapes
+        .iter()
+        .find_map(|shape| match &shape.shape {
+            egui::Shape::Text(text) if text.galley.job.text == "Hall" => Some(&text.galley.job),
+            _ => None,
+        })
+        .expect("filtered effect name is rendered");
+
+    assert_eq!(
+        label.sections.last().unwrap().format.color,
+        ctx.style_of(egui::Theme::Dark).visuals.text_color()
+    );
 }
 
 #[test]
@@ -316,3 +398,5 @@ fn effect_tooltip_returns_after_click_at_low_frame_rate_with_taken_details() {
     assert_eq!(selected(&browser), "Big Hall");
     assert!(browser.desired.is_none());
 }
+
+mod solo_mute;

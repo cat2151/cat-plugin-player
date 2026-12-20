@@ -1,12 +1,12 @@
 //! Machine-owned session status, alongside the user-owned config.toml.
 use crate::config::PluginKey;
-use crate::sequence_modulation::{SequenceModulation, MACROS};
+use crate::sequence_modulation::{MACROS, SequenceModulation};
 use crate::sequence_pattern::SequencePattern;
 use crate::sequence_velocity::SequenceVelocity;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-#[derive(Deserialize, Serialize)]
+#[derive(Default, Deserialize, Serialize)]
 pub struct Status {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surge_start_delay: Option<crate::surge_start_delay::Permit>,
@@ -14,8 +14,6 @@ pub struct Status {
     pub show_favorites: Option<bool>,
     #[serde(default)]
     pub show_history: bool,
-    #[serde(default = "default_on_right")]
-    pub on_right: bool,
     #[serde(default)]
     pub sequence_pattern: SequencePattern,
     #[serde(default)]
@@ -49,34 +47,6 @@ fn no_macro(choices: &[Option<SequenceModulation>; MACROS]) -> bool {
     choices.iter().all(Option::is_none)
 }
 
-fn default_on_right() -> bool {
-    true
-}
-
-impl Default for Status {
-    fn default() -> Self {
-        Self {
-            surge_start_delay: None,
-            show_favorites: None,
-            show_history: false,
-            on_right: default_on_right(),
-            sequence_pattern: Default::default(),
-            selected_sequence: Default::default(),
-            mml: String::new(),
-            sequence_velocity: Default::default(),
-            sequence_modulation: Default::default(),
-            macro_modulation: Default::default(),
-            last_played: None,
-            effect: None,
-            effects: Vec::new(),
-            effect_bypassed: false,
-            favorites: Default::default(),
-            patch_browser: Default::default(),
-            effect_browser: Default::default(),
-        }
-    }
-}
-
 #[derive(Default, Deserialize, Serialize)]
 pub struct FavoriteSelection {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -96,6 +66,8 @@ pub struct BrowserFilter {
     pub preset: String,
     #[serde(default)]
     pub query: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fit_columns: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playing: Option<PatchIdentity>,
     /// Patch under the cursor; restoring it never applies its sound.
@@ -120,6 +92,8 @@ pub struct EffectBrowserFilter {
     pub kind: String,
     #[serde(default)]
     pub query: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fit_columns: bool,
     /// Chain position of the target slot; instance ids do not survive a restart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<usize>,
@@ -178,13 +152,13 @@ impl Status {
     }
 
     pub(crate) fn migrate_effects(&mut self) {
-        if self.effects.is_empty() {
-            if let Some(effect) = self.effect.take() {
-                self.effects.push(effect);
-                self.favorites
-                    .effects
-                    .push(self.favorites.effect.take().unwrap_or_default());
-            }
+        if self.effects.is_empty()
+            && let Some(effect) = self.effect.take()
+        {
+            self.effects.push(effect);
+            self.favorites
+                .effects
+                .push(self.favorites.effect.take().unwrap_or_default());
         }
         self.effect = None;
         self.favorites.effect = None;
