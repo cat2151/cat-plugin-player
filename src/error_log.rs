@@ -22,11 +22,11 @@ pub(crate) fn is_error(status: &str) -> bool {
 }
 
 impl crate::App {
-    pub(crate) fn log_status_error(&self, previous: &str) {
-        if self.status == previous || !is_error(&self.status) {
+    pub(crate) fn log_status_error(&self, previous: &crate::status_line::StatusLine) {
+        if self.status == *previous || !is_error(self.status.english()) {
             return;
         }
-        self.log_error(&self.status);
+        self.log_error(self.status.english());
     }
 
     pub(crate) fn log_error(&self, message: &str) {

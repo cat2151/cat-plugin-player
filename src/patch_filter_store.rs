@@ -42,9 +42,7 @@ impl Store {
     pub fn replace(&mut self, presets: Vec<(String, String)>) -> bool {
         let result = (|| {
             if !self.writable {
-                return Err(
-                    "Conditions were not read successfully; original file is protected.".into(),
-                );
+                return Err(crate::i18n::t("patch_conditions_protected").into());
             }
             let presets = cmrt_patch_select::prepare_user_presets(presets);
             let bytes = serde_json::to_vec_pretty(&presets).map_err(|error| error.to_string())?;

@@ -62,12 +62,13 @@ impl Target {
 }
 
 impl Screen {
-    pub(super) fn label(self) -> &'static str {
+    /// The catalog key of the screen name in each row.
+    pub(super) fn key(self) -> &'static str {
         match self {
-            Self::Main => "Main",
-            Self::Patch => "Patch browser",
-            Self::Effect => "Effect browser",
-            Self::Drum => "Drum kits",
+            Self::Main => "palette_screen_main",
+            Self::Patch => "palette_screen_patch",
+            Self::Effect => "palette_screen_effect",
+            Self::Drum => "palette_screen_drum",
         }
     }
     fn viewport(self) -> egui::ViewportId {
@@ -233,7 +234,7 @@ pub(crate) fn prepare(app: &mut App, ctx: &egui::Context) {
         let mut state = ctx
             .data(|d| d.get_temp::<State>(source_id))
             .unwrap_or_default();
-        let Some(label) = state.pending.take() else {
+        let Some(pending) = state.pending.take() else {
             continue;
         };
         let destination = state.pending_screen;
@@ -252,7 +253,7 @@ pub(crate) fn prepare(app: &mut App, ctx: &egui::Context) {
             continue;
         }
         let valid = commands(app, source).iter().any(|c| {
-            c.label == label && c.screen == destination && c.target == state.pending_target
+            c.id == pending && c.screen == destination && c.target == state.pending_target
         });
         if !valid {
             state.open = true;
@@ -269,7 +270,7 @@ pub(crate) fn prepare(app: &mut App, ctx: &egui::Context) {
         let mut target = ctx
             .data(|d| d.get_temp::<State>(target_id))
             .unwrap_or_default();
-        target.pending = Some(label);
+        target.pending = Some(pending);
         target.pending_screen = destination;
         target.pending_query = state.pending_query;
         target.pending_target = state.pending_target;

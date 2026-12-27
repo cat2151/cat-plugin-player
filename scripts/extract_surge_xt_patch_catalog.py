@@ -1,9 +1,11 @@
-"""Extract the Surge XT part of the cmrt patch catalog cache, keeping only patches present on disk.
+"""Extract the Surge XT part of the cmrt patch catalog cache, keeping only patches present on disk
+and leaving out the ones the user installed next to them.
 
 Usage:
     python scripts/extract_surge_xt_patch_catalog.py <output.json> [<catalog.json>]
 
-<catalog.json> defaults to %LOCALAPPDATA%\\clap-mml-render-tui\\patch-catalog\\catalog.json.
+<catalog.json> defaults to %LOCALAPPDATA%\\clap-mml-render-tui\\patch-catalog\\cache\\catalog.json;
+the manually installed patches are read from portable\\ in the same patch-catalog directory.
 """
 
 import json
@@ -20,8 +22,16 @@ DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
 REBUILD_COMMAND = "cmrt build-patch-catalog-cache"
 
 
-def default_catalog_path():
-    return Path(os.environ["LOCALAPPDATA"]) / "clap-mml-render-tui" / "patch-catalog" / "catalog.json"
+def patch_catalog_dir():
+    return Path(os.environ["LOCALAPPDATA"]) / "clap-mml-render-tui" / "patch-catalog"
+
+
+def manually_installed():
+    path = patch_catalog_dir() / "portable" / "instrument" / "Surge XT" / "manually-installed.json"
+    if not path.is_file():
+        return set()
+    patches = json.loads(path.read_text(encoding="utf-8"))["patches"]
+    return {p["audio"]["reference"]["display"] for p in patches}
 
 
 def disk_key(path):
@@ -59,7 +69,7 @@ def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     output = Path(sys.argv[1])
-    source = Path(sys.argv[2]) if len(sys.argv) == 3 else default_catalog_path()
+    source = Path(sys.argv[2]) if len(sys.argv) == 3 else patch_catalog_dir() / "cache" / "catalog.json"
     with open(source, encoding="utf-8") as f:
         catalog = json.load(f)
 
@@ -74,7 +84,7 @@ def main():
     dropped = len(patches) - len(kept)
 
     cataloged = {disk_key(base / p["audio"]["reference"]["display"]) for p in kept}
-    on_disk = [f for d in plugin["dirs"] if Path(d).is_dir() for f in Path(d).rglob("*.fxp")]
+    on_disk = [f for d in plugin["dirs"] if Path(d).is_dir() for f in Path(d).rglob("*.fxp") if f.suffix]
     missing = sorted(str(f) for f in on_disk if disk_key(f) not in cataloged)
     if missing:
         for path in missing[:20]:
@@ -82,6 +92,9 @@ def main():
         sys.exit(f"{len(missing)} .fxp file(s) on disk are not in the catalog; "
                  f"rebuild it with `{REBUILD_COMMAND}` and run this script again")
 
+    manual = manually_installed()
+    on_disk_count = len(kept)
+    kept = [p for p in kept if p["audio"]["reference"]["display"] not in manual]
     displays = {p["audio"]["reference"]["display"] for p in kept}
     result = {
         "format_version": catalog["format_version"],
@@ -101,7 +114,8 @@ def main():
     with open(output, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(f"wrote {output}")
-    print(f"kept {len(kept)} patches, dropped {dropped} (not on disk), voicings {len(result['patch_voicings'])}")
+    print(f"kept {len(kept)} patches, dropped {dropped} (not on disk) and "
+          f"{on_disk_count - len(kept)} (manually installed), voicings {len(result['patch_voicings'])}")
     print(f"'Users' in output: {'Users' in text}")
     print(f"Surge XT version (winget): {winget_version()}")
 

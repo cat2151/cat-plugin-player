@@ -1,5 +1,7 @@
 use super::*;
 
+mod language;
+
 fn key(key: Key) -> egui::Event {
     egui::Event::Key {
         key,
@@ -159,8 +161,8 @@ fn native_drum_open_starts_light_audition_but_heavy_waits_and_panes_favor_kit_na
     assert!(panes[0].width() > panes[1].width() * 1.7);
     let _ = crate::egui_frame::headless(ctx.run_ui(egui::RawInput::default(), |ui| {
         egui::CentralPanel::default().show(ui, |ui| {
-            let left = app.drum_left_width(ui, 1200.0);
-            let wider = app.drum_left_width(ui, 1500.0);
+            let left = super::layout::left_width(&app.drum_browser, ui, 1200.0);
+            let wider = super::layout::left_width(&app.drum_browser, ui, 1500.0);
             assert_eq!(
                 left, wider,
                 "extra window width must not stretch the kit pane"

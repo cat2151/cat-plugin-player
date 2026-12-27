@@ -24,10 +24,10 @@ fn metadata_preserves_unknown_empty_endpoints_and_source_names() {
     let mut kit = candidate("a");
     assert_eq!(notes(&kit), Some(vec![0, 127]));
     assert_eq!(note_name(&kit, 0), "Original name");
-    assert_eq!(note_name(&kit, 127), "名前不明");
+    assert_eq!(note_name(&kit, 127), crate::i18n::t("drum_note_unnamed"));
     assert_eq!(one_shot(&kit, 127), "not one-shot");
     kit.path = "X:/kits/percussion.floe-preset".into();
-    assert_eq!(one_shot(&kit, 127), "one-shot: 未確認");
+    assert_eq!(one_shot(&kit, 127), crate::i18n::t("drum_one_shot_unknown"));
     kit.measurement.drum_kit_notes = None;
     assert_eq!(notes(&kit), None);
     kit.measurement.drum_kit_notes = Some(vec![]);

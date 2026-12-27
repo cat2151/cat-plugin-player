@@ -39,13 +39,15 @@
 | UAPMD / remidyのCLAP state読込失敗 | [clap-state-load-error](../../patches/uapmd/clap-state-load-error/README.md) | [ADR 0013](0013-clap-state-load-error.md) |
 | UAPMD / PluginScanToolのdata directory競合 | [scan-tool-data-dir-race](../../patches/uapmd/scan-tool-data-dir-race/README.md) | [ADR 0032](0032-scan-tool-data-dir-race.md) |
 | UAPMD / remidyのCLAP/VST3 parameter automation | [parameter-automation](../../patches/uapmd/parameter-automation/README.md) | [ADR 0037](0037-direct-parameter-automation.md) |
+| UAPMD / remidyのCLAP VALUES rescanでの現在値の全件取得 | [parameter-value-sweeps](../../patches/uapmd/parameter-value-sweeps/README.md) | [ADR 0045](0045-patch-browser-read-latency.md) |
+| UAPMD / remidyのCLAP parameter一覧での表示文字の取得 | [parameter-enum-labels](../../patches/uapmd/parameter-enum-labels/README.md) | [ADR 0050](0050-parameter-listing-without-labels.md) |
 
 撤去済み: Windows VST3ローダー（[ADR 0021](0021-remove-windows-vst3-loader-patch.md)）、stb revision固定（[ADR 0043](0043-remove-stb-revision-pin.md)）。
 
 ### 適用経路
 
 [shim/CMakeLists.txt](../../shim/CMakeLists.txt) から共有hostを経由し、各補修の `CMakeLists.cmake` を読み込む。
-以下はソース補修4件の適用方式。
+以下はソース補修の適用方式。
 configure時に適用処理が上流ソースを検証し、`target/shim/generated/<補修名>/` に補修済みのコピーを生成して、
 remidyの元ファイルをコンパイル対象から外す。
 [共有build driver](../../shared/build.rs) は補修ディレクトリと上流の対象ソースを監視し、

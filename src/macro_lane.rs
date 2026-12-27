@@ -1,6 +1,7 @@
 //! ADR 0036: automatic controllers for the instrument's macros, shown only when found.
 use crate::plugin_specific::{Controls, jc303};
 use crate::sequence_modulation::{MACROS, MacroLanes};
+use crate::status_line::StatusLine;
 use crate::{App, SequenceModulation, audio, plugin_list::PluginKind};
 #[derive(Default)]
 pub(crate) struct MacroLane {
@@ -40,7 +41,7 @@ impl App {
             .filter_map(|i| i.voice.as_ref())
             .find_map(audio::Voice::take_parameter_failure)
         {
-            self.status = format!("Sending macro parameters failed ({code}); macros stopped");
+            self.status = StatusLine::new("status_macro_failed", &[("code", &code.to_string())]);
         }
         let Some(instrument) = self
             .instances

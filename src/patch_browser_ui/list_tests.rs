@@ -22,7 +22,7 @@ fn installed_grid_virtualization_and_frame_timings() {
                     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, dimensions)),
                     ..Default::default()
                 },
-                |ui| browser.show(ui, None, "idle"),
+                |ui| browser.show(ui, None, &"idle".into()),
             ));
         }
         let painted = ctx.data(|data| {
@@ -100,7 +100,7 @@ fn six_sines_sized_list_virtualizes_fixed_rows_and_scroll_keeps_identity() {
                 events,
                 ..Default::default()
             },
-            |ui| browser.show(ui, None, "test"),
+            |ui| browser.show(ui, None, &"test".into()),
         ))
     };
     let wide = egui::vec2(1920.0, 600.0);
@@ -255,7 +255,7 @@ fn pink_text_is_single_line_and_hover_shows_hidden_metadata() {
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     let pink = output
         .shapes
@@ -295,4 +295,35 @@ fn pink_text_is_single_line_and_hover_shows_hidden_metadata() {
     frame(&mut browser, &ctx, vec![]);
     frame(&mut browser, &ctx, vec![key(Key::Escape)]);
     assert!(browser.open && browser.requests.confirmation.is_none());
+}
+
+#[test]
+#[ignore = "requires the installed cmrt catalog and its Surge XT voicing table; no audio/window"]
+fn installed_mono_patches_are_found_under_lead_and_not_under_chord() {
+    let ctx = egui::Context::default();
+    let mut browser = Browser {
+        open: true,
+        snapshot: Some(Snapshot::build(crate::patch_catalog::load().unwrap(), &[]).unwrap()),
+        ..Default::default()
+    };
+    browser.filter(false);
+    frame(&mut browser, &ctx, vec![]);
+    for (query, name) in [
+        ("bright mono brass", "Bright Mono Brass"),
+        ("solo violin", "Solo Violin"),
+    ] {
+        for (role, shown) in [("Chord track", false), ("Lead / melody", true)] {
+            browser.query.clear();
+            browser.filter(true);
+            frame(&mut browser, &ctx, vec![]);
+            click_text(&mut browser, &ctx, role);
+            browser.query = query.into();
+            browser.filter(true);
+            frame(&mut browser, &ctx, vec![]);
+            assert_eq!(FilterGroup::ALL[browser.role].label(), role);
+            let found = browser.row_labels.iter().any(|label| label.contains(name));
+            println!("{role} / {query}: {:?}", browser.row_labels);
+            assert_eq!(found, shown, "{name} under {role}");
+        }
+    }
 }

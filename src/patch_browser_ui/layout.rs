@@ -14,12 +14,16 @@ impl Browser {
         let role_height = (area.height() * 0.42).min(210.0);
         let role = egui::Rect::from_min_size(left.min, egui::vec2(left.width(), role_height));
         let preset = egui::Rect::from_min_max(egui::pos2(left.min.x, role.max.y + gap), left.max);
-        pane(ui, role, "Role", |ui| changed |= self.roles(ui));
-        pane(ui, preset, "Type", |ui| changed |= self.presets(ui));
+        pane(ui, role, t("patch_pane_role"), |ui| {
+            changed |= self.roles(ui)
+        });
+        pane(ui, preset, t("patch_pane_type"), |ui| {
+            changed |= self.presets(ui)
+        });
         if changed {
             self.filter(true);
         }
-        pane(ui, right, "Patches", |ui| self.rows(ui));
+        pane(ui, right, t("patch_pane_patches"), |ui| self.rows(ui));
         #[cfg(test)]
         ui.ctx().data_mut(|data| {
             data.insert_temp(egui::Id::unique("browser_panes"), [role, preset, right])
@@ -93,7 +97,7 @@ impl Browser {
                             self.preset = index;
                             changed = true;
                         }
-                        if preset.is_user && ui.small_button("Delete").clicked() {
+                        if preset.is_user && ui.small_button(t("patch_delete")).clicked() {
                             delete = Some((
                                 preset.group.role().unwrap().key().to_owned(),
                                 preset.pattern.clone().unwrap(),

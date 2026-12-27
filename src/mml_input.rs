@@ -1,4 +1,5 @@
 //! Single transient editor for MML and chord notation.
+use crate::status_line::StatusLine;
 use crate::{App, SequencePattern, timed_sequence::Phrase};
 use eframe::egui;
 use std::sync::Arc;
@@ -170,7 +171,7 @@ impl App {
         }
         self.mml_input.confirmed.clone_from(&self.mml_input.buffer);
         self.mml_input.cancel();
-        self.status = "MML / chord phrase ready (Play / Stop)".into();
+        self.status = StatusLine::new("status_mml_ready", &[]);
         self.save_session();
     }
 }

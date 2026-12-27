@@ -46,7 +46,9 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, enabled: bool) -> (Vec<(Menu, 
                     menu.button(ui, |ui| {
                         ui.label("Menu");
                         let keys: &[Key] = match menu {
-                            Menu::Settings => &[Key::O, Key::N, Key::D, Key::Y, Key::R],
+                            Menu::Settings => {
+                                &[Key::O, Key::N, Key::D, Key::Y, Key::R, Key::L, Key::H]
+                            }
                             Menu::Analysis => &[Key::A, Key::P, Key::C, Key::Z, Key::G],
                         };
                         for &key in keys {
@@ -68,7 +70,7 @@ fn prefixes_open_without_executing_and_actions_close_only_their_menu() {
         (
             Menu::Settings,
             Key::D,
-            vec![Key::O, Key::N, Key::D, Key::Y, Key::R],
+            vec![Key::O, Key::N, Key::D, Key::Y, Key::R, Key::L, Key::H],
         ),
         (
             Menu::Analysis,

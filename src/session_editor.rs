@@ -1,12 +1,13 @@
 //! ADR 0034: release Surge's minimal DLL before normal creation, with bounded recovery.
 use crate::{
     App, Instance, audio, config::PluginKey, ffi::PluginInfo, on_instance, session_load::*,
+    status_line::StatusLine,
 };
 
 pub(crate) struct Rebuild {
     previous: Instance,
     pub state: Vec<u8>,
-    error: Option<String>,
+    error: Option<StatusLine>,
     failed: bool,
 }
 
@@ -60,15 +61,19 @@ impl App {
         let state = match saved {
             Ok(state) => state,
             Err(error) => {
-                self.load_failed(format!("Could not preserve plugin before rebuild: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_rebuild_save_failed",
+                    &[("error", &error)],
+                ));
                 return true;
             }
         };
         // Persist the latest favorite/playback selection before losing the old id.
         self.save_session();
         if let Some(error) = self.config_error.clone() {
-            self.load_failed(format!(
-                "Could not preserve session before rebuild: {error}"
+            self.load_failed(StatusLine::new(
+                "status_rebuild_session_failed",
+                &[("error", &error)],
             ));
             return true;
         }
@@ -79,7 +84,7 @@ impl App {
             failed: false,
         });
         self.host.destroy_instance(id);
-        self.status = format!("Reloading {} with normal catalogs...", plugin.name);
+        self.status = StatusLine::new("status_rebuilding", &[("plugin", &plugin.name)]);
         self.create_rebuild(
             plugin,
             if editor {
@@ -113,7 +118,7 @@ impl App {
         }
     }
 
-    pub(crate) fn recover_editor_rebuild(&mut self, message: &str) -> bool {
+    pub(crate) fn recover_editor_rebuild(&mut self, message: &StatusLine) -> bool {
         let Some(rebuild) = &mut self.editor_rebuild else {
             return false;
         };
@@ -122,27 +127,31 @@ impl App {
         }
         if rebuild.error.is_some() {
             rebuild.failed = true;
-            self.config_error = Some(format!(
-                "{message}; recovery also failed. Latest state and session remain saved; load the plugin again to retry."
-            ));
-            self.status = self.config_error.clone().unwrap();
+            self.status = message.clone();
+            self.status
+                .push(StatusLine::new("status_rebuild_recovery_failed", &[]));
+            self.config_error = Some(self.status.to_string());
             return true;
         }
-        rebuild.error = Some(message.to_string());
+        rebuild.error = Some(message.clone());
         let key = rebuild.previous.plugin.clone();
         let Some(index) = key.find(&self.plugins) else {
             rebuild.failed = true;
-            self.status = format!("{message}; recovery plugin missing; latest state remains saved");
-            self.config_error = Some(self.status.clone());
+            self.status = message.clone();
+            self.status
+                .push(StatusLine::new("status_rebuild_plugin_missing", &[]));
+            self.config_error = Some(self.status.to_string());
             return true;
         };
         let plugin = self.plugins[index].clone();
-        self.status = format!("{message}; recovering saved sound...");
+        self.status = message.clone();
+        self.status
+            .push(StatusLine::new("status_rebuild_recovering", &[]));
         self.create_rebuild(plugin, LoadPurpose::Manual);
         true
     }
 
-    pub(crate) fn finish_editor_rebuild(&mut self, id: i32) -> Option<String> {
+    pub(crate) fn finish_editor_rebuild(&mut self, id: i32) -> Option<StatusLine> {
         let rebuild = self.editor_rebuild.take()?;
         let instance = self.instances.iter_mut().find(|i| i.id == id)?;
         if rebuild.matches(&instance.plugin) {

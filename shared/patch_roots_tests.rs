@@ -141,3 +141,69 @@ fn smf_paths_must_be_relative_slash_paths() {
     assert!(resolve(&catalog("C:/x.clap", "a.sfz", "a.sfz"), &mut roots).is_err());
     assert!(resolve(&catalog("", "a.sfz", "a.sfz"), &mut roots).is_ok());
 }
+
+#[test]
+fn a_colon_in_a_program_name_is_kept_and_a_drive_is_refused() {
+    let mut roots = fixture(&[r"D:\Carts"], &[r"D:\Carts\Organ.syx"]);
+    for name in ["FADER :1", "Harm4:11"] {
+        let program = catalog(
+            r"C:\Plugins\Sampler.clap",
+            &format!(r"D:\Carts\Organ.syx\{name}"),
+            r"D:\Carts\Organ.syx",
+        );
+        let saved = portable(&program, &mut roots).unwrap();
+        assert_eq!(
+            saved,
+            catalog("", &format!("Organ.syx/{name}"), "Organ.syx")
+        );
+        assert_eq!(resolve(&saved, &mut roots).unwrap(), program);
+    }
+    for bad in ["C:/a", "c:a", "Organ.syx/C:", "Organ.syx/C:/a"] {
+        assert!(
+            resolve(&catalog("", bad, "Organ.syx"), &mut roots).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+/// The bundle as `fixture` installs it, and the folder of user patches beside it.
+const BUNDLE: &str = r"C:\Plugins\Sampler.clap";
+const USER: &str = r"D:\User Patches";
+
+#[test]
+fn a_patch_built_into_the_plugin_has_an_empty_file_and_comes_back() {
+    let patch = catalog(BUNDLE, r"C:\Plugins\Sampler.clap\Bass\Sub.patch", BUNDLE);
+    let alone: &[&str] = &[BUNDLE];
+    for roots in [alone, &[USER, BUNDLE], &[BUNDLE, USER]] {
+        let mut roots = fixture(roots, &[USER, BUNDLE]);
+        let saved = portable(&patch, &mut roots).unwrap();
+        assert_eq!(saved, catalog("", "Bass/Sub.patch", ""));
+        assert_eq!(resolve(&saved, &mut roots).unwrap(), patch);
+        assert_eq!(roots.refreshed, 0);
+    }
+}
+
+#[test]
+fn a_built_in_patch_naming_itself_as_its_file_is_refused() {
+    let path = r"C:\Plugins\Sampler.clap\Bass\Sub.patch";
+    let mut roots = fixture(&[USER, BUNDLE], &[USER, BUNDLE]);
+    let error = portable(&catalog(BUNDLE, path, path), &mut roots).unwrap_err();
+    assert!(error.contains("not found"), "{error}");
+}
+
+#[test]
+fn an_empty_file_names_no_root_but_the_plugin() {
+    let saved = catalog("", "Bass/Sub.patch", "");
+    let mut user_only = fixture(&[USER], &[USER, BUNDLE]);
+    assert!(resolve(&saved, &mut user_only).is_err());
+    assert!(portable(&catalog(BUNDLE, r"D:\User Patches\a", USER), &mut user_only).is_err());
+    let mut gone = fixture(&[USER, BUNDLE], &[USER]);
+    assert!(resolve(&saved, &mut gone).is_err());
+    let mut installed = fixture(&[USER, BUNDLE], &[USER, BUNDLE]);
+    for bad in ["", "../a", "/a", r"Bass\a", "C:/a"] {
+        assert!(
+            resolve(&catalog("", bad, ""), &mut installed).is_err(),
+            "{bad}"
+        );
+    }
+}

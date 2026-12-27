@@ -28,7 +28,7 @@ fn frame_with_taken(
         taken,
         loading: false,
         busy: false,
-        status: "",
+        status: &Default::default(),
         success: None,
     };
     crate::egui_frame::headless(ctx.run_ui(input, |ui| {
@@ -289,7 +289,7 @@ fn hover_frame(
                 taken: vec!["id.Dragonfly".into()],
                 loading: false,
                 busy: false,
-                status: "",
+                status: &Default::default(),
                 success: None,
             };
             browser.show(ui, &view);
@@ -399,4 +399,5 @@ fn effect_tooltip_returns_after_click_at_low_frame_rate_with_taken_details() {
     assert!(browser.desired.is_none());
 }
 
+mod language;
 mod solo_mute;

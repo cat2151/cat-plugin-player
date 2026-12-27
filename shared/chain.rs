@@ -34,6 +34,8 @@ unsafe extern "C" fn created(user: *mut c_void, id: i32, error: *const c_char) {
 #[path = "default_instrument.rs"]
 mod default_instrument;
 pub use default_instrument::default_instrument;
+#[path = "niner.rs"]
+pub(crate) mod niner;
 #[path = "playable_state.rs"]
 pub(crate) mod playable_state;
 
@@ -160,6 +162,7 @@ impl Chain {
             .host
             .restore_plugin(key)
             .ok_or_else(|| format!("Plugin not found: {} [{}]", key.id, key.format))?;
+        niner::keep_loaded(&plugin);
         let (tx, rx) = mpsc::channel::<Result<i32, String>>();
         unsafe {
             self.host.create_instance(
@@ -210,6 +213,13 @@ impl Chain {
     pub fn parameters(&self) -> Result<Vec<host::parameters::Parameter>, String> {
         self.host
             .parameters(*self.ids.first().ok_or("Chain has no instrument")?)
+    }
+
+    /// `parameters` without reading each current value.
+    #[allow(dead_code)] // Used by the keyboard.
+    pub fn parameter_metadata(&self) -> Result<Vec<host::parameters::ParameterMetadata>, String> {
+        self.host
+            .parameter_metadata(*self.ids.first().ok_or("Chain has no instrument")?)
     }
 
     #[allow(dead_code)] // Used by the editor.

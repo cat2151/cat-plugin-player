@@ -24,25 +24,38 @@ fn instance(id: i32, plugin: &PluginInfo) -> Instance {
     }
 }
 
-fn click(row: &PluginRow<'_>, label: &str) -> Option<RowAction> {
-    let ctx = egui::Context::default();
-    let input = || egui::RawInput {
+fn input() -> egui::RawInput {
+    egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
             egui::vec2(1200.0, 200.0),
         )),
         ..Default::default()
-    };
+    }
+}
+
+fn painted_on(ctx: &egui::Context, row: &PluginRow<'_>) -> egui::FullOutput {
     let draw = |ui: &mut egui::Ui| row.draw(ui, true, true, |ui| ui.button("Icon"));
     let _ = crate::egui_frame::headless(ctx.run_ui(input(), |ui| {
         egui::CentralPanel::default().show(ui, draw);
     }));
-    let frame = crate::egui_frame::headless(ctx.run_ui(input(), |ui| {
+    crate::egui_frame::headless(ctx.run_ui(input(), |ui| {
         egui::CentralPanel::default().show(ui, draw);
-    }));
+    }))
+}
+
+fn painted(row: &PluginRow<'_>) -> egui::FullOutput {
+    painted_on(&egui::Context::default(), row)
+}
+
+fn click(row: &PluginRow<'_>, label: &str) -> Option<RowAction> {
+    let ctx = egui::Context::default();
+    let draw = |ui: &mut egui::Ui| row.draw(ui, true, true, |ui| ui.button("Icon"));
+    let frame = painted_on(&ctx, row);
     if row.connected.iter().any(|i| i.plugin.format == "VST3") {
+        let in_use = crate::i18n::render("library_plugin_in_use", &[("formats", "")]);
         assert!(frame.shapes.iter().any(|shape| matches!(&shape.shape,
-            egui::Shape::Text(text) if text.galley.job.text.starts_with("In use:"))));
+            egui::Shape::Text(text) if text.galley.job.text.starts_with(&in_use))));
     }
     let position = frame
         .shapes
@@ -161,4 +174,26 @@ fn preference_off_and_unrelated_or_missing_metadata_do_not_alias_connections() {
             .len(),
         1
     );
+}
+
+#[test]
+fn plugin_rows_are_in_japanese() {
+    crate::i18n::testing::japanese(|| {
+        let catalog = [
+            plugin("CLAP", PluginKind::Effect),
+            plugin("VST3", PluginKind::Effect),
+        ];
+        let empty = PluginRow::new(&catalog[0], &catalog, &[], true);
+        assert!(matches!(click(&empty, "追加"), Some(RowAction::Load)));
+        let connected = [instance(17, &catalog[0]), instance(42, &catalog[1])];
+        let row = PluginRow::new(&catalog[0], &catalog, &connected, true);
+        assert!(matches!(
+            click(&row, "VST3 を外す"),
+            Some(RowAction::Remove(42))
+        ));
+        let output = painted(&row);
+        let texts = crate::i18n::testing::painted_texts(&output);
+        assert!(texts.iter().any(|t| t == "使用中: CLAP, VST3"), "{texts:?}");
+        crate::i18n::testing::no_english(&output, &["library_plugin_", "kind_"]);
+    });
 }

@@ -52,6 +52,9 @@ pub struct Cli {
     /// Keep the whole-song loop length when the selected track ends earlier.
     #[arg(long, requires = "select_smf", value_parser = seconds)]
     pub loop_end_seconds: Option<f64>,
+    /// Screen language; the Windows display language when omitted.
+    #[arg(long, value_enum)]
+    pub lang: Option<crate::i18n::Language>,
 }
 
 fn seconds(value: &str) -> Result<f64, String> {

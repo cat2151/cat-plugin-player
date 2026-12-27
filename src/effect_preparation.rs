@@ -1,4 +1,5 @@
 //! Prepare an effect preset state: prepared ahead (ADR 0028), or in an owned temporary CLAP instance.
+use crate::status_line::StatusLine;
 use crate::{App, effect_catalog::Candidate};
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -119,13 +120,16 @@ impl App {
             .iter()
             .find(|plugin| crate::effect_catalog::matches_plugin(&candidate, plugin))
         else {
-            self.status = "Browse effect failed: plugin no longer available".into();
+            self.status = StatusLine::new("status_effect_plugin_gone", &[]);
             return;
         };
         let bundle = plugin.bundle_path.clone();
         // The instrument patch keeps playing; only pending browser requests are stale.
         self.patch_browser.requests.invalidate();
-        self.status = format!("Preparing effect: {}...", candidate.preset.display);
+        self.status = StatusLine::new(
+            "status_effect_preparing",
+            &[("preset", &candidate.preset.display)],
+        );
         self.remember_preparation_target();
         self.effect_preparation.start(
             candidate,
@@ -143,7 +147,9 @@ impl App {
                 Ok(_) if self.effect_browser.desired.is_some() => {}
                 Ok(prepared) if self.resident.is_some() => self.offer_effect(prepared),
                 Ok(prepared) => self.apply_effect(prepared),
-                Err(error) => self.status = format!("Browse effect failed: {error}"),
+                Err(error) => {
+                    self.status = StatusLine::new("status_effect_failed", &[("error", &error)])
+                }
             }
         }
     }

@@ -65,3 +65,84 @@ fn the_palette_opens_closed_panes_and_sends_the_f6_keys() {
     run(&ctx, &mut app, "fold pane by name");
     assert!(app.dock.finding());
 }
+
+#[test]
+#[ignore = "creates native host/audio device; no installed plugins required"]
+fn the_palette_opens_the_list_of_layouts_and_its_row_chosen_is_shown_and_written() {
+    let (_library, mut app) = native_app();
+    let dir = super::layout_file::directory("palette-layout-history");
+    app.dock.keep_layout_in(&dir);
+    let ctx = egui::Context::default();
+    draw(&ctx, &mut app, vec![]);
+    let output = draw(&ctx, &mut app, vec![]);
+    let pos = close_button(&output, "Routing");
+    for pressed in [true, false] {
+        let click = egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        draw(&ctx, &mut app, vec![egui::Event::PointerMoved(pos), click]);
+    }
+    draw(&ctx, &mut app, vec![]);
+    assert!(!app.dock.has(Pane::Routing));
+
+    run(&ctx, &mut app, "layout history");
+    // ☰ asks for the list while the tree is out; it opens on the next frame.
+    draw(&ctx, &mut app, vec![]);
+    assert!(app.dock.picker.active());
+    draw(
+        &ctx,
+        &mut app,
+        tap(egui::Key::ArrowDown, egui::Modifiers::NONE),
+    );
+    draw(&ctx, &mut app, vec![]);
+    assert!(app.dock.has(Pane::Routing), "the default layout is shown");
+    draw(&ctx, &mut app, tap(egui::Key::Enter, egui::Modifiers::NONE));
+    draw(&ctx, &mut app, vec![]);
+    assert!(!app.dock.picker.active());
+    assert_eq!(app.dock.text(), Dock::default().text());
+    assert_eq!(
+        super::layout_file::text(&dir),
+        Dock::default().text(),
+        "the row chosen is written"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[ignore = "creates native host/audio device; no installed plugins required"]
+fn the_palette_opens_the_presets_and_the_one_chosen_is_shown_and_written() {
+    let (_library, mut app) = native_app();
+    let dir = super::layout_file::directory("palette-layout-presets");
+    app.dock.keep_layout_in(&dir);
+    let ctx = egui::Context::default();
+    draw(&ctx, &mut app, vec![]);
+    draw(&ctx, &mut app, vec![]);
+    let before = app.dock.text();
+    let presets = crate::dock::picker::preset::load().unwrap();
+    let chosen = presets[1].read().unwrap().text();
+    assert_ne!(before, chosen);
+
+    run(&ctx, &mut app, "layout preset");
+    // ☰ asks for the list while the tree is out; it opens on the next frame.
+    draw(&ctx, &mut app, vec![]);
+    assert!(app.dock.picker.active());
+    for _ in 0..2 {
+        let down = tap(egui::Key::ArrowDown, egui::Modifiers::NONE);
+        draw(&ctx, &mut app, down);
+        draw(&ctx, &mut app, vec![]);
+    }
+    assert_eq!(app.dock.text(), chosen, "{} is shown", presets[1].name);
+    draw(&ctx, &mut app, tap(egui::Key::Enter, egui::Modifiers::NONE));
+    draw(&ctx, &mut app, vec![]);
+    assert!(!app.dock.picker.active());
+    assert_eq!(app.dock.text(), chosen);
+    assert_eq!(
+        super::layout_file::text(&dir),
+        chosen,
+        "the preset is written"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

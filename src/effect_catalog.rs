@@ -1,4 +1,5 @@
 //! Shared effect catalog discovery stays off the UI/audio threads.
+use crate::status_line::StatusLine;
 use crate::{ffi::PluginInfo, plugin_list::PluginKind};
 use cmrt_core::{AudioEffectCatalog, AudioEffectPreset, audio_effect::PresetLocation};
 use eframe::egui;
@@ -43,7 +44,7 @@ impl Candidate {
 #[derive(Default)]
 pub(crate) struct Catalog {
     started: bool,
-    receiver: Option<Receiver<(Vec<Candidate>, Option<String>)>>,
+    receiver: Option<Receiver<(Vec<Candidate>, Option<StatusLine>)>>,
     candidates: Vec<Candidate>,
     /// Bumped when discovery delivers candidates.
     pub generation: u64,
@@ -69,7 +70,7 @@ impl Catalog {
         }
     }
     /// Returns a notice once, when discovery delivers candidates without some presets.
-    pub fn update(&mut self, ready: bool, ctx: &egui::Context) -> Option<String> {
+    pub fn update(&mut self, ready: bool, ctx: &egui::Context) -> Option<StatusLine> {
         if ready && !self.started {
             self.started = true;
             let (tx, rx) = mpsc::channel();
@@ -143,7 +144,7 @@ fn attach_surge_fx_states(
     candidates: Vec<Candidate>,
     table: Option<Result<crate::surge_fx_states::Table, String>>,
     read: impl Fn(&Path) -> std::io::Result<Vec<u8>>,
-) -> (Vec<Candidate>, Option<String>) {
+) -> (Vec<Candidate>, Option<StatusLine>) {
     let table = match table {
         None => return (candidates, None),
         Some(Ok(table)) => Ok(table),
@@ -168,9 +169,13 @@ fn attach_surge_fx_states(
         })
         .collect();
     let notice = match table {
-        Err(error) => Some(format!("Surge XT Effects presets unavailable: {error}")),
-        Ok(_) if dropped > 0 => Some(format!(
-            "Surge XT Effects: {dropped} presets unavailable (no prepared state)"
+        Err(error) => Some(StatusLine::new(
+            "status_fx_presets_unavailable",
+            &[("error", &error)],
+        )),
+        Ok(_) if dropped > 0 => Some(StatusLine::new(
+            "status_fx_presets_dropped",
+            &[("count", &dropped.to_string())],
         )),
         Ok(_) => None,
     };

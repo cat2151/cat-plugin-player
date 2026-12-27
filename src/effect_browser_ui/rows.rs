@@ -17,9 +17,10 @@ struct LabelStyle<'a> {
 
 impl EffectBrowser {
     pub(super) fn rows(&mut self, ui: &mut egui::Ui, view: &View) {
-        ui.label(format!("Effects ({} results)", self.results.len()));
+        let count = self.results.len().to_string();
+        ui.label(render("effect_results", &[("count", &count)]));
         if self.results.is_empty() {
-            ui.label("No results. Edit search or choose another Category / Kind.");
+            ui.label(t("effect_no_results"));
         }
         let row_height = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
         let rows: Vec<_> = self.results.iter().map(|&i| &self.candidates[i]).collect();
@@ -118,9 +119,10 @@ impl EffectBrowser {
                                     Some(hover_tooltip(&response, index, self.hover_since, || {
                                         let mut text = details(candidate);
                                         if taken {
-                                            text.push_str(&format!(
-                                                "\n{} is already connected in another slot",
-                                                candidate.plugin_name
+                                            text.push('\n');
+                                            text.push_str(&render(
+                                                "effect_taken",
+                                                &[("plugin", &candidate.plugin_name)],
                                             ));
                                         }
                                         text
@@ -281,12 +283,14 @@ fn widest(ui: &egui::Ui, rows: &[&Candidate], mixed: bool, qualifiers: &[Option<
 }
 
 fn details(candidate: &Candidate) -> String {
+    let facets = render(
+        "effect_detail",
+        &[("category", &candidate.category), ("kind", &candidate.kind)],
+    );
     format!(
-        "{}\n{}\nCategory: {} / Kind: {}",
+        "{}\n{}\n{facets}",
         candidate.preset.display,
         candidate.preset.path.display(),
-        candidate.category,
-        candidate.kind
     )
 }
 
@@ -327,6 +331,22 @@ mod tests {
                 Some("Plate".into()),
                 Some("Delay".into())
             ]
+        );
+    }
+
+    #[test]
+    fn hover_details_are_in_japanese() {
+        let hall = candidate("Surge", "Hall", "Space", "Reverb");
+        let text = crate::i18n::testing::japanese(|| {
+            details(&hall) + "\n" + &render("effect_taken", &[("plugin", "Surge")])
+        });
+        assert_eq!(
+            text,
+            "Surge: Hall\nX:/presets/Surge/Hall\nカテゴリ: Space / 種類: Reverb\nSurge は別の枠で接続済み"
+        );
+        assert_eq!(
+            details(&hall),
+            "Surge: Hall\nX:/presets/Surge/Hall\nCategory: Space / Kind: Reverb"
         );
     }
 

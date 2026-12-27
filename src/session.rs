@@ -1,6 +1,7 @@
 //! Session ownership, state persistence and changes to a stopped audio chain.
 #[cfg(test)]
 use crate::audio;
+use crate::status_line::StatusLine;
 use crate::{App, config, plugin_list::PluginKind};
 #[path = "session_voice.rs"]
 mod voice;
@@ -48,7 +49,7 @@ impl App {
 
     pub(crate) fn routing_label(&self) -> String {
         if self.selecting_master() {
-            let mut labels = vec!["Preview track"];
+            let mut labels = vec![crate::i18n::t("routing_preview_track")];
             if !self.effect_bypassed {
                 labels.extend(
                     self.instances
@@ -57,7 +58,7 @@ impl App {
                         .map(|i| i.label.as_str()),
                 );
             }
-            labels.push("Output");
+            labels.push(crate::i18n::t("routing_output"));
             return labels.join(" -> ");
         }
         let mut labels: Vec<_> = self
@@ -66,7 +67,7 @@ impl App {
             .filter(|i| !self.effect_bypassed || i.kind != PluginKind::Effect)
             .map(|i| i.label.as_str())
             .collect();
-        labels.push("Output");
+        labels.push(crate::i18n::t("routing_output"));
         labels.join(" -> ")
     }
 
@@ -181,7 +182,7 @@ impl App {
             .map_err(Clone::clone)
             .and_then(|path| status.save(path))
             .err()
-            .map(|error| format!("Could not save session: {error}"));
+            .map(|error| crate::i18n::render("status_session_save_failed", &[("error", &error)]));
     }
 
     fn active_favorite_id(&self, kind: PluginKind) -> Option<String> {
@@ -207,13 +208,15 @@ impl App {
         }
         if let Err(error) = self.save_plugin_state(id) {
             let resumed = self.resume_audio();
-            self.config_error = Some(format!("Could not save plugin state: {error}"));
-            self.status = format!(
-                "Plugin kept because saving failed{}",
-                resumed
-                    .err()
-                    .map_or(String::new(), |e| format!("; no audio: {e}"))
-            );
+            self.config_error = Some(crate::i18n::render(
+                "status_plugin_state_save_failed",
+                &[("error", &error)],
+            ));
+            self.status = StatusLine::new("status_plugin_kept", &[]);
+            if let Err(error) = resumed {
+                self.status
+                    .push(StatusLine::new("status_no_audio", &[("error", &error)]));
+            }
             return false;
         }
         let effects: Vec<_> = self
@@ -233,7 +236,10 @@ impl App {
             Ok(voice) => voice.flatten(),
             Err(error) => {
                 self.effect_bypassed = old_bypass;
-                self.load_failed(format!("Could not remove plugin: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_remove_failed",
+                    &[("error", &error)],
+                ));
                 return false;
             }
         };
@@ -250,7 +256,7 @@ impl App {
                 .unwrap()
                 .voice = voice;
         }
-        self.status = "Plugin state saved; removed".into();
+        self.status = StatusLine::new("status_removed", &[]);
         self.selection_committed();
         self.save_session();
         true
@@ -281,7 +287,10 @@ impl App {
         {
             Ok(voice) => voice.flatten(),
             Err(error) => {
-                self.load_failed(format!("Could not reorder effects: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_reorder_failed",
+                    &[("error", &error)],
+                ));
                 return false;
             }
         };
@@ -314,12 +323,11 @@ impl App {
         if let Err(error) = self.resume_audio() {
             self.effect_bypassed = previous;
             let restored = self.resume_audio();
-            self.status = format!(
-                "Could not change bypass: {error}{}",
-                restored
-                    .err()
-                    .map_or(String::new(), |e| format!("; no audio: {e}"))
-            );
+            self.status = StatusLine::new("status_bypass_failed", &[("error", &error)]);
+            if let Err(error) = restored {
+                self.status
+                    .push(StatusLine::new("status_no_audio", &[("error", &error)]));
+            }
             return;
         }
         self.selection_committed();

@@ -13,9 +13,11 @@ mod file;
 mod finder;
 mod float;
 mod geometry;
+mod history;
 mod owner;
 mod panes;
 mod persist;
+mod picker;
 #[cfg(test)]
 mod tests;
 
@@ -32,12 +34,12 @@ impl Pane {
         [Self::Playback, Self::Library, Self::Routing, Self::Analysis];
 
     pub(crate) fn title(self) -> &'static str {
-        match self {
-            Self::Playback => "Playback",
-            Self::Library => "Library",
-            Self::Routing => "Routing",
-            Self::Analysis => "Analysis",
-        }
+        crate::i18n::t(match self {
+            Self::Playback => "pane_playback",
+            Self::Library => "pane_library",
+            Self::Routing => "pane_routing",
+            Self::Analysis => "pane_analysis",
+        })
     }
 
     /// The key of its item in ☰; the library holds ☰, so it is never closed.
@@ -130,6 +132,11 @@ pub(crate) struct Dock {
     seen: HashMap<egui::ViewportId, egui::Rect>,
     /// `layout-auto.toml`, once the app keeps the layout in it.
     file: Option<persist::LayoutFile>,
+    /// The list a layout is chosen from, while it is open.
+    picker: picker::Picker,
+    /// The list of layouts asked from ☰ while a tree is out to be drawn; it opens on the next
+    /// frame, on the whole layout.
+    pick_asked: Option<LayoutList>,
 }
 
 fn simplification() -> egui_tiles::SimplificationOptions {
@@ -184,6 +191,8 @@ impl Default for Dock {
             placed: HashMap::new(),
             seen: HashMap::new(),
             file: None,
+            picker: Default::default(),
+            pick_asked: None,
         }
     }
 }
@@ -301,10 +310,37 @@ pub(crate) fn reopen_items(ui: &mut egui::Ui, closed: &[Pane]) -> Option<Pane> {
         if i == 0 {
             ui.separator();
         }
-        let label = format!("Show {} ({letter})", pane.title());
+        let label = crate::i18n::render("dock_show", &[("pane", pane.title()), ("key", letter)]);
         if Menu::Settings.take(ui.ctx(), key) || ui.button(label).clicked() {
             asked = Some(pane);
             egui::Popup::close_all(ui.ctx());
+        }
+    }
+    asked
+}
+
+/// A list a layout is chosen from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LayoutList {
+    Presets,
+    History,
+}
+
+/// ☰'s items opening the lists of layouts, shown while a list can open; returns the list
+/// clicked or keyed.
+pub(crate) fn layout_items(ui: &mut egui::Ui, can_pick: bool) -> Option<LayoutList> {
+    if !can_pick {
+        return None;
+    }
+    ui.separator();
+    let mut asked = None;
+    for (list, key, label) in [
+        (LayoutList::Presets, egui::Key::L, "dock_layout_presets"),
+        (LayoutList::History, egui::Key::H, "dock_layout_history"),
+    ] {
+        if Menu::Settings.take(ui.ctx(), key) || ui.button(crate::i18n::t(label)).clicked() {
+            egui::Popup::close_all(ui.ctx());
+            asked = Some(list);
         }
     }
     asked
@@ -314,6 +350,15 @@ pub(crate) fn reopen_items(ui: &mut egui::Ui, closed: &[Pane]) -> Option<Pane> {
 /// the panes not drawn in the main window.
 pub(crate) fn show(ui: &mut egui::Ui, c: &mut impl Contents) {
     let ctx = ui.ctx().clone();
+    // Every OS window draws with this context's fonts.
+    crate::i18n::add_font(&ctx);
+    let dock = c.dock();
+    match dock.pick_asked.take() {
+        Some(LayoutList::History) => dock.pick_layout(),
+        Some(LayoutList::Presets) => dock.pick_presets(),
+        None => {}
+    }
+    picker::show(&ctx, c.dock());
     float::route_menu(&ctx, c.dock(), Host::Main);
     let dock = c.dock();
     for pane in std::mem::take(&mut dock.asked) {

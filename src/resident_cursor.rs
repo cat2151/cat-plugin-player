@@ -1,4 +1,5 @@
 //! Report named patch cursors separately from pane filters and audio selections.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     resident_ipc::{Open, ToEditor},
@@ -28,7 +29,12 @@ impl App {
                 resident.cursor_cache.insert(context, patch.clone());
                 resident.cursor = patch;
             }
-            Err(error) => self.status = format!("Cannot save patch cursor: {error}"),
+            Err(error) => {
+                self.status = StatusLine::new(
+                    "status_cursor_save_failed",
+                    &[("error", &error.to_string())],
+                );
+            }
         }
     }
 }

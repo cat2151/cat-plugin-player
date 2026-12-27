@@ -2,6 +2,7 @@
 
 - 状態: 採用
 - 決定者: user（clap等と別にpitched percussionを設けること、対象をdrum/percussion行の全pluginにすること、移す条件を`tracks_keyboard`だけにすること、計測結果をcat-music-patternsで共有すること、欄名をpitched percussionにすること、名前でmallet・bellと分かる音色はその欄を優先すること）、agent（照合キー、表の取得と保存の流れ）
+- 関連: clap-mml-render-tuiのADR 0037（単音と分かっているchordの音色を、同じ印の仕組みでleadへ移す）
 
 ## 目的と判断
 

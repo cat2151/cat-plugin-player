@@ -1,4 +1,5 @@
 //! Explicit CMRT catalog rebuild, off the UI and audio threads.
+use crate::status_line::StatusLine;
 use crate::{App, patch_catalog};
 use eframe::egui;
 use std::process::Command;
@@ -77,7 +78,7 @@ impl App {
             run(Command::new("cmrt").arg("build-patch-catalog-cache"))?;
             patch_catalog::load()
         });
-        self.status = "Rebuilding patch catalog...".into();
+        self.status = StatusLine::new("status_catalog_rebuilding", &[]);
     }
 
     pub(crate) fn poll_patch_catalog_rebuild(&mut self, ctx: &egui::Context) {
@@ -89,9 +90,12 @@ impl App {
             match result {
                 Ok(candidates) => {
                     self.patch_catalog.replace(candidates, &self.plugins);
-                    self.status = "Patch catalog rebuilt".into();
+                    self.status = StatusLine::new("status_catalog_rebuilt", &[]);
                 }
-                Err(error) => self.status = format!("Patch catalog rebuild failed: {error}"),
+                Err(error) => {
+                    self.status =
+                        StatusLine::new("status_catalog_rebuild_failed", &[("error", &error)]);
+                }
             }
         }
         if self.patch_catalog_rebuild.busy() {

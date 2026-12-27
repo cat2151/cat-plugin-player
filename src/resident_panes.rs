@@ -1,4 +1,5 @@
 //! Pane labels travel independently of sound selection and preparation.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     resident_ipc::{Open, ToEditor},
@@ -132,7 +133,8 @@ impl App {
                 panes: panes.clone(),
                 query: query.clone(),
             }) {
-                self.status = format!("Cannot save browser panes: {error}");
+                self.status =
+                    StatusLine::new("status_panes_save_failed", &[("error", &error.to_string())]);
             } else {
                 resident
                     .pane_cache

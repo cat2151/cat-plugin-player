@@ -1,4 +1,5 @@
 //! Asynchronous loading and restoration of the instrument/effect slots.
+use crate::status_line::StatusLine;
 use crate::{App, Instance, audio, config, on_instance, plugin_list::PluginKind, startup};
 
 pub(crate) struct PendingLoad {
@@ -41,7 +42,7 @@ impl App {
             return;
         }
         if plugin.kind == PluginKind::Effect && self.instrument_id().is_none() {
-            self.status = "Load an instrument first".into();
+            self.status = StatusLine::new("status_load_instrument_first", &[]);
             return;
         }
         if plugin.kind == PluginKind::Effect
@@ -50,7 +51,7 @@ impl App {
                 .is_some()
         {
             if self.restoring {
-                self.load_failed("Duplicate saved effect identity".into());
+                self.load_failed(StatusLine::new("status_duplicate_effect", &[]));
             }
             return;
         }
@@ -62,7 +63,10 @@ impl App {
         };
         if let Some(id) = previous.filter(|id| !self.unsafe_state.contains(id)) {
             if let Err(error) = self.save_plugin_state(id) {
-                self.load_failed(format!("Could not save previous plugin: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_save_previous_failed",
+                    &[("error", &error)],
+                ));
                 return;
             }
             let different_plugin = self.instances.iter().any(|i| {
@@ -72,11 +76,14 @@ impl App {
                 && !self.restoring
                 && let Err(error) = self.save_automatic_favorite(id)
             {
-                self.load_failed(format!("Could not record history: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_history_failed",
+                    &[("error", &error)],
+                ));
                 return;
             }
         }
-        self.status = format!("Loading {}...", plugin.name);
+        self.status = StatusLine::new("status_loading", &[("plugin", &plugin.name)]);
         // The old slot remains alive until creation, state restoration and chain
         // preparation all succeed. A failed replacement resumes that old chain.
         self.pending = Some(PendingLoad {
@@ -119,7 +126,10 @@ impl App {
             }
             None => {
                 self.restore_effect.clear();
-                self.status = format!("Previous instrument not found: {} [{}]", key.id, key.format);
+                self.status = StatusLine::new(
+                    "status_previous_missing",
+                    &[("plugin", &format!("{} [{}]", key.id, key.format))],
+                );
             }
         }
     }
@@ -155,7 +165,10 @@ impl App {
         };
         let label = format!("{} [{}]", plugin.name, plugin.format);
         if let Some(error) = error.or_else(|| (id < 0).then(|| "creation failed".into())) {
-            self.load_failed(format!("Could not load {label}: {error}"));
+            self.load_failed(StatusLine::new(
+                "status_load_failed",
+                &[("plugin", &label), ("error", &error)],
+            ));
             return;
         }
         let key = config::PluginKey::from_plugin(&plugin);
@@ -170,7 +183,10 @@ impl App {
         };
         if let Err(error) = restored {
             self.host.destroy_instance(id);
-            self.load_failed(format!("Could not restore {label}: {error}"));
+            self.load_failed(StatusLine::new(
+                "status_restore_failed",
+                &[("plugin", &label), ("error", &error)],
+            ));
             return;
         }
         let kind = if plugin.kind == PluginKind::Effect {
@@ -217,7 +233,10 @@ impl App {
                 self.selected_sequence = old_selected;
                 self.mml_input = old_input;
                 self.host.destroy_instance(id);
-                self.load_failed(format!("Could not connect {label}: {error}"));
+                self.load_failed(StatusLine::new(
+                    "status_connect_failed",
+                    &[("plugin", &label), ("error", &error)],
+                ));
                 return;
             }
         };
@@ -277,9 +296,9 @@ impl App {
             self.restore = None;
         }
         self.status = if self.output.is_some() {
-            format!("Loaded {label}")
+            StatusLine::new("status_loaded", &[("plugin", &label)])
         } else {
-            format!("Loaded {label}, but no audio device")
+            StatusLine::new("status_loaded_no_device", &[("plugin", &label)])
         };
         if let Some(previous) = editor_of {
             // The same sound continues in the new instance.
@@ -299,15 +318,10 @@ impl App {
             .retain(|(instance, _)| self.instances.iter().any(|i| i.id == *instance));
         if let Some((favorite, _)) = favorite {
             self.mark_favorite(id, &favorite);
-            self.status = format!(
-                "Loaded favorite: {}{}",
-                favorite.name,
-                if self.output.is_none() {
-                    "; no audio device"
-                } else {
-                    ""
-                }
-            );
+            self.status = StatusLine::new("status_favorite_loaded", &[("name", &favorite.name)]);
+            if self.output.is_none() {
+                self.status.push(StatusLine::new("status_no_device", &[]));
+            }
         } else if self.restoring {
             self.restore_favorite_selection(id);
         }
@@ -331,12 +345,14 @@ impl App {
         self.selection_committed();
         self.save_session();
         if let Some(error) = rebuild_error {
-            self.status = format!("{error}; saved sound recovered; open UI again to retry");
-            self.config_error = Some(self.status.clone());
+            self.status = error;
+            self.status
+                .push(StatusLine::new("status_rebuild_recovered", &[]));
+            self.config_error = Some(self.status.to_string());
         }
     }
 
-    pub(crate) fn load_failed(&mut self, message: String) {
+    pub(crate) fn load_failed(&mut self, message: StatusLine) {
         self.pending = None;
         if self.recover_editor_rebuild(&message) {
             return;
@@ -363,11 +379,12 @@ impl App {
         if self.effect_id().is_none() {
             self.effect_bypassed = false;
         }
-        self.config_error = Some(message.clone());
-        self.status = match self.resume_audio() {
-            Ok(()) => message,
-            Err(error) => format!("{message}; no audio: {error}"),
-        };
+        self.config_error = Some(message.to_string());
+        self.status = message;
+        if let Err(error) = self.resume_audio() {
+            self.status
+                .push(StatusLine::new("status_no_audio", &[("error", &error)]));
+        }
         // Keep the disk session intact on failure, including a missing effect.
     }
 
@@ -389,11 +406,11 @@ impl App {
             return;
         }
         if self.actions_busy() {
-            self.status = "Wait for loading to finish, then open the plugin UI again".into();
+            self.status = StatusLine::new("status_editor_wait", &[]);
             return;
         }
         let Some(index) = instance.plugin.find(&self.plugins) else {
-            self.status = format!("Plugin not found: {}", instance.label);
+            self.status = StatusLine::new("status_plugin_missing", &[("plugin", &instance.label)]);
             return;
         };
         self.rebuild_minimal(index, true);
@@ -401,7 +418,7 @@ impl App {
 
     fn show_editor(&mut self, id: i32) {
         if let Err(code) = self.host.show_ui(id) {
-            self.status = format!("Could not open the plugin UI (code {code})");
+            self.status = StatusLine::new("status_editor_failed", &[("code", &code.to_string())]);
         }
     }
 
@@ -424,9 +441,9 @@ impl App {
             // audio stopped until that scan has resolved the saved effect.
             self.fast_restore = false;
         } else {
-            self.load_failed(format!(
-                "Previous effect not found: {} [{}]; playing instrument directly",
-                key.id, key.format
+            self.load_failed(StatusLine::new(
+                "status_previous_effect_missing",
+                &[("plugin", &format!("{} [{}]", key.id, key.format))],
             ));
         }
     }

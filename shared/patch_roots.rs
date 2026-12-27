@@ -92,17 +92,22 @@ pub fn join(root: &str, relative: &str) -> PathBuf {
     path
 }
 
+/// `join` would leave the root at such a part. Other colons belong to program names.
+fn starts_with_drive(part: &str) -> bool {
+    matches!(part.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic())
+}
+
 fn check_relative(path: &Path, allow_root: bool) -> Result<&str, String> {
     let text = path.to_str().ok_or("Patch path is not UTF-8")?;
     let invalid = (text.is_empty() && !allow_root)
         || text.len() > 32768
         || text.starts_with('/')
         || text.ends_with('/')
-        || text.contains(['\\', ':', '\0'])
+        || text.contains(['\\', '\0'])
         || (!text.is_empty()
-            && text
-                .split('/')
-                .any(|part| part.is_empty() || part == "." || part == ".."));
+            && text.split('/').any(|part| {
+                part.is_empty() || part == "." || part == ".." || starts_with_drive(part)
+            }));
     if invalid {
         return Err(format!("Patch path must be relative to its root: {text}"));
     }
@@ -119,7 +124,7 @@ pub fn validate_portable(reference: &PatchReference) -> Result<(), String> {
         Source::Imported { .. } => {}
         Source::Catalog { path, file } => {
             check_relative(path, false)?;
-            check_relative(file, false)?;
+            check_relative(file, true)?;
         }
         Source::Effect { path, .. } => {
             check_relative(path, true)?;
@@ -129,11 +134,18 @@ pub fn validate_portable(reference: &PatchReference) -> Result<(), String> {
 }
 
 /// The one root holding `relative`. Several matches are refused, not guessed between.
-fn locate<'a>(plugin: &'a Plugin, relative: &str, roots: &dyn Roots) -> Result<&'a str, String> {
-    let mut found = plugin
-        .roots
-        .iter()
-        .filter(|root| roots.exists(&join(root, relative)));
+/// An empty `relative` exists under every root, so for a patch it names only the plugin itself.
+fn locate<'a>(
+    plugin: &'a Plugin,
+    source: &Source,
+    relative: &str,
+    roots: &dyn Roots,
+) -> Result<&'a str, String> {
+    let built_in = relative.is_empty() && matches!(source, Source::Catalog { .. });
+    let mut found = plugin.roots.iter().filter(|root| {
+        (!built_in || self::relative(Path::new(root), &plugin.bundle_path).as_deref() == Some(""))
+            && roots.exists(&join(root, relative))
+    });
     match (found.next(), found.next()) {
         (Some(root), None) => Ok(root),
         (None, _) => Err(format!("{relative}: not found under the patch roots")),
@@ -166,7 +178,7 @@ fn to_portable(
         .iter()
         .find_map(|root| Some((root, relative(file, root)?)))
         .ok_or_else(|| format!("{}: outside the patch roots", file.display()))?;
-    if locate(plugin, &relative_file, roots)? != root {
+    if locate(plugin, &reference.source, &relative_file, roots)? != root {
         return Err(format!("{relative_file}: found under several patch roots"));
     }
     let source = match &reference.source {
@@ -206,7 +218,8 @@ fn to_absolute(
         return Ok(absolute);
     }
     let text = |path: &Path| path.to_str().unwrap_or_default().to_owned();
-    let root = locate(plugin, &text(source_file(&reference.source)), roots)?;
+    let file = text(source_file(&reference.source));
+    let root = locate(plugin, &reference.source, &file, roots)?;
     let source = match &reference.source {
         Source::Imported { .. } => unreachable!(),
         Source::Catalog { path, file } => Source::Catalog {

@@ -80,7 +80,7 @@ fn native_real_surge_patch_state_sound_and_stopped_play() {
     assert!(!crate::plugin_specific::same_favorite_state(
         &surge, &before, &after
     ));
-    // Surge upgrades factory revision 20 to revision 24 on save; metadata and
+    // Surge upgrades the factory patch to its own revision on save; metadata and
     // rendered output establish the known patch without pretending bytes match.
     assert!(String::from_utf8_lossy(&after).contains("name=\"Bass two\""));
     assert!(String::from_utf8_lossy(&saved).contains("name=\"Bass two\""));

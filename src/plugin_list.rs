@@ -16,6 +16,15 @@ impl PluginKind {
             (Self::Unknown, false) => Color32::DARK_GRAY,
         }
     }
+
+    /// The kind in the screen's language; `label` in shared/ is compiled by other apps too.
+    pub fn text(self) -> &'static str {
+        crate::i18n::t(match self {
+            Self::Instrument => "kind_instrument",
+            Self::Effect => "kind_effect",
+            Self::Unknown => "kind_unknown",
+        })
+    }
 }
 
 fn group_key(plugin: &PluginInfo) -> (String, String) {

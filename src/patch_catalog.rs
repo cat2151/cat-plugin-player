@@ -1,5 +1,6 @@
 //! One-shot, audio-first catalog loading. No native host crosses the worker boundary.
 use crate::ffi::PluginInfo;
+use crate::status_line::StatusLine;
 use eframe::egui;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -60,7 +61,7 @@ impl Catalog {
         catalog.reconcile(plugins);
         catalog
     }
-    pub fn update(&mut self, rendered: bool, ctx: &egui::Context) -> Option<String> {
+    pub fn update(&mut self, rendered: bool, ctx: &egui::Context) -> Option<StatusLine> {
         self.update_with(rendered, load_after_portable, {
             let ctx = ctx.clone();
             move || ctx.request_repaint()
@@ -72,7 +73,7 @@ impl Catalog {
         rendered: bool,
         loader: impl FnOnce() -> LoadResult + Send + 'static,
         repaint: impl FnOnce() + Send + 'static,
-    ) -> Option<String> {
+    ) -> Option<StatusLine> {
         if rendered && matches!(self.state, State::NotStarted) {
             let (tx, rx) = mpsc::channel();
             self.state = State::Loading(rx);
@@ -92,11 +93,14 @@ impl Catalog {
         match result {
             Ok(candidates) => {
                 self.state = State::Ready(candidates);
-                Some(String::new())
+                Some(StatusLine::default())
             }
             Err(error) => {
                 self.state = State::Unavailable(error.clone());
-                Some(format!("Patch catalog unavailable: {error}"))
+                Some(StatusLine::new(
+                    "status_patch_catalog_unavailable",
+                    &[("error", &error)],
+                ))
             }
         }
     }
@@ -146,15 +150,15 @@ impl Catalog {
             return Some(notice);
         }
         if !cmrt_tui_core::patch_catalog_cache::cache_file_path().is_some_and(|p| p.exists()) {
-            return Some("Drum catalog unavailable: sibling catalog cache is missing.");
+            return Some(crate::i18n::t("drum_catalog_missing"));
         }
         None
     }
 
     pub fn notice(&self) -> Option<&str> {
         match &self.state {
-            State::NotStarted => Some("Catalog will load after the first audio callback."),
-            State::Loading(_) => Some("Loading catalog..."),
+            State::NotStarted => Some(crate::i18n::t("patch_catalog_waiting")),
+            State::Loading(_) => Some(crate::i18n::t("patch_catalog_loading")),
             State::Unavailable(error) => Some(error),
             State::Ready(_) => None,
         }
@@ -228,7 +232,7 @@ pub(crate) fn candidates(
 ) -> LoadResult {
     let (snapshot, _) = loaded.into_parts();
     let mut candidates = Vec::new();
-    for patch in snapshot.audio_patches() {
+    for (index, patch) in snapshot.audio_patches().iter().enumerate() {
         let plugin = snapshot
             .patch_plugins()
             .audio_info_for_ref(&patch.reference)
@@ -243,6 +247,19 @@ pub(crate) fn candidates(
         {
             continue;
         }
+        let entry = cmrt_patch_select::PatchCatalogEntry::new(
+            patch.reference.display.clone(),
+            patch.normalized_display.clone(),
+            plugin.name.clone(),
+            patch.selector_category.clone(),
+        )
+        .with_merged(
+            patch.merged.as_ref().map_or(1, |merged| merged.count),
+            patch
+                .merged
+                .as_ref()
+                .map_or_else(Vec::new, |merged| merged.names.clone()),
+        );
         candidates.push(Candidate {
             format: "CLAP".into(),
             plugin_id: id.into(),
@@ -253,19 +270,10 @@ pub(crate) fn candidates(
                 .resolve(cmrt_core::split_display(&patch.reference.display).0)
                 .into(),
             bundle_path: plugin.plugin_path.clone().into(),
-            entry: cmrt_patch_select::PatchCatalogEntry::new(
-                patch.reference.display.clone(),
-                patch.normalized_display.clone(),
-                plugin.name.clone(),
-                patch.selector_category.clone(),
-            )
-            .with_merged(
-                patch.merged.as_ref().map_or(1, |merged| merged.count),
-                patch
-                    .merged
-                    .as_ref()
-                    .map_or_else(Vec::new, |merged| merged.names.clone()),
-            ),
+            entry: match snapshot.known_mono().get(&index) {
+                Some(unmarked_category) => entry.with_known_mono(unmarked_category.clone()),
+                None => entry,
+            },
             measurement: snapshot
                 .load_measurements()
                 .get(&patch.reference.display)

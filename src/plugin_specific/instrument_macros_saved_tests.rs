@@ -46,7 +46,8 @@ fn saved_six_sines_favorites_use_macros_1_and_2() {
 #[test]
 #[ignore = "requires saved Floe CLAP favorites; reads user files only"]
 fn saved_floe_favorites_use_cc1_macro_1_and_brightness() {
-    let saved = saved("com.floe-audio.floe");
+    let mut saved = saved("com.floe-audio.floe");
+    saved.retain(|(name, _)| !name.contains("Taiko")); // Another patch with its own macros.
     assert!(!saved.is_empty());
     for (name, macros) in saved {
         assert_eq!(
@@ -103,7 +104,8 @@ fn saved_six_sines_favorites_show_macro_rows_1_and_2() {
 #[test]
 #[ignore = "requires saved Floe CLAP favorites; reads user files only"]
 fn saved_floe_favorites_show_only_brightness() {
-    let saved = rows("com.floe-audio.floe");
+    let mut saved = rows("com.floe-audio.floe");
+    saved.retain(|(name, _)| !name.contains("Taiko")); // Another patch with its own macros.
     assert!(!saved.is_empty());
     for (name, rows) in saved {
         assert_eq!(rows, [(2, Some("Brightness".into()))], "{name}");

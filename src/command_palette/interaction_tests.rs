@@ -71,7 +71,7 @@ fn clicking_only_selects_then_enter_runs_that_row_and_disabled_rows_are_not_pain
     assert_eq!(state(&ctx).selected, 1);
     draw(&ctx, vec![key(Key::Enter, Modifiers::NONE)]);
     assert!(!state(&ctx).open);
-    assert_eq!(state(&ctx).pending, Some("Next velocity"));
+    assert_eq!(state(&ctx).pending, Some("next-velocity"));
     assert!(history::load(&ctx).rank("", "Main/next-velocity") == (2, 0));
     draw(&ctx, vec![]);
     assert_eq!(history::load(&ctx).rank("", "Main/next-velocity"), (0, 0));

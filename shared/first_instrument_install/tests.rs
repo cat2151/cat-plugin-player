@@ -1,5 +1,32 @@
 use super::*;
 
+impl FirstInstrument {
+    /// For the tests of the apps around the dialog: an accepted install that ends, without
+    /// winget, when the returned function is called.
+    #[allow(dead_code, reason = "Not every consumer tests its own side.")]
+    pub(crate) fn begin_test_install(&mut self) -> Box<dyn FnOnce(Result<(), String>)> {
+        let (sender, receiver) = mpsc::channel();
+        self.job = Some(receiver);
+        self.dialog = Dialog::Installing {
+            step: Step::Preparing,
+            since: Instant::now(),
+        };
+        Box::new(move |result| {
+            let _ = sender.send(Report::Done(result.map_err(Failure::Exit)));
+        })
+    }
+}
+
+#[test]
+fn a_failure_shows_no_user_profile() {
+    let line = "Installer log is available at: C:\\Users\\user\\AppData\\a.log";
+    assert_eq!(
+        without_profile(line, "C:\\Users\\user"),
+        "Installer log is available at: ~\\AppData\\a.log"
+    );
+    assert_eq!(without_profile(line, ""), line);
+}
+
 fn frame(state: &mut FirstInstrument, ctx: &egui::Context, key: Option<egui::Key>) {
     let mut events = Vec::new();
     if let Some(key) = key {
@@ -28,7 +55,7 @@ fn frame(state: &mut FirstInstrument, ctx: &egui::Context, key: Option<egui::Key
 fn escape_dismisses_offer_without_installing_and_keeps_running_jobs() {
     let ctx = egui::Context::default();
     let mut state = FirstInstrument {
-        text: Some(&text::ENGLISH),
+        japanese: Some(false),
         ..Default::default()
     };
     state.on_scan(&[]);
@@ -86,10 +113,66 @@ fn a_running_install_keeps_its_dialog_through_rescans() {
         dialog: installing(),
         job: Some(receiver),
         installed: false,
-        text: None,
+        japanese: None,
     };
     state.on_scan(&[plugin(PluginKind::Instrument)]);
     assert!(matches!(state.dialog, Dialog::Installing { .. }));
+}
+
+#[test]
+fn offer_opens_without_a_scan_and_leaves_a_running_install_alone() {
+    let mut state = FirstInstrument::default();
+    assert!(!state.dialog_open());
+    state.offer();
+    assert!(state.dialog_open());
+    assert_eq!(state.dialog, Dialog::Offer);
+
+    let (_sender, receiver) = mpsc::channel();
+    let since = Instant::now();
+    let installing = || Dialog::Installing {
+        step: Step::Downloading,
+        since,
+    };
+    state.job = Some(receiver);
+    state.dialog = installing();
+    state.offer();
+    assert_eq!(state.dialog, installing());
+    state.dialog = Dialog::Hidden;
+    state.offer();
+    assert!(!state.dialog_open(), "a dismissed install stays dismissed");
+
+    let mut state = FirstInstrument {
+        dialog: Dialog::Installing {
+            step: Step::Loading,
+            since,
+        },
+        installed: true,
+        ..Default::default()
+    };
+    state.offer();
+    assert_eq!(state.dialog, Dialog::Offer);
+    assert!(!state.installed);
+}
+
+#[test]
+fn a_worker_lost_without_a_result_fails_instead_of_running_forever() {
+    let (sender, receiver) = mpsc::channel();
+    let mut state = FirstInstrument {
+        dialog: Dialog::Installing {
+            step: Step::Preparing,
+            since: Instant::now(),
+        },
+        job: Some(receiver),
+        ..Default::default()
+    };
+    sender.send(Report::Step(Step::Downloading)).unwrap();
+    assert_eq!(state.poll(), None);
+    assert!(state.running());
+    drop(sender);
+    assert!(matches!(state.poll(), Some(Err(_))));
+    assert!(matches!(state.dialog, Dialog::Failed(Failure::Exit(_))));
+    assert!(!state.running());
+    assert!(!state.installed);
 }
 
 #[test]

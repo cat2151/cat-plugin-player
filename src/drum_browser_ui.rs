@@ -12,6 +12,9 @@ mod layout;
 mod rows;
 #[cfg(test)]
 mod tests;
+mod view;
+
+use view::{View, show};
 
 pub(crate) fn viewport() -> egui::ViewportId {
     egui::ViewportId::from_hash_of("drum_kit_browser")
@@ -31,6 +34,7 @@ impl App {
         ctx.show_viewport_immediate(
             viewport(),
             egui::ViewportBuilder::default()
+                // cat-smf-editor finds the resident player's window by this title.
                 .with_title("Drum kits")
                 .with_inner_size([layout::INITIAL_WIDTH, 750.0])
                 .with_min_inner_size([360.0, 300.0]),
@@ -79,90 +83,45 @@ impl App {
         if !self.drum_browser.open {
             return;
         }
-        egui::Panel::top("drum_search").show(ui, |ui| {
-            let live = self.live_resident_kit();
-            if self.resident_kit() && !live {
-                ui.horizontal(|ui| {
-                    if ui.button("Enter · Select").clicked() {
-                        self.confirm_resident_kit();
-                    }
-                    if ui.button("Esc · Cancel").clicked() {
-                        self.close_drum_browser();
-                    }
-                });
-            }
-            if !live {
-                self.drum_feedback(ui);
-                let mut compare = self.drum_browser.compare_velocity;
-                if ui
-                    .checkbox(&mut compare, "Vel")
-                    .on_hover_ui(|ui| {
-                        crate::command_palette::shortcut_hint(ui, "Velocity", "V");
-                    })
-                    .changed()
-                {
-                    self.toggle_drum_velocity();
-                }
-            }
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(format!("{} kits", self.drum_browser.results.len()));
-                if self.drum_browser.editing.is_some() {
-                    let response = ui.add(
-                        egui::TextEdit::singleline(&mut self.drum_browser.saved.query)
-                            .id_salt("drum_query")
-                            .desired_width(ui.available_width()),
-                    );
-                    response.request_focus();
-                    if response.changed() {
-                        self.filter_drums();
-                    }
-                } else {
-                    ui.label(format!("/ {}", self.drum_browser.saved.query));
-                }
-            });
-        });
-        egui::Panel::bottom("drum_status").show(ui, |ui| {
-            if let Some(error) = &self.drum_browser.error {
-                ui.colored_label(egui::Color32::YELLOW, error);
-            }
-            if let Some(notice) = self.patch_catalog.drum_notice() {
-                ui.label(notice);
-            }
-            ui.add(egui::Label::new(&self.status).truncate())
-                .on_hover_text(&self.status);
-        });
-        egui::CentralPanel::default().show(ui, |ui| {
-            self.fit_drum_window(ui);
-            let area = ui.available_rect_before_wrap();
-            let gap = ui.spacing().item_spacing.x;
-            let width = self.drum_left_width(ui, (area.width() - gap).max(1.0));
-            let left = egui::Rect::from_min_size(area.min, egui::vec2(width, area.height()));
-            let right =
-                egui::Rect::from_min_max(egui::pos2(left.max.x + gap, area.min.y), area.max);
-            let titles = if self.drum_browser.saved.focus == Focus::Kits {
-                ["▶ Kits", "Notes"]
-            } else {
-                ["Kits", "▶ Notes"]
-            };
-            focus::pane(
-                ui,
-                left,
-                titles[0],
-                self.drum_browser.saved.focus == Focus::Kits,
-                |ui| self.drum_kit_rows(ui),
-            );
-            focus::pane(
-                ui,
-                right,
-                titles[1],
-                self.drum_browser.saved.focus == Focus::Notes,
-                |ui| self.drum_note_rows(ui),
-            );
-            #[cfg(test)]
-            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("drum_panes"), [left, right]));
-        });
+        let live = self.live_resident_kit();
+        let feedback = (!live).then(|| self.drum_feedback());
+        let playing = self.current_drum_note();
+        let (plugins, requests) = (&self.plugins, &self.patch_browser.requests);
+        let view = View {
+            choose: self.resident_kit() && !live,
+            feedback,
+            playing,
+            notice: self.patch_catalog.drum_notice(),
+            status: &self.status,
+            state: &|candidate| rows::kit_state(plugins, requests, candidate),
+        };
+        let asked = show(ui, &mut self.drum_browser, &view);
+        if asked.velocity {
+            self.toggle_drum_velocity();
+        }
+        if asked.filter {
+            self.filter_drums();
+        }
+        if let Some(index) = asked.kit {
+            self.drum_browser.saved.focus = Focus::Kits;
+            self.select_drum_kit(index);
+            self.save_drum_cursor();
+        }
+        if let Some(note) = asked.note
+            && let Some(candidate) = self.drum_browser.selected().cloned()
+        {
+            self.drum_browser.saved.focus = Focus::Notes;
+            self.drum_browser.saved.set_note(&candidate, note);
+            self.request_drum_audition(Audition::Note(note), false);
+            self.save_drum_cursor();
+        }
         self.drum_browser.scroll = false;
+        if asked.choose {
+            self.confirm_resident_kit();
+        }
+        if asked.cancel {
+            self.close_drum_browser();
+        }
     }
 
     fn filter_drums(&mut self) {

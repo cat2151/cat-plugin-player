@@ -7,7 +7,7 @@ use egui::{Key, Modifiers};
 use std::path::{Path, PathBuf};
 
 /// An empty scratch directory of its own.
-fn directory(name: &str) -> PathBuf {
+pub(super) fn directory(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("cat-dock-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -15,7 +15,7 @@ fn directory(name: &str) -> PathBuf {
 }
 
 /// A stand-in past its first frames, keeping its layout in `dir`.
-fn kept(dir: &Path) -> (egui::Context, Fake) {
+pub(super) fn kept(dir: &Path) -> (egui::Context, Fake) {
     let ctx = egui::Context::default();
     let mut fake = Fake::default();
     fake.dock.keep_layout_in(dir);
@@ -25,17 +25,17 @@ fn kept(dir: &Path) -> (egui::Context, Fake) {
 }
 
 /// A frame that polls the file, and one to draw what it read.
-fn poll(ctx: &egui::Context, fake: &mut Fake) -> egui::FullOutput {
+pub(super) fn poll(ctx: &egui::Context, fake: &mut Fake) -> egui::FullOutput {
     fake.dock.poll_now();
     frame(ctx, fake, vec![]);
     frame(ctx, fake, vec![])
 }
 
-fn text(dir: &Path) -> String {
+pub(super) fn text(dir: &Path) -> String {
     std::fs::read_to_string(dir.join(persist::NAME)).unwrap()
 }
 
-fn edit(dir: &Path, text: &str) {
+pub(super) fn edit(dir: &Path, text: &str) {
     std::fs::write(dir.join(persist::NAME), text).unwrap();
 }
 
@@ -53,7 +53,7 @@ fn red_line(output: &egui::FullOutput) -> Option<String> {
 }
 
 /// The views under `[root]` of the file's text.
-fn root_views(text: &str) -> Vec<String> {
+pub(super) fn root_views(text: &str) -> Vec<String> {
     let table: toml::Table = toml::from_str(text).unwrap();
     let mut views = vec![];
     fn visit(value: &toml::Value, views: &mut Vec<String>) {
@@ -91,7 +91,7 @@ fn a_closed_pane_leaves_the_root_of_the_file_at_the_next_poll() {
     // The file is kept outside a poll too, at exit.
     let output = frame(&ctx, &mut fake, vec![]);
     click(&ctx, &mut fake, close_button(&output, "Playback"));
-    fake.dock.save_layout();
+    fake.dock.save_layout().unwrap();
     assert_eq!(root_views(&text(&dir)), ["analysis", "library"]);
     let _ = std::fs::remove_dir_all(&dir);
 }

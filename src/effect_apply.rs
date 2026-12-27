@@ -8,6 +8,7 @@ use crate::{
     plugin_list::PluginKind,
     session_load::{LoadPurpose, PendingLoad},
     state_store,
+    status_line::StatusLine,
 };
 
 pub(crate) struct Replacement {
@@ -23,7 +24,7 @@ impl App {
             .find(|plugin| crate::effect_catalog::matches_plugin(&prepared.candidate, plugin))
             .cloned()
         else {
-            self.status = "Browse effect failed: plugin no longer available".into();
+            self.status = StatusLine::new("status_effect_plugin_gone", &[]);
             return;
         };
         if self.instrument_id().is_none()
@@ -37,7 +38,7 @@ impl App {
                     && Some(instance.id) != prepared.target
             })
         {
-            self.status = "Browse effect failed: routing changed during preparation".into();
+            self.status = StatusLine::new("status_effect_routing_changed", &[]);
             return;
         }
         self.start_effect_swap_fade(&plugin, prepared.target);
@@ -59,15 +60,19 @@ impl App {
             Ok(state) => state,
             Err(error) => {
                 self.status =
-                    format!("Browse effect failed: could not save previous state: {error}");
+                    StatusLine::new("status_effect_save_previous_failed", &[("error", &error)]);
                 if let Err(error) = self.resume_audio() {
-                    self.status.push_str(&format!("; no audio: {error}"));
+                    self.status
+                        .push(StatusLine::new("status_no_audio", &[("error", &error)]));
                 }
                 self.effect_swap_fade = false;
                 return;
             }
         };
-        self.status = format!("Loading effect: {}...", prepared.candidate.preset.display);
+        self.status = StatusLine::new(
+            "status_effect_loading",
+            &[("preset", &prepared.candidate.preset.display)],
+        );
         self.pending = Some(PendingLoad {
             plugin: plugin.clone(),
             purpose: LoadPurpose::EffectPreset(Replacement {
@@ -142,9 +147,10 @@ impl App {
                 if id >= 0 {
                     self.host.destroy_instance(id);
                 }
-                self.status = format!("Browse effect failed: {error}");
+                self.status = StatusLine::new("status_effect_failed", &[("error", &error)]);
                 if let Err(error) = self.resume_audio() {
-                    self.status.push_str(&format!("; no audio: {error}"));
+                    self.status
+                        .push(StatusLine::new("status_no_audio", &[("error", &error)]));
                 }
                 self.effect_swap_fade = false;
                 return;
@@ -181,7 +187,10 @@ impl App {
             .find(|instance| instance.id == source)
             .unwrap()
             .voice = voice;
-        self.status = format!("Browse effect: {}", prepared.candidate.preset.display);
+        self.status = StatusLine::new(
+            "status_effect_applied",
+            &[("preset", &prepared.candidate.preset.display)],
+        );
         self.effect_browser.applied(id, prepared.candidate.clone());
         self.pause_audio();
         let saved = self
@@ -206,12 +215,16 @@ impl App {
         self.selection_committed();
         self.save_session();
         if let Some(error) = saved.err().or_else(|| self.config_error.clone()) {
-            self.status
-                .push_str(&format!("; applied, saving failed: {error}"));
+            self.status.push(StatusLine::new(
+                "status_applied_save_failed",
+                &[("error", &error)],
+            ));
         }
         if let Err(error) = resumed {
-            self.status
-                .push_str(&format!("; applied, no audio: {error}"));
+            self.status.push(StatusLine::new(
+                "status_applied_no_audio",
+                &[("error", &error)],
+            ));
         }
     }
 }

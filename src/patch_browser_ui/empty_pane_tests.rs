@@ -11,7 +11,7 @@ fn painted(browser: &mut Browser, ctx: &egui::Context) -> Vec<String> {
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     output
         .shapes
@@ -200,7 +200,7 @@ fn brackets_step_through_listed_types_and_wrap() {
                 events: vec![event],
                 ..Default::default()
             },
-            |ui| browser.show(ui, None, "test"),
+            |ui| browser.show(ui, None, &"test".into()),
         ));
         (browser.preset, browser.results.len())
     };

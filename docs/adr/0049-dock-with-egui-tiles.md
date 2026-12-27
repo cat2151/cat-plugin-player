@@ -10,7 +10,7 @@
 - 設定エラーの帯・SMF 選択中の帯・各 browser・MML editor・help・command palette・plugin の GUI は tree の外のまま。
 - Library の tab だけ × を出さない。閉じた pane は ☰ の項目で開き、Library の横（再生欄は上、他は右）に分割して置く。本体窓の大きさは変えない。
 - key は今どおり窓全体で効き、pane の focus で絞らない。閉じた・tab の裏・畳んだ・別窓の pane は、その frame に本体窓で描かれなければ画面外の見えない Ui で描き、key を効かせる。
-- 配置は `%LOCALAPPDATA%\cat-plugin-player\layout-auto.toml` に audio-plugin-keyboard と同じ形式（`[root]`・`[[window]]`・`folded_tabs`）で、変化があれば 500ms ごとと終了時に書く。外から書き換えると次の poll で反映する。読めない文（`library` の無い配置を含む）は反映せず、Library pane に赤字で出す。読み書きは本体窓が出る起動だけで、読むのは `run_native` の creator。
+- 配置は `%LOCALAPPDATA%\cat-plugin-player\layout-auto.toml` に audio-plugin-keyboard と同じ形式（`[root]`・`[[window]]`・`folded_tabs`）で、変化があれば 500ms ごとと終了時に書く。外から書き換えると次の poll で反映する（配置の履歴・preset の一覧を開いている間はどちらも止める。ADR 0052・0053）。読めない文（`library` の無い配置を含む）は反映せず、Library pane に赤字で出す。読み書きは本体窓が出る起動だけで、読むのは `run_native` の creator。
 - `[main]` は書かず、読めば読めない文として扱う。本体窓の位置と大きさは今どおり `config.toml` の `[window.main]` だけで決める。
 - Analysis menu の右／下の切替えと `status.json` の `on_right` を消す。置き場所は配置が持ち、Analysis の中の並べ方は pane の幅で決める。
 
@@ -28,7 +28,7 @@
 
 - **audio-plugin-keyboard と同じく、key を focus の群の pane へ送る。** 上の使い勝手を変える。
 - **閉じた pane を開くとき本体窓を広げる（audio-plugin-keyboard）。** あちらは固定の大きさの pad と鍵盤を潰さないために広げる。この窓は大きさ可変で、固定の大きさの部品が無い。
-- **repl-plugin-player の `config.toml` の `[layout]` との切替え・配置の履歴。** 配置の出どころの機能で、dock の仕組みには要らない。
+- **repl-plugin-player の `config.toml` の `[layout]` との切替え。** 配置の出どころの機能で、dock の仕組みには要らない。配置の履歴と preset の一覧は当初ここで却下したが、[ADR 0052](0052-layout-history.md)・[ADR 0053](0053-layout-presets-in-repo-file.md) で入れた。
 - **E2E のために data dir を差し替える設定を本番に足す。** `dirs::config_local_dir` は Windows の known folder を読み、`LOCALAPPDATA` を差し替えても実 dir を指す。script が実データ dir を控えて戻すほうが小さい。
 
 ## 結果

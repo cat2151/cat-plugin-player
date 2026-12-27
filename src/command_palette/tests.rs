@@ -12,28 +12,25 @@ pub(super) fn key(key: Key, modifiers: Modifiers) -> Event {
 
 pub(super) fn commands() -> Vec<Command> {
     vec![
-        Command::new(
+        Command::named(
             "random-patch",
-            "Random patch",
-            "ランダムに音色を選択",
+            ["Random patch", "ランダムに音色を選択"],
             "音色 ランダム",
             "R",
             &[Key::R],
             true,
         ),
-        Command::new(
+        Command::named(
             "next-velocity",
-            "Next velocity",
-            "次のベロシティへ",
+            ["Next velocity", "次のベロシティへ"],
             "ベロシティ",
             "V",
             &[Key::V],
             true,
         ),
-        Command::new(
+        Command::named(
             "disabled-action",
-            "Disabled action",
-            "無効な操作",
+            ["Disabled action", "無効な操作"],
             "無効",
             "S",
             &[Key::S],
@@ -122,7 +119,7 @@ fn filtered_enter_dispatches_once_on_next_frame_without_enter_leaking() {
     frame(&ctx, vec![Event::Text("velocity".into())], true);
     assert!(frame(&ctx, vec![key(Key::Enter, Modifiers::NONE)], true).is_empty());
     assert!(!state(&ctx).open);
-    assert_eq!(state(&ctx).pending, Some("Next velocity"));
+    assert_eq!(state(&ctx).pending, Some("next-velocity"));
     let events = frame(&ctx, vec![], true);
     assert!(matches!(
         events.as_slice(),
@@ -234,7 +231,7 @@ fn dispatch_revalidates_current_command_availability() {
     save(
         &ctx,
         State {
-            pending: Some("Disabled action"),
+            pending: Some("disabled-action"),
             ..Default::default()
         },
     );
@@ -265,15 +262,14 @@ fn menu_commands_use_the_existing_prefix_dispatcher() {
         save(
             &ctx,
             State {
-                pending: Some("Menu command"),
+                pending: Some("menu-command"),
                 ..Default::default()
             },
         );
         let _ = crate::egui_frame::headless(ctx.run_pass(egui::RawInput::default(), |ctx| {
-            let commands = vec![Command::new(
+            let commands = vec![Command::named(
                 "menu-command",
-                "Menu command",
-                "メニュー操作",
+                ["Menu command", "メニュー操作"],
                 "",
                 "",
                 &keys,
@@ -312,7 +308,7 @@ fn extra_layout_pass_does_not_dispatch_early_or_replay_enter() {
         },
     ));
     assert_eq!(passes, 2);
-    assert_eq!(state(&ctx).pending, Some("Next velocity"));
+    assert_eq!(state(&ctx).pending, Some("next-velocity"));
     assert!(matches!(
         frame(&ctx, vec![], true).as_slice(),
         [Event::Key { key: Key::V, .. }]

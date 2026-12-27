@@ -2,6 +2,7 @@
 use crate::patch_browser_catalog::{Listing, Snapshot};
 use crate::patch_filter_store::Store;
 use crate::status::{BrowserFilter, PatchIdentity};
+use crate::status_line::StatusLine;
 use crate::{App, patch_browser_requests::Requests, patch_preparation::Preparation};
 use crate::{patch_browser_ui::RowTint, patch_catalog::Candidate};
 use cmrt_patch_select::FilterGroup;
@@ -315,7 +316,10 @@ impl App {
                                 candidate.path.display()
                             )
                         });
-                        self.status = format!("Browse patch failed: {target}{error}");
+                        self.status = StatusLine::new(
+                            "status_patch_failed",
+                            &[("error", &format!("{target}{error}"))],
+                        );
                     }
                 }
             }
@@ -338,13 +342,16 @@ impl App {
             let Some(installed) = installed else {
                 self.patch_browser.requests.failed_preparation();
                 self.drum_patch_finished(false);
-                self.status = "Browse patch failed: target plugin no longer available".into();
+                self.status = StatusLine::new("status_patch_plugin_gone", &[]);
                 return;
             };
             ticket.candidate.bundle_path = installed.bundle_path.clone().into();
-            self.status = format!(
-                "Preparing browse patch: {} — {}...",
-                ticket.candidate.plugin_name, ticket.candidate.display
+            self.status = StatusLine::new(
+                "status_patch_preparing",
+                &[
+                    ("plugin", &ticket.candidate.plugin_name),
+                    ("patch", &ticket.candidate.display),
+                ],
             );
             self.remember_preparation_target();
             self.patch_browser.preparation.start(ticket.candidate, ctx);

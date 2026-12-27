@@ -119,7 +119,7 @@ fn published_catalog_builds_every_surge_candidate() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cat-music-patterns/surge-xt-patch-catalog.json");
     let candidates = candidates(load_from(&path).unwrap()).unwrap();
-    assert_eq!(candidates.len(), 3008);
+    assert_eq!(candidates.len(), 3563);
     for candidate in &candidates {
         assert_eq!(candidate.plugin_id, SURGE_ID);
         assert!(

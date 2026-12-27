@@ -12,6 +12,33 @@ pub(crate) fn now() -> u64 {
         .as_secs()
 }
 
+/// The local time as `YYYY-MM-DD_hh-mm-ss`.
+pub(crate) fn local_timestamp() -> String {
+    #[repr(C)]
+    #[derive(Default)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        milliseconds: u16,
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetLocalTime(time: *mut SystemTime);
+    }
+    let mut t = SystemTime::default();
+    // GetLocalTime only writes into the caller-owned SYSTEMTIME and cannot fail.
+    unsafe { GetLocalTime(&mut t) };
+    format!(
+        "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
+        t.year, t.month, t.day, t.hour, t.minute, t.second
+    )
+}
+
 pub(crate) fn age(registered: u64, now: u64) -> String {
     if registered == 0 {
         return "?".into();

@@ -1,4 +1,5 @@
 //! Prepared state and its matching catalog notes cross the resident boundary together.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     cli::Browser,
@@ -6,6 +7,26 @@ use crate::{
     resident::{Offer, browser, log},
     resident_ipc::{Open, Selected, ToEditor},
 };
+
+/// A patch built into the plugin has a catalog path under the bundle that is no file, so the
+/// plugin itself is the file.
+fn source(
+    candidate: &crate::patch_catalog::Candidate,
+) -> Result<crate::patch_reference::Source, String> {
+    let path = candidate.path.clone();
+    let file = if path.starts_with(&candidate.bundle_path) {
+        candidate.bundle_path.clone()
+    } else if candidate.plugin_id == cmrt_core::DEXED_PLUGIN_ID {
+        cmrt_core::parse_cartridge_patch_path(path.to_str().ok_or("Patch path is not UTF-8")?)
+            .map_err(|e| e.to_string())?
+            .cartridge_path
+            .into()
+    } else {
+        path.clone()
+    };
+    Ok(crate::patch_reference::Source::Catalog { path, file })
+}
+
 struct Choice {
     browser: Browser,
     plugin: PluginKey,
@@ -27,7 +48,7 @@ impl App {
             match crate::drum_browser::kit_metadata(candidate, layer) {
                 Ok(kit) => Some(kit),
                 Err(error) => {
-                    self.status = error;
+                    self.status = error.into();
                     return;
                 }
             }
@@ -47,21 +68,7 @@ impl App {
             .ok_or_else(|| "target plugin no longer available".to_string())
             .and_then(|plugin| {
                 let name = Some(candidate.display.clone());
-                let file = if candidate.plugin_id == cmrt_core::DEXED_PLUGIN_ID {
-                    std::path::PathBuf::from(
-                        cmrt_core::parse_cartridge_patch_path(
-                            candidate.path.to_str().ok_or("Patch path is not UTF-8")?,
-                        )
-                        .map_err(|e| e.to_string())?
-                        .cartridge_path,
-                    )
-                } else {
-                    candidate.path.clone()
-                };
-                let source = crate::patch_reference::Source::Catalog {
-                    path: candidate.path.clone(),
-                    file,
-                };
+                let source = source(candidate)?;
                 self.offer(
                     Choice {
                         browser: Browser::Patch,
@@ -76,10 +83,10 @@ impl App {
             });
         log(format_args!("offer patch {label}: {result:?}"));
         match result {
-            Ok(()) => self.status = format!("Sending browse patch: {label}..."),
+            Ok(()) => self.status = StatusLine::new("status_patch_sending", &[("label", &label)]),
             Err(error) => {
                 self.patch_browser.requests.finish(false);
-                self.status = format!("Browse patch failed: {error}");
+                self.status = StatusLine::new("status_patch_failed", &[("error", &error)]);
             }
         }
     }
@@ -113,8 +120,8 @@ impl App {
             });
         log(format_args!("offer effect {label}: {result:?}"));
         self.status = match result {
-            Ok(()) => format!("Sending effect: {label}..."),
-            Err(error) => format!("Browse effect failed: {error}"),
+            Ok(()) => StatusLine::new("status_effect_sending", &[("label", &label)]),
+            Err(error) => StatusLine::new("status_effect_failed", &[("error", &error)]),
         };
     }
 
@@ -161,3 +168,7 @@ impl App {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "resident_offer_tests.rs"]
+mod tests;

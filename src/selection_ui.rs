@@ -1,5 +1,5 @@
 //! Access the other browser and optional full controls without showing the root on startup.
-use crate::{App, cli::Browser};
+use crate::{App, cli::Browser, i18n::t};
 use eframe::egui;
 
 pub(crate) enum Action {
@@ -15,20 +15,20 @@ pub(crate) fn toolbar(ui: &mut egui::Ui, enabled: bool, master: bool) -> Option<
     let mut action = None;
     egui::Panel::top("selection_navigation").show(ui, |ui| {
         ui.horizontal(|ui| {
-            if !master && ui.button("Patch browser").clicked() {
+            if !master && ui.button(t("selection_patch")).clicked() {
                 action = Some(Action::Patch);
             }
-            if ui.button("Effect browser").clicked() {
+            if ui.button(t("selection_effect")).clicked() {
                 action = Some(Action::Effect);
             }
-            if ui.button("Favorites / routing").clicked() {
+            if ui.button(t("selection_main")).clicked() {
                 action = Some(Action::Main);
             }
-            ui.label(if master {
-                "Master effects · close browser to save and return"
+            ui.label(t(if master {
+                "selection_master_hint"
             } else {
-                "Close browser to save and return"
-            });
+                "selection_hint"
+            }));
         });
     });
     action

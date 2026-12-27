@@ -47,12 +47,4 @@ impl PluginKind {
             _ => Self::Unknown,
         }
     }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Instrument => "Instrument",
-            Self::Effect => "Effect",
-            Self::Unknown => "Unknown",
-        }
-    }
 }

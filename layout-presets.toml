@@ -1,0 +1,48 @@
+# The layout presets, in the order the list shows them. An exe inside this repository
+# reads this file each time the list opens, so a change needs neither a build nor a restart.
+#
+# Each [[preset]] is a name and a layout in the form of layout-auto.toml
+# (%LOCALAPPDATA%\cat-plugin-player\): copy the text of that file here, with
+# [root] as [preset.root], [[window]] as [[preset.window]] and so on.
+# The views are "playback", "library", "routing" and "analysis"; "library" holds the
+# settings menu, so a preset without it does not read.
+# [preset.main] cannot be written: the main window's place is config.toml's.
+
+[[preset]]
+name = "最初の配置"
+[preset.root]
+column = [
+    { height = 220, view = "playback" },
+    { height = 580, row = [
+        { width = 880, view = "library" },
+        { width = 320, column = [
+            { height = 300, view = "routing" },
+            { height = 420, view = "analysis" },
+        ] },
+    ] },
+]
+
+[[preset]]
+name = "Library だけ"
+[preset.root]
+view = "library"
+
+[[preset]]
+name = "再生と Library"
+[preset.root]
+column = [{ height = 1, view = "playback" }, { height = 3, view = "library" }]
+
+[[preset]]
+name = "Library と Analysis"
+[preset.root]
+row = [{ width = 2, view = "library" }, { width = 1, view = "analysis" }]
+
+[[preset]]
+name = "全部を tab に"
+[preset.root]
+tabs = [
+    { view = "library", active = true },
+    { view = "playback" },
+    { view = "routing" },
+    { view = "analysis" },
+]

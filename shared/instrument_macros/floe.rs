@@ -1,4 +1,4 @@
-//! Floe 2.0.2 / state v30: macros 1-4, their destinations and the saved CC mappings.
+//! Floe state v30 (2.0.2) and v39 (2.0.9): macros 1-4, their destinations and the saved CC mappings.
 use super::Macro;
 #[cfg(test)]
 #[path = "floe_tests.rs"]
@@ -8,6 +8,11 @@ pub const ID: &str = "com.floe-audio.floe";
 pub const MACROS: usize = 4;
 /// Parameter id of `Macro 1`; macros 2-4 follow it.
 pub const FIRST_MACRO: u32 = 101;
+
+/// State versions whose byte layout was checked against Floe's `state_coding.cpp`.
+const VERSIONS: [u16; 2] = [30, 39];
+/// First version that saves the MPE switch (u8) and smoothing (u16).
+const ADDED_MPE: u16 = 31;
 
 /// Byte layout of one decoded state.
 pub struct State {
@@ -73,9 +78,14 @@ pub fn parse(state: &[u8]) -> Option<State> {
         data: state,
         position: 0,
     };
-    if r.u32()? != 0x2a491f93 || r.u16()? != 30 || r.u32()? != 0x00020002 {
+    if r.u32()? != 0x2a491f93 {
         return None;
     }
+    let version = r.u16()?;
+    if !VERSIONS.contains(&version) {
+        return None;
+    }
+    r.u32()?; // Floe's own version, which does not change the layout.
     for _ in 0..3 {
         match r.byte()? {
             1 => r.library_item()?,
@@ -139,6 +149,9 @@ pub fn parse(state: &[u8]) -> Option<State> {
         mappings.push((cc, id));
     }
     r.take(4)?; // Instance reset/keyswitch/seed configuration.
+    if version >= ADDED_MPE {
+        r.take(3)?;
+    }
     r.array()?; // Display name.
     r.array()?; // Display category.
     r.take(8)?; // Stable preset UUID.

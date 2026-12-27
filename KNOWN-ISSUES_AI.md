@@ -12,3 +12,11 @@
 - CC1 で回転の速さが変わるオルガンや電気ピアノ（Surge XT の `Rotary Blue`・`Glassy E-Piano`・`Trance Ground` など、Rotary Speaker と Osc Drift の計 35 音色）で、CC1 の sweep が止まったままになり、回転の速さの変化が聞けない（音程の揺れとして「音程が変わる音色」に数えている）
 - CC1 を上げても音程がほとんど変わらない音色なのに、CC1 の sweep が止まったままになることがある（TyrellN6 の osc2 の FM に CC1 がつながる約 60 音色。例: `Jazz Bass`。Surge XT の `Metallic`・`FM Bass 4` など FM の比と Frequency Shifter の 11 音色、Six Sines の `CZ to DX plus MS20` など 2 音色も同じ）
 - CC1 の sweep で音程がわずかに揺れて聞こえる音色がある（Vaporizer2 の `SY Sync`・`AR Dance With Me`、Apricot の `LD Bit of Brass`。10〜18 cent。Detune を音程の変化に数えていない。Glide の速さ・SoftSync・Sync・delay の時間なども数えていない）
+- 日本語表示でも、終了中に出る保存の overlay の見出し（Saving before exit）・件数の行・注意書きが英語のまま（進み具合の1行だけが日本語。shim/shutdown_overlay.cpp に直書き）
+- 日本語表示でも、Analysis の Correlation・Lissajous・Spectrum の見出しと tooltip が英語のまま（shared/ の3ファイルは兄弟 repo と共有）
+- 日本語表示でも、音色一覧の役割の欄の名前（ALL・Bass track・Etc / unknown など）が英語のまま（cmrt の catalog の名前をそのまま出している）
+- 日本語表示でも、エフェクト一覧のカテゴリ・種類の欄の名前（ALL・Space・Reverb など）が英語のまま（preset の分類名をそのまま出している）
+- 日本語表示でも、音色一覧・エフェクト一覧・ドラムキットの窓のタイトル（Browse patches・Browse effects・Drum kits）が英語のまま（cat-smf-editor がこの名前で窓を探す）
+- 日本語表示で起動すると、最初の画面が出るまでが日本語 font（meiryo.ttc）を読む分だけ遅れるかもしれない（時間は測っていない）
+- 日本語表示でも、状態欄や上の赤い帯に出るエラーの理由の部分（「音色を切り替えられない: 」の後ろの OS・plugin・cmrt が返す文）が英語のまま
+- Surge XT 1.3.4 や Floe 2.0.2 で保存した Favorite を今の版で開くと、同じ音色が別の Favorite としてもう1件増えることがある（今の版が state を新しい形式で保存し直すため。版をまたぐ比較はしない）

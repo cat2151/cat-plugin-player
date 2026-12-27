@@ -7,6 +7,7 @@ pub(super) fn run() -> eframe::Result {
     let main_reached_ms = main_reached::since_process_creation_ms();
     let reached_at = SystemTime::now();
     let cli = cli::Cli::parse();
+    crate::i18n::choose(cli.lang);
     if cli.default_drum_kit {
         return crate::default_drum_kit::run().map_err(|e| eframe::Error::AppCreation(e.into()));
     }

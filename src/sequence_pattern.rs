@@ -40,12 +40,13 @@ impl SequencePattern {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Off => "Stopped",
-            Self::Steps => "4 notes",
+            Self::Off => crate::i18n::t("sequence_pattern_off"),
+            Self::Steps => crate::i18n::t("sequence_pattern_steps"),
+            // Chord names read the same in both languages.
             Self::GuitarArpeggio => "Em7(add11)",
             Self::Csus4CArpeggio => "Csus4-C",
             Self::Fmaj7G6Arpeggio => "FM7-G6",
-            Self::Custom => "MML / Chord",
+            Self::Custom => crate::i18n::t("sequence_pattern_custom"),
         }
     }
 

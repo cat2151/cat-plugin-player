@@ -6,9 +6,18 @@ pub(crate) fn state(
     macros: [(&str, u8); 4],
     mappings: &[(u8, u32)],
 ) -> Vec<u8> {
+    versioned(30, values, macros, mappings)
+}
+
+fn versioned(
+    version: u16,
+    values: &[(u32, f32)],
+    macros: [(&str, u8); 4],
+    mappings: &[(u8, u32)],
+) -> Vec<u8> {
     let mut b = Vec::new();
     b.extend_from_slice(&0x2a491f93u32.to_le_bytes());
-    b.extend_from_slice(&30u16.to_le_bytes());
+    b.extend_from_slice(&version.to_le_bytes());
     b.extend_from_slice(&0x00020002u32.to_le_bytes());
     for _ in 0..3 {
         b.extend_from_slice(&[0, 0]); // No instrument, no velocity-curve points.
@@ -38,7 +47,11 @@ pub(crate) fn state(
         b.push(*cc);
         b.extend_from_slice(&id.to_le_bytes());
     }
-    b.extend_from_slice(&[0; 20]); // Config, display name/category, UUID.
+    b.extend_from_slice(&[0; 4]); // Config.
+    if version >= 31 {
+        b.extend_from_slice(&[0, 30, 0]); // MPE off, 30 ms smoothing.
+    }
+    b.extend_from_slice(&[0; 16]); // Display name/category, UUID.
     b.push(0);
     b
 }
@@ -84,6 +97,22 @@ fn macros_with_destinations_carry_names_values_and_ccs() {
             (4, Some(0.5), false, None, vec![]),
         ]
     );
+}
+
+#[test]
+fn reads_both_checked_state_versions_only() {
+    let i = Instrument::of("CLAP", "com.floe-audio.floe").unwrap();
+    let macros = [("", 1), ("", 0), ("", 0), ("", 0)];
+    let routed = |version| {
+        i.routed(
+            "CLAP",
+            &versioned(version, &[(101, 0.5)], macros, &[(1, 101)]),
+        )
+        .map(|m| (m.len(), m[0].position, m[0].ccs.clone()))
+    };
+    assert_eq!(routed(30), Some((1, Some(0.5), vec![1])));
+    assert_eq!(routed(39), routed(30));
+    assert_eq!(routed(40), None);
 }
 
 #[test]

@@ -2,7 +2,9 @@
 use crate::{
     App,
     effect_browser::EffectBrowser,
-    patch_browser_ui::{editing_text, navigation, pane},
+    i18n::{render, t},
+    patch_browser_ui::{editing_text, fitted, navigation, pane},
+    status_line::StatusLine,
 };
 use eframe::egui::{self, Color32, Key};
 
@@ -14,9 +16,9 @@ pub(crate) struct View<'a> {
     pub taken: Vec<String>,
     pub loading: bool,
     pub busy: bool,
-    pub status: &'a str,
+    pub status: &'a StatusLine,
     /// Success text, so words in a preset name are not read as failures.
-    pub success: Option<String>,
+    pub success: Option<StatusLine>,
 }
 
 impl App {
@@ -52,10 +54,12 @@ impl App {
             loading: self.effect_catalog.loading(),
             busy: self.effect_browser.desired.is_some() || self.effect_preparation.busy(),
             status: &self.status,
-            success: self
-                .effect_browser
-                .applied_in_target()
-                .map(|applied| format!("Browse effect: {}", applied.preset.display)),
+            success: self.effect_browser.applied_in_target().map(|applied| {
+                StatusLine::new(
+                    "status_effect_applied",
+                    &[("preset", &applied.preset.display)],
+                )
+            }),
         };
         let master = self.selecting_master();
         let mut builder = egui::ViewportBuilder::default()
@@ -143,9 +147,9 @@ impl EffectBrowser {
         status_panel(ui, view);
         egui::CentralPanel::default().show(ui, |ui| {
             if view.loading {
-                ui.label("Preparing effect catalog...");
+                ui.label(t("effect_preparing_catalog"));
             } else if self.candidates.is_empty() {
-                ui.label("No installed CLAP effect presets were found.");
+                ui.label(t("effect_none_installed"));
             } else {
                 self.toolbar(ui, view);
                 self.panes(ui, view);
@@ -168,30 +172,31 @@ impl EffectBrowser {
         ui.horizontal(|ui| {
             let height = 24.0;
             let target_width = 220.0_f32.min(ui.available_width() * 0.35);
-            let random_width = 62.0;
-            let solo_width = 84.0;
+            let random_width = fitted(ui, t("patch_random"), 62.0);
+            let solo_width = fitted(ui, t("patch_solo_mute"), 84.0);
             let search_width = (ui.available_width()
                 - target_width
                 - random_width
                 - solo_width
                 - 3.0 * ui.spacing().item_spacing.x)
                 .max(1.0);
-            changed = ui
-                .add_sized(
-                    [search_width, height],
-                    egui::TextEdit::singleline(&mut self.query)
-                        .id(egui::Id::unique("effect_browser_search"))
-                        .hint_text("Search: hall -plate / surge")
-                        .desired_width(search_width),
-                )
-                .changed();
+            let search = ui.add_sized(
+                [search_width, height],
+                egui::TextEdit::singleline(&mut self.query)
+                    .id(egui::Id::unique("effect_browser_search"))
+                    .hint_text(t("effect_search_hint"))
+                    .desired_width(search_width),
+            );
+            changed = search.changed();
             let label = |target: Option<i32>| {
                 target
                     .and_then(|id| {
                         let at = view.slots.iter().position(|(slot, _)| *slot == id)?;
-                        Some(format!("Replace {}: {}", at + 1, view.slots[at].1))
+                        let slot = (at + 1).to_string();
+                        let name = &view.slots[at].1;
+                        Some(render("effect_replace", &[("slot", &slot), ("name", name)]))
                     })
-                    .unwrap_or_else(|| "Add new effect".into())
+                    .unwrap_or_else(|| t("effect_add_new").into())
             };
             egui::ComboBox::from_id_salt("effect_browser_target")
                 .width(target_width)
@@ -203,30 +208,41 @@ impl EffectBrowser {
                     }
                 })
                 .response
-                .on_hover_text("Slot the selected preset is loaded into");
-            if ui
-                .add_sized([solo_width, height], egui::Button::new("Solo/Mute"))
-                .on_hover_text("Open Solo/Mute overlay (M)")
-                .clicked()
-            {
+                .on_hover_text(t("effect_target_tip"));
+            let solo = ui
+                .add_sized(
+                    [solo_width, height],
+                    egui::Button::new(t("patch_solo_mute")),
+                )
+                .on_hover_text(t("effect_solo_mute_tip"));
+            if solo.clicked() {
                 self.solo_draft = Some(self.query.clone());
             }
-            if ui
+            let random = ui
                 .add_enabled_ui(!self.results.is_empty(), |ui| {
-                    ui.add_sized([random_width, height], egui::Button::new("Random"))
+                    ui.add_sized([random_width, height], egui::Button::new(t("patch_random")))
                 })
                 .inner
-                .on_hover_text("Choose a random effect from the filtered results (R)")
-                .clicked()
-            {
+                .on_hover_text(t("effect_random_tip"));
+            if random.clicked() {
                 self.select_random();
             }
+            #[cfg(test)]
+            ui.ctx().data_mut(|data| {
+                data.insert_temp(
+                    egui::Id::unique("effect_browser_toolbar"),
+                    [search.rect, solo.rect, random.rect],
+                )
+            });
         });
         if changed {
             self.filter(true);
         }
         if let Some(error) = &self.error {
-            ui.colored_label(Color32::YELLOW, format!("Invalid search: {error}"));
+            ui.colored_label(
+                Color32::YELLOW,
+                render("patch_invalid_search", &[("error", error)]),
+            );
         }
     }
 
@@ -241,20 +257,22 @@ impl EffectBrowser {
             egui::Rect::from_min_size(left.min, egui::vec2(left.width(), category_height));
         let kind = egui::Rect::from_min_max(egui::pos2(left.min.x, category.max.y + gap), left.max);
         let mut chosen = None;
-        pane(ui, category, "Category", |ui| {
+        pane(ui, category, t("effect_pane_category"), |ui| {
             chosen = choice(ui, "effect_categories", &self.categories, self.category);
         });
         if let Some(index) = chosen {
             self.choose_category(index);
         }
         let mut chosen = None;
-        pane(ui, kind, "Kind", |ui| {
+        pane(ui, kind, t("effect_pane_kind"), |ui| {
             chosen = choice(ui, "effect_kinds", &self.kinds, self.kind);
         });
         if let Some(index) = chosen {
             self.choose_kind(index);
         }
-        pane(ui, right, "Effects", |ui| self.rows(ui, view));
+        pane(ui, right, t("effect_pane_effects"), |ui| {
+            self.rows(ui, view)
+        });
         ui.advance_cursor_after_rect(area);
     }
 
@@ -330,14 +348,16 @@ fn choice(ui: &mut egui::Ui, id: &str, names: &[String], current: usize) -> Opti
 /// Loading progress and failures; ordinary success needs no footer.
 fn status_panel(ui: &mut egui::Ui, view: &View) {
     let ctx = &ui.ctx().clone();
-    let progress = ["Preparing effect:", "Loading effect:"]
-        .iter()
-        .any(|prefix| view.status.starts_with(prefix));
+    let progress = view
+        .status
+        .key()
+        .is_some_and(|key| ["status_effect_preparing", "status_effect_loading"].contains(&key));
+    let english = view.status.english();
     let message = view
         .success
-        .as_deref()
-        .and_then(|success| view.status.strip_prefix(success))
-        .unwrap_or(view.status)
+        .as_ref()
+        .and_then(|success| english.strip_prefix(success.english()))
+        .unwrap_or(english)
         .to_ascii_lowercase();
     let warning = !progress
         && ["failed", "unavailable", "error", "no audio"]
@@ -346,15 +366,16 @@ fn status_panel(ui: &mut egui::Ui, view: &View) {
     if !view.busy && !warning {
         return;
     }
-    crate::japanese_font::add_for_text(ctx, view.status);
+    let status = view.status.as_str();
+    crate::japanese_font::add_for_text(ctx, status);
     egui::Panel::bottom("effect_browser_status").show(ui, |ui| {
         let text = if warning {
-            egui::RichText::new(view.status).color(Color32::YELLOW)
+            egui::RichText::new(status).color(Color32::YELLOW)
         } else {
-            egui::RichText::new(view.status)
+            egui::RichText::new(status)
         };
         ui.add(egui::Label::new(text).truncate())
-            .on_hover_text(view.status);
+            .on_hover_text(status);
     });
 }
 

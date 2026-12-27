@@ -278,7 +278,7 @@ fn retained_round_trip(app: &mut App, surge: &crate::config::PluginKey, state: &
 }
 
 pub(super) fn edited_state(state: &[u8], vst: bool) -> Vec<u8> {
-    let (xml, tail) = super::super::parts(state, vst).unwrap();
+    let (xml, tail) = crate::surge_macros::parts(state, vst).unwrap();
     let xml = std::str::from_utf8(xml).unwrap();
     let from = "<a_osc1_pitch type=\"2\" value=\"0.00000000000000\"";
     assert!(xml.contains(from));

@@ -1,4 +1,5 @@
 //! `?` / F1 keybind overlay, one per window; while open it takes every key.
+use crate::i18n::t;
 use crate::patch_browser_ui::{editing_text, row_colors};
 use eframe::egui::{self, Event, Key};
 
@@ -19,111 +20,132 @@ pub(crate) enum Page {
     DrumLive,
 }
 
-/// A function's binds share one color; the colors alone mark the groups.
-type Group = &'static [(&'static str, &'static str)];
+/// The keys of a bind: as typed, or words the catalog translates.
+#[derive(Clone, Copy)]
+enum Keys {
+    Typed(&'static str),
+    Words(&'static str),
+}
+
+use Keys::{Typed, Words};
+
+impl Keys {
+    fn text(self) -> &'static str {
+        match self {
+            Typed(keys) => keys,
+            Words(key) => t(key),
+        }
+    }
+}
+
+/// A function's binds share one color; the colors alone mark the groups. Each bind's words are a
+/// catalog key.
+type Group = &'static [(Keys, &'static str)];
 
 const MOVE: Group = &[
-    ("h j k l  ← ↓ ↑ →", "移動"),
-    ("PgUp  PgDn", "10行"),
-    ("Home  End", "先頭 / 末尾"),
-    ("数字 → 移動", "回数"),
+    (Typed("h j k l  ← ↓ ↑ →"), "help_move"),
+    (Typed("PgUp  PgDn"), "help_ten_rows"),
+    (Typed("Home  End"), "help_first_last"),
+    (Words("help_keys_count"), "help_count"),
 ];
 
 const DRUM: &[Group] = &[
     &[
-        ("h / ←   l / →", "Kit / Note focus"),
-        ("j k / ↓ ↑", "1行移動"),
-        ("PgUp PgDn", "10行・端で停止"),
-        ("Home End", "先頭 / 末尾"),
+        (Typed("h / ←   l / →"), "help_drum_focus"),
+        (Typed("j k / ↓ ↑"), "help_one_row"),
+        (Typed("PgUp PgDn"), "help_ten_rows_stop"),
+        (Typed("Home End"), "help_first_last"),
     ],
     &[
-        ("Space (Kit)", "ロード・全note一周"),
-        ("Space (Note)", "単音試聴・重いkitもロード"),
-        ("Shift+Space (Note)", "全note一周"),
-        ("V", "Velocity loop"),
-        ("P", "試聴停止（残響は鳴り切る場合あり）"),
+        (Typed("Space (Kit)"), "help_load_cycle"),
+        (Typed("Space (Note)"), "help_note_audition"),
+        (Typed("Shift+Space (Note)"), "help_cycle"),
+        (Typed("V"), "help_velocity_loop"),
+        (Typed("P"), "help_stop_preview_tail"),
     ],
     &[
-        ("/ (Kit)", "検索編集"),
-        ("Enter / Esc (検索)", "確定 / queryを戻す"),
-        ("Enter / Esc", "適用済みkitを保持して閉じる"),
-        ("Ctrl+Shift+P", "コマンドパレット"),
+        (Typed("/ (Kit)"), "help_edit_search"),
+        (Words("help_keys_search_confirm"), "help_confirm_revert"),
+        (Typed("Enter / Esc"), "help_keep_kit_close"),
+        (Typed("Ctrl+Shift+P"), "help_palette"),
     ],
 ];
 
 const DRUM_SELECT: &[Group] = &[
     &[
-        ("h j k l", "Kit / Note"),
-        ("PgUp PgDn", "10行"),
-        ("Home End", "先頭 / 末尾"),
+        (Typed("h j k l"), "help_kit_note"),
+        (Typed("PgUp PgDn"), "help_ten_rows"),
+        (Typed("Home End"), "help_first_last"),
     ],
     &[
-        ("Space", "試聴"),
-        ("V", "Velocity"),
-        ("P", "試聴停止"),
-        ("/", "検索"),
+        (Typed("Space"), "help_preview"),
+        (Typed("V"), "help_velocity"),
+        (Typed("P"), "help_stop_preview"),
+        (Typed("/"), "help_search"),
     ],
-    &[("Ctrl+Shift+P", "コマンドパレット")],
+    &[(Typed("Ctrl+Shift+P"), "help_palette")],
 ];
 
-const DRUM_LIVE: &[Group] = &[DRUM[0], &[("Space (Kit)", "キットを読み込む")], DRUM[2]];
+const DRUM_LIVE: &[Group] = &[DRUM[0], &[(Typed("Space (Kit)"), "help_load_kit")], DRUM[2]];
 
 const LIBRARY: Group = &[
-    ("Ctrl+Shift+P", "コマンドパレット"),
-    ("L", "Favorites / History / Plugins"),
-    ("D", "Settings メニュー"),
-    ("A", "解析表示メニュー"),
+    (Typed("Ctrl+Shift+P"), "help_palette"),
+    (Typed("L"), "help_library_tabs"),
+    (Typed("D"), "help_settings_menu"),
+    (Typed("A"), "help_analysis_menu"),
 ];
 
 const PANES: Group = &[
-    ("F6  Shift+F6", "Pane 移動"),
-    ("Ctrl+F6", "Pane 折りたたみ"),
-    ("Ctrl+Shift+F6", "折りたたみ検索"),
+    (Typed("F6  Shift+F6"), "help_pane_move"),
+    (Typed("Ctrl+F6"), "help_pane_fold"),
+    (Typed("Ctrl+Shift+F6"), "help_fold_finder"),
 ];
 
 const SETTINGS: &[Group] = &[
     &[
-        ("O", "お気に入りの並べ替え"),
-        ("N", "お気に入りを plugin 名順に"),
-        ("D", "重複 plugin は CLAP だけ"),
-        ("Y", "plugin 再スキャン"),
-        ("R", "patch catalog 再構築"),
-        ("P  T  A", "閉じた Playback / Routing / Analysis を開く"),
+        (Typed("O"), "help_sort_favorites"),
+        (Typed("N"), "help_favorites_by_name"),
+        (Typed("D"), "help_clap_only"),
+        (Typed("Y"), "help_rescan"),
+        (Typed("R"), "help_rebuild_catalog"),
+        (Typed("P  T  A"), "help_reopen_panes"),
+        (Typed("L"), "help_layout_presets"),
+        (Typed("H"), "help_layout_history"),
     ],
-    &[("Esc", "メニューを閉じる")],
+    &[(Typed("Esc"), "help_close_menu")],
 ];
 
 const ANALYSIS: &[Group] = &[
     &[
-        ("A", "解析ラベル"),
-        ("C", "表示周期数"),
-        ("Z", "トリガー"),
-        ("G", "赤ガイド"),
+        (Typed("A"), "help_analysis_labels"),
+        (Typed("C"), "help_cycles"),
+        (Typed("Z"), "help_trigger"),
+        (Typed("G"), "help_red_guide"),
     ],
-    &[("Esc", "メニューを閉じる")],
+    &[(Typed("Esc"), "help_close_menu")],
 ];
 
 const MAIN: &[Group] = &[
     &[
-        ("Space", "再生 / 停止"),
-        ("S", "次の Sequence"),
-        ("V", "次の Velocity"),
-        ("W", "次の CC1 modulation"),
-        ("I", "MML"),
-        ("M", "Macro 全部 sweep / -"),
+        (Typed("Space"), "help_play_stop"),
+        (Typed("S"), "help_next_sequence"),
+        (Typed("V"), "help_next_velocity"),
+        (Typed("W"), "help_next_cc1"),
+        (Typed("I"), "help_mml"),
+        (Typed("M"), "help_macro_sweep"),
     ],
     &[
-        ("T", "音色一覧"),
-        ("G", "Drum kits（通常モード）"),
-        ("R", "ランダム（音色一覧の絞り込み内）"),
-        ("F", "お気に入りに追加"),
-        ("/", "絞り込み"),
+        (Typed("T"), "help_patches"),
+        (Typed("G"), "help_drum_kits"),
+        (Typed("R"), "help_random_in_filter"),
+        (Typed("F"), "help_add_favorite"),
+        (Typed("/"), "help_filter"),
     ],
     &[
-        ("E  X", "エフェクト一覧"),
-        ("B", "バイパス"),
-        ("U", "楽器 UI 表示 / 非表示"),
-        ("O → a–z", "エフェクト UI 切替（1つなら O のみ）"),
+        (Typed("E  X"), "help_effects"),
+        (Typed("B"), "help_bypass"),
+        (Typed("U"), "help_instrument_ui"),
+        (Typed("O → a–z"), "help_effect_ui"),
     ],
     LIBRARY,
     PANES,
@@ -131,45 +153,51 @@ const MAIN: &[Group] = &[
 
 const SMF: &[Group] = &[
     &[
-        ("T", "音色一覧"),
-        ("G", "Drum kits（通常モード）"),
-        ("F", "お気に入りに追加"),
-        ("/", "絞り込み"),
+        (Typed("T"), "help_patches"),
+        (Typed("G"), "help_drum_kits"),
+        (Typed("F"), "help_add_favorite"),
+        (Typed("/"), "help_filter"),
     ],
     &[
-        ("E  X", "エフェクト一覧"),
-        ("B", "バイパス"),
-        ("U", "楽器 UI 表示 / 非表示"),
-        ("O → a–z", "エフェクト UI 切替（1つなら O のみ）"),
+        (Typed("E  X"), "help_effects"),
+        (Typed("B"), "help_bypass"),
+        (Typed("U"), "help_instrument_ui"),
+        (Typed("O → a–z"), "help_effect_ui"),
     ],
     LIBRARY,
     PANES,
-    &[("Esc  Q", "保存して戻る")],
+    &[(Typed("Esc  Q"), "help_save_return")],
 ];
 
 const PATCH: &[Group] = &[
-    &[("Ctrl+Shift+P", "コマンドパレット")],
+    &[(Typed("Ctrl+Shift+P"), "help_palette")],
     MOVE,
     &[
-        ("R  右クリック", "ランダム"),
-        ("Space", "重い音色を読む"),
-        ("Enter  Esc", "閉じる"),
+        (Words("help_keys_random"), "help_random"),
+        (Typed("Space"), "help_load_heavy"),
+        (Typed("Enter  Esc"), "help_close"),
     ],
     &[
-        ("/", "検索"),
-        ("M", "Solo / Mute（a-z Solo, Shift+A-Z Mute）"),
-        ("W", "列幅"),
+        (Typed("/"), "help_search"),
+        (Typed("M"), "help_solo_mute"),
+        (Typed("W"), "help_column_width"),
     ],
-    &[("[  ]", "前 / 次の Type")],
-    &[("F", "お気に入りに追加")],
+    &[(Typed("[  ]"), "help_prev_next_type")],
+    &[(Typed("F"), "help_add_favorite")],
 ];
 
 const EFFECT: &[Group] = &[
-    &[("Ctrl+Shift+P", "コマンドパレット")],
+    &[(Typed("Ctrl+Shift+P"), "help_palette")],
     MOVE,
-    &[("R", "ランダム"), ("Enter  Esc", "閉じる")],
-    &[("/", "検索"), ("W", "列幅")],
-    &[("F", "お気に入りに追加")],
+    &[
+        (Typed("R"), "help_random"),
+        (Typed("Enter  Esc"), "help_close"),
+    ],
+    &[
+        (Typed("/"), "help_search"),
+        (Typed("W"), "help_column_width"),
+    ],
+    &[(Typed("F"), "help_add_favorite")],
 ];
 
 fn id(ctx: &egui::Context) -> egui::Id {
@@ -244,10 +272,10 @@ pub(crate) fn show(ctx: &egui::Context, page: Page) {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 match page {
                     Page::Settings => {
-                        ui.heading("Settings");
+                        ui.heading(t("help_heading_settings"));
                     }
                     Page::Analysis => {
-                        ui.heading("Analysis display settings");
+                        ui.heading(t("help_heading_analysis"));
                     }
                     _ => {}
                 }
@@ -257,13 +285,13 @@ pub(crate) fn show(ctx: &egui::Context, page: Page) {
                         for (slot, binds) in groups.iter().enumerate() {
                             let color = row_colors::color(slot, dark);
                             for (keys, words) in *binds {
-                                ui.label(egui::RichText::new(*keys).monospace().color(color));
-                                ui.label(*words);
+                                ui.label(egui::RichText::new(keys.text()).monospace().color(color));
+                                ui.label(t(words));
                                 ui.end_row();
                             }
                         }
                     });
-                ui.weak("? F1 Esc : 閉じる");
+                ui.weak(t("help_footer"));
             });
         });
 }

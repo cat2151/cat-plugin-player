@@ -107,40 +107,53 @@ impl App {
     }
 
     fn browse_controls(&mut self, ui: &mut egui::Ui) {
-        ui.group(|ui| {
-            if !self.drum_kit_active()
-                && ui
-                    .add_enabled(
-                        self.can_open_drums() && !self.drum_browser.open,
-                        egui::Button::new("Drum kits (G)"),
-                    )
-                    .clicked()
-            {
-                self.open_drum_browser();
-            }
-            if ui
-                .add_enabled(
-                    !self.mml_input.open && !self.patch_browser.open,
-                    egui::Button::new("Browse patches"),
-                )
-                .on_hover_text(
-                    "Open patch browser (T)
-R: random patch from its filtered results",
-                )
-                .clicked()
-            {
-                self.open_patch_browser();
-            }
-            if ui
-                .add_enabled(
-                    !self.mml_input.open && !self.effect_browser.open,
-                    egui::Button::new("Browse effects"),
-                )
-                .on_hover_text("Open effect browser (E / X)")
-                .clicked()
-            {
-                self.open_effect_browser();
-            }
-        });
+        let drums =
+            (!self.drum_kit_active()).then_some(self.can_open_drums() && !self.drum_browser.open);
+        let patches = !self.mml_input.open && !self.patch_browser.open;
+        let effects = !self.mml_input.open && !self.effect_browser.open;
+        match browse_buttons(ui, drums, patches, effects) {
+            Some(Browse::Drums) => self.open_drum_browser(),
+            Some(Browse::Patches) => self.open_patch_browser(),
+            Some(Browse::Effects) => self.open_effect_browser(),
+            None => (),
+        }
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Browse {
+    Drums,
+    Patches,
+    Effects,
+}
+
+/// Each `bool` enables its button; `drums` is `None` while a drum kit plays, whose row opens kits.
+pub(crate) fn browse_buttons(
+    ui: &mut egui::Ui,
+    drums: Option<bool>,
+    patches: bool,
+    effects: bool,
+) -> Option<Browse> {
+    use crate::i18n::t;
+    let mut asked = None;
+    ui.group(|ui| {
+        if let Some(enabled) = drums
+            && (ui.add_enabled(enabled, egui::Button::new(t("playback_drum_kits")))).clicked()
+        {
+            asked = Some(Browse::Drums);
+        }
+        if (ui.add_enabled(patches, egui::Button::new(t("playback_patches"))))
+            .on_hover_text(t("playback_patches_tip"))
+            .clicked()
+        {
+            asked = Some(Browse::Patches);
+        }
+        if (ui.add_enabled(effects, egui::Button::new(t("playback_effects"))))
+            .on_hover_text(t("playback_effects_tip"))
+            .clicked()
+        {
+            asked = Some(Browse::Effects);
+        }
+    });
+    asked
 }

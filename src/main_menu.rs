@@ -49,10 +49,12 @@ impl Menu {
 
     pub(crate) fn button(self, ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
         let hover = match self {
-            Self::Settings => "Settings (D)",
-            Self::Analysis => "Analysis display settings (A)",
+            Self::Settings => "menu_settings",
+            Self::Analysis => "menu_analysis",
         };
-        let response = ui.add(crate::hamburger::button()).on_hover_text(hover);
+        let response = ui
+            .add(crate::hamburger::button())
+            .on_hover_text(crate::i18n::t(hover));
         if response.clicked() {
             egui::Popup::toggle_id(ui.ctx(), self.id());
         }
@@ -72,7 +74,7 @@ impl Menu {
                 }
                 contents(ui);
                 ui.separator();
-                if ui.button("Help (? / F1)").clicked() {
+                if ui.button(crate::i18n::t("menu_help")).clicked() {
                     crate::help_overlay::open(ui.ctx(), self.help_page());
                 }
             });

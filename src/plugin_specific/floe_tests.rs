@@ -160,7 +160,7 @@ fn saved_floe_snapshots_keep_two_patterns() {
     let entries: Vec<_> = library
         .entries
         .iter()
-        .filter(|e| e.plugin.id == plugin().id)
+        .filter(|e| e.plugin.id == plugin().id && !e.name.contains("Taiko"))
         .collect();
     assert!(!entries.is_empty());
     let first = library.state(&config, &entries[0].id).unwrap();

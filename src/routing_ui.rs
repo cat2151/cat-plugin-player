@@ -3,6 +3,7 @@ use crate::App;
 use eframe::egui;
 
 pub(crate) mod effect_ui;
+mod row;
 
 impl App {
     pub(crate) fn routing_panel(&mut self, ui: &mut egui::Ui) {
@@ -38,134 +39,53 @@ impl App {
             .show(ui, |ui| {
                 // Text selection competes with dragging the routing handles.
                 ui.style_mut().interaction.selectable_labels = false;
-                ui.label(self.routing_label());
-                if !busy && self.effect_id().is_some() {
-                    let mut bypass = self.effect_bypassed;
-                    if ui
-                        .checkbox(&mut bypass, "Bypass effects")
-                        .on_hover_text("Toggle bypass (B)")
-                        .changed()
-                    {
-                        set_bypass = Some(bypass);
-                    }
+                let bypass = (!busy && self.effect_id().is_some()).then_some(self.effect_bypassed);
+                if let Some(bypass) = row::header(ui, &self.routing_label(), bypass) {
+                    set_bypass = Some(bypass);
                 }
                 for instance in &self.instances {
-                    if self.selecting_master()
-                        && instance.kind != crate::plugin_list::PluginKind::Effect
-                    {
+                    let effect = instance.kind == crate::plugin_list::PluginKind::Effect;
+                    if self.selecting_master() && !effect {
                         continue;
                     }
+                    let last = (self.favorites.active.iter())
+                        .find(|(id, _)| *id == instance.id)
+                        .and_then(|(_, favorite_id)| {
+                            (self.favorites.library.entries.iter()).find(|f| &f.id == favorite_id)
+                        })
+                        .map(|favorite| (favorite.favorite, favorite.name.as_str()));
+                    let ui_visible = self.host.ui_is_visible(instance.id);
+                    let data = row::Row {
+                        id: instance.id,
+                        kind: instance.kind,
+                        label: &instance.label,
+                        bypassed: self.effect_bypassed && effect,
+                        last,
+                        ui_visible,
+                        busy,
+                        restoring: self.restoring,
+                        can_favorite: self.favorites.error.is_none(),
+                    };
+                    let icons = &mut self.plugin_icons;
+                    let config = &self.config_path;
                     let group = ui.group(|ui| {
-                        ui.horizontal(|ui| {
-                            if instance.kind == crate::plugin_list::PluginKind::Effect {
-                                let handle = ui
-                                    .add_enabled(
-                                        !busy && !self.restoring,
-                                        egui::Button::new("::")
-                                            .sense(egui::Sense::drag())
-                                            .min_size(egui::vec2(
-                                                28.0,
-                                                ui.spacing().interact_size.y,
-                                            )),
-                                    )
-                                    .on_hover_cursor(egui::CursorIcon::Grab)
-                                    .on_hover_text("Drag vertically to reorder effects");
-                                handle.dnd_set_drag_payload(instance.id);
-                            }
-                            self.plugin_icons
-                                .draw(ui, &instance.plugin, &self.config_path);
-                            let bypassed = self.effect_bypassed
-                                && instance.kind == crate::plugin_list::PluginKind::Effect;
-                            let color = if bypassed {
-                                ui.visuals().weak_text_color()
-                            } else {
-                                instance.kind.color(ui.visuals().dark_mode)
-                            };
-                            let mut heading = egui::text::LayoutJob::default();
-                            heading.append(
-                                &format!("{}: ", instance.kind.label()),
-                                0.0,
-                                egui::TextFormat {
-                                    color,
-                                    ..Default::default()
-                                },
-                            );
-                            heading.append(
-                                &format!(
-                                    "{}{}",
-                                    instance.label,
-                                    if bypassed { " (Bypassed)" } else { "" }
-                                ),
-                                0.0,
-                                egui::TextFormat {
-                                    color: if bypassed {
-                                        color
-                                    } else {
-                                        ui.visuals().text_color()
-                                    },
-                                    ..Default::default()
-                                },
-                            );
-                            ui.add(egui::Label::new(heading).wrap());
-                        });
-                        if let Some((_, favorite_id)) = self
-                            .favorites
-                            .active
-                            .iter()
-                            .find(|(id, _)| *id == instance.id)
-                            && let Some(favorite) = self
-                                .favorites
-                                .library
-                                .entries
-                                .iter()
-                                .find(|f| &f.id == favorite_id)
-                        {
-                            ui.label(format!(
-                                "Last {}: {}",
-                                if favorite.favorite {
-                                    "favorite"
-                                } else {
-                                    "history"
-                                },
-                                favorite.name
-                            ));
-                        }
-                        ui.horizontal_wrapped(|ui| {
-                            if ui
-                                .add_enabled(
-                                    !busy && !self.restoring && self.favorites.error.is_none(),
-                                    egui::Button::new("★ Add favorite"),
-                                )
-                                .clicked()
-                            {
-                                add_favorite = Some(instance.id);
-                            }
-                            let ui_visible = self.host.ui_is_visible(instance.id);
-                            let toggle = ui.button(if ui_visible { "Hide UI" } else { "Show UI" });
-                            let toggle =
-                                if instance.kind == crate::plugin_list::PluginKind::Instrument {
-                                    toggle.on_hover_text("Show / hide instrument UI (U)")
-                                } else {
-                                    toggle.on_hover_text(
-                                        "Effect UI: O (choose an effect when multiple are loaded)",
-                                    )
-                                };
-                            if toggle.clicked() {
-                                if ui_visible {
-                                    hide = Some(instance.id);
-                                } else {
-                                    show = Some(instance.id);
-                                }
-                            }
-                            if ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
-                                remove = Some(instance.id);
-                            }
-                        });
+                        row::show(ui, &data, |ui| icons.draw(ui, &instance.plugin, config))
                     });
-                    if instance.kind == crate::plugin_list::PluginKind::Effect
-                        && !busy
-                        && !self.restoring
-                    {
+                    let asked = &group.inner;
+                    if asked.add_favorite {
+                        add_favorite = Some(instance.id);
+                    }
+                    if asked.toggle_ui {
+                        if ui_visible {
+                            hide = Some(instance.id);
+                        } else {
+                            show = Some(instance.id);
+                        }
+                    }
+                    if asked.remove {
+                        remove = Some(instance.id);
+                    }
+                    if effect && !busy && !self.restoring {
                         if egui::DragAndDrop::payload::<i32>(ctx)
                             .is_some_and(|id| *id == instance.id)
                         {
@@ -218,18 +138,7 @@ impl App {
         {
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             if let Some(pos) = ctx.pointer_interact_pos() {
-                egui::Area::new(egui::Id::unique("routing_drag_preview"))
-                    .order(egui::Order::Tooltip)
-                    .interactable(false)
-                    .fixed_pos(pos + egui::vec2(16.0, 16.0))
-                    .show(ctx, |ui| {
-                        egui::Frame::popup(ui.style()).show(ui, |ui| {
-                            ui.add(
-                                egui::Label::new(format!("Dragging: {}", instance.label))
-                                    .selectable(false),
-                            );
-                        });
-                    });
+                row::drag_preview(ctx, pos, &instance.label);
             }
         }
 

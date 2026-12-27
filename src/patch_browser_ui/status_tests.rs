@@ -1,4 +1,5 @@
 use super::*;
+use crate::status_line::StatusLine;
 
 #[test]
 fn patch_names_with_warning_words_do_not_create_a_success_footer() {
@@ -23,11 +24,7 @@ fn patch_names_with_warning_words_do_not_create_a_success_footer() {
     );
     let (texts, _) = draw(&mut browser, &ctx, "Browse patch: Alpha — Error Bass");
     assert!(!texts.iter().any(|text| text.starts_with("Browse patch:")));
-    let (texts, _) = draw(
-        &mut browser,
-        &ctx,
-        "Preparing browse patch: Alpha — Error Bass...",
-    );
+    let (texts, _) = draw(&mut browser, &ctx, preparing("Error Bass"));
     assert!(
         !texts
             .iter()
@@ -41,7 +38,19 @@ fn patch_names_with_warning_words_do_not_create_a_success_footer() {
     assert!(texts.iter().any(|text| text.contains("saving failed:")));
 }
 
-fn draw(browser: &mut Browser, ctx: &egui::Context, status: &str) -> (Vec<String>, f32) {
+fn preparing(patch: &str) -> StatusLine {
+    StatusLine::new(
+        "status_patch_preparing",
+        &[("plugin", "Alpha"), ("patch", patch)],
+    )
+}
+
+fn draw(
+    browser: &mut Browser,
+    ctx: &egui::Context,
+    status: impl Into<StatusLine>,
+) -> (Vec<String>, f32) {
+    let status = status.into();
     let output = crate::egui_frame::headless(ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
@@ -50,7 +59,7 @@ fn draw(browser: &mut Browser, ctx: &egui::Context, status: &str) -> (Vec<String
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, status),
+        |ui| browser.show(ui, None, &status),
     ));
     let texts = output
         .shapes
@@ -89,11 +98,7 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
         || text.contains("Last applied:")
         || text.contains("Browse patch:")));
     browser.requests.applied.as_mut().unwrap().path = "X:/different/state".into();
-    let (texts, pending_height) = draw(
-        &mut browser,
-        &ctx,
-        "Preparing browse patch: Alpha — Bass...",
-    );
+    let (texts, pending_height) = draw(&mut browser, &ctx, preparing("Bass"));
     assert!(
         texts
             .iter()
@@ -102,11 +107,7 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
     assert!(normal_height > pending_height + 10.0);
     browser.requests.desired = browser.requests.selected.clone();
     browser.requests.next().unwrap();
-    let (texts, _) = draw(
-        &mut browser,
-        &ctx,
-        "Preparing browse patch: Alpha — Bass...",
-    );
+    let (texts, _) = draw(&mut browser, &ctx, preparing("Bass"));
     assert!(
         texts
             .iter()
@@ -174,4 +175,19 @@ fn ordinary_success_reclaims_footer_and_pending_identity_pink_and_errors_remain(
     browser.store = Some(Store::load(&Err("test config unavailable".into())));
     let (texts, _) = draw(&mut browser, &ctx, "Browse patch: Alpha — Bass");
     assert!(texts.iter().any(|text| text.contains("Saved conditions:")));
+}
+
+#[test]
+fn japanese_failures_still_show_the_warning_line() {
+    let ctx = egui::Context::default();
+    let mut browser = browser();
+    let status = crate::i18n::testing::japanese(|| {
+        StatusLine::new("status_patch_failed", &[("error", "test state error")])
+    });
+    let (texts, _) = draw(&mut browser, &ctx, status.clone());
+    assert!(
+        texts.iter().any(|text| *text == status.as_str()),
+        "{texts:?}"
+    );
+    assert!(!status.as_str().contains("failed"));
 }

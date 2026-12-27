@@ -1,5 +1,5 @@
 use super::*;
-use crate::ffi;
+use crate::{chain::niner::CLAP_ID, ffi};
 use std::{
     ffi::{c_char, c_void},
     time::{Duration, Instant},
@@ -15,7 +15,7 @@ unsafe extern "C" fn created(user: *mut c_void, id: i32, _: *const c_char) {
 fn native_destroying_the_last_instance_keeps_the_process_alive() {
     let _dll = crate::native_library::load().unwrap();
     let candidate = (crate::patch_catalog::load().unwrap().into_iter())
-        .find(|candidate| candidate.plugin_id == NINER_CLAP_ID)
+        .find(|candidate| candidate.plugin_id == CLAP_ID)
         .expect("Niner in cmrt's catalog");
     let key = crate::config::PluginKey {
         format: "CLAP".into(),

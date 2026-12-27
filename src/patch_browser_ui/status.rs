@@ -1,9 +1,10 @@
 //! Show pending selection and actionable warnings; ordinary success needs no footer.
 use super::*;
 use crate::patch_browser_requests::same;
+use crate::status_line::StatusLine;
 
 impl Browser {
-    pub(super) fn status_panel(&self, ui: &mut egui::Ui, status: &str) {
+    pub(super) fn status_panel(&self, ui: &mut egui::Ui, status: &StatusLine) {
         let ctx = &ui.ctx().clone();
         let selected = self
             .requests
@@ -19,19 +20,23 @@ impl Browser {
         });
         let heavy = selected.is_some_and(|selected| selected.measurement.is_heavy_offline_load());
         // Do not interpret words in a patch name as operation failures.
+        let english = status.english();
         let success = self.requests.applied.as_ref().map(|applied| {
-            format!(
-                "Browse patch: {} — {}",
-                applied.plugin_name, applied.display
+            StatusLine::new(
+                "status_patch_applied",
+                &[
+                    ("plugin", &applied.plugin_name),
+                    ("patch", &applied.display),
+                ],
             )
         });
-        let message = if status.starts_with("Preparing browse patch:") {
+        let message = if status.key() == Some("status_patch_preparing") {
             ""
         } else {
             success
                 .as_ref()
-                .and_then(|prefix| status.strip_prefix(prefix))
-                .unwrap_or(status)
+                .and_then(|prefix| english.strip_prefix(prefix.english()))
+                .unwrap_or(english)
         }
         .to_ascii_lowercase();
         let warning = ["failed", "error", "no audio", "suppressed"]
@@ -41,7 +46,7 @@ impl Browser {
         if !differs && !heavy && !warning && save_error.is_none() {
             return;
         }
-        crate::japanese_font::add_for_text(ctx, status);
+        crate::japanese_font::add_for_text(ctx, status.as_str());
         if let Some(error) = save_error {
             crate::japanese_font::add_for_text(ctx, error);
         }
@@ -69,37 +74,41 @@ impl Browser {
                         .flatten()
                         .any(|ticket| self.requests.current(ticket));
                     let text = if loading {
-                        format!("Loading, please wait: {}", selected.display)
+                        render("patch_loading_wait", &[("patch", &selected.display)])
                     } else {
                         let playing = self.requests.applied.as_ref().map_or_else(
-                            || "current instrument state".into(),
+                            || t("patch_current_state").into(),
                             |applied| format!("{} — {}", applied.plugin_name, applied.display),
                         );
-                        format!(
-                            "Not yet applied: {} — {}; playing: {playing}",
-                            selected.plugin_name, selected.display,
+                        render(
+                            "patch_not_applied",
+                            &[
+                                ("plugin", &selected.plugin_name),
+                                ("patch", &selected.display),
+                                ("playing", &playing),
+                            ],
                         )
                     };
                     compact_label(ui, text);
                 }
                 if heavy {
                     ui.add(
-                        egui::Label::new(
-                            egui::RichText::new("Space: confirm sample load").color(PINK),
-                        )
-                        .truncate(),
+                        egui::Label::new(egui::RichText::new(t("patch_confirm_space")).color(PINK))
+                            .truncate(),
                     )
-                    .on_hover_text("Space: confirm sample load");
+                    .on_hover_text(t("patch_confirm_space"));
                 }
                 if warning {
                     ui.add(
-                        egui::Label::new(egui::RichText::new(status).color(Color32::YELLOW))
-                            .truncate(),
+                        egui::Label::new(
+                            egui::RichText::new(status.as_str()).color(Color32::YELLOW),
+                        )
+                        .truncate(),
                     )
-                    .on_hover_text(status);
+                    .on_hover_text(status.as_str());
                 }
                 if let Some(error) = save_error {
-                    compact_label(ui, format!("Saved conditions: {error}"));
+                    compact_label(ui, render("patch_conditions_error", &[("error", error)]));
                 }
             });
     }

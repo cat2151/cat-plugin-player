@@ -5,29 +5,27 @@ use super::*;
 // Recheck with installed_drum_window_measurement after catalog/layout changes.
 pub(super) const INITIAL_WIDTH: f32 = 1150.0;
 
-impl App {
-    pub(super) fn drum_kit_widths(&self, ui: &egui::Ui) -> [f32; 6] {
-        kit_widths(&self.drum_browser, ui)
-    }
-
-    pub(super) fn fit_drum_window(&self, ui: &egui::Ui) {
-        let [left, right] = pane_widths(&self.drum_browser, ui);
-        let required = left + right + ui.spacing().item_spacing.x + 16.0;
-        let size = ui.ctx().input(|input| {
-            let viewport = input.viewport();
-            let rect = viewport.inner_rect?;
-            let limit = viewport.monitor_size.map_or(required, |size| size.x - 40.0);
-            let width = required.min(limit).max(360.0);
-            (rect.width() + 1.0 < width).then_some(egui::vec2(width, rect.height()))
-        });
-        if let Some(size) = size {
-            ui.ctx()
-                .send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
-        }
+pub(super) fn fit_window(browser: &crate::drum_browser::Browser, ui: &egui::Ui) {
+    let [left, right] = pane_widths(browser, ui);
+    let required = left + right + ui.spacing().item_spacing.x + 16.0;
+    let size = ui.ctx().input(|input| {
+        let viewport = input.viewport();
+        let rect = viewport.inner_rect?;
+        let limit = viewport.monitor_size.map_or(required, |size| size.x - 40.0);
+        let width = required.min(limit).max(360.0);
+        (rect.width() + 1.0 < width).then_some(egui::vec2(width, rect.height()))
+    });
+    if let Some(size) = size {
+        ui.ctx()
+            .send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
     }
 }
 
-fn kit_widths(browser: &crate::drum_browser::Browser, ui: &egui::Ui) -> [f32; 6] {
+pub(super) fn left_width(browser: &crate::drum_browser::Browser, ui: &egui::Ui, total: f32) -> f32 {
+    pane_widths(browser, ui)[0].min(total * 0.8)
+}
+
+pub(super) fn kit_widths(browser: &crate::drum_browser::Browser, ui: &egui::Ui) -> [f32; 6] {
     let measure = |text: &str| {
         ui.painter()
             .layout_no_wrap(
@@ -39,18 +37,10 @@ fn kit_widths(browser: &crate::drum_browser::Browser, ui: &egui::Ui) -> [f32; 6]
             .x
             + 8.0
     };
-    let mut widths = [
-        "Plugin",
-        "Kit / SFZ",
-        "Path",
-        "Notes",
-        "Samples",
-        "unavailable",
-    ]
-    .map(measure);
-    widths[5] = widths[5]
-        .max(measure("Space: load"))
-        .max(measure("loading..."));
+    let mut widths = super::rows::KIT_COLUMNS.map(|key| measure(crate::i18n::t(key)));
+    for state in super::rows::KitState::ALL {
+        widths[5] = widths[5].max(measure(state.text()));
+    }
     for &index in &browser.results {
         let candidate = &browser.kits[index];
         for (width, text) in widths.iter_mut().zip([

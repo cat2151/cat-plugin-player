@@ -18,7 +18,9 @@ stateは32バイトsub3ヘッダ、指定長XML、6枠のwavetableデータか�
 
 `src/plugin_specific/surge_xt.rs`に製品固有比較を置く。
 対象IDはCLAP `org.surge-synth-team.surge-xt`とVST3 `ABCDEF019182FAEB566D624153675854`。
-sub3ヘッダ、長さ、UTF-8、単一rootのpatch revision 24を確認する。
+sub3ヘッダ、長さ、UTF-8、単一rootのpatch revisionが24（1.3.4）か31（1.4.0）であることを確認する。
+1.4.0はwavetableの後ろに圧縮データを付け、長さをXMLの`patch/serialization/@absSize`に書く。長さの一致を確認し、中身は完全一致を要求する。
+stateの分解はMacro行と共有の[surge_macros.rs](../../shared/surge_macros.rs)で行う。
 VST3のみ測定済みの固定JUCE末尾データを許可し、比較にも完全一致を要求する。
 XMLの構造、属性名・順序、テキスト、その他の値、wavetable長と全バイトは一致を要求する。
 上記の正確なパスの属性だけ比較から除外する。
@@ -38,7 +40,7 @@ CC1・Macro位置による演奏上の音の差を別音色としない制限が
 
 - 合成stateで限定パス、音色・tuning・wavetable変更、不正値・長さ・XML・未知revision、VST3末尾データを確認。
 - 保存済みの2組を読み取り、一時ライブラリで各組が1件にまとまることを確認。
-- Surge XT 1.3.4 CLAPで6回の手動/自動保存、再読み込み、ノート・CC1後も1件、既存名・ID・元state保持を確認。
+- Surge XT 1.3.4と1.4.0のCLAPで6回の手動/自動保存、再読み込み、ノート・CC1後も1件、既存名・ID・元state保持を確認。
 - oscillator 1のピッチを0から-6へ変更し、音声処理でqueued stateを適用後、別Favoriteとして保存されることを確認。
 - VST3は保存済みstate比較を検証。今回editor操作による拡大率変更の再現は未実施。
 - 通常テスト79件、上記実機テスト1件、Clippy、fmt、`cargo build --release`成功。既定の既存キャッシュを使用。新規環境での再現性は未確認。

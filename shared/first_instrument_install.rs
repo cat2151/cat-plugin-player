@@ -8,8 +8,9 @@ use super::ffi::{PluginInfo, PluginKind};
 const SURGE_ID: &str = "org.surge-synth-team.surge-xt";
 use eframe::egui;
 use std::io::BufRead;
+use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 use text::Text;
 
@@ -66,16 +67,34 @@ pub struct FirstInstrument {
     job: Option<Receiver<Report>>,
     /// Set when winget succeeded; the next scan loads Surge XT.
     installed: bool,
-    text: Option<&'static Text>,
+    /// The Windows UI language decides when the app does not.
+    japanese: Option<bool>,
 }
 
 impl FirstInstrument {
+    #[allow(
+        dead_code,
+        reason = "Consumers without their own language setting follow Windows."
+    )]
+    pub fn set_japanese(&mut self, japanese: bool) {
+        self.japanese = Some(japanese);
+    }
+
     pub fn running(&self) -> bool {
         self.job.is_some()
     }
 
     pub fn dialog_open(&self) -> bool {
         self.dialog != Dialog::Hidden
+    }
+
+    /// For apps that know Surge XT is missing without scanning. A running install keeps its dialog.
+    pub fn offer(&mut self) {
+        if self.running() {
+            return;
+        }
+        self.installed = false;
+        self.dialog = Dialog::Offer;
     }
 
     /// Returns the Surge XT to load when this scan follows a successful install.
@@ -91,11 +110,11 @@ impl FirstInstrument {
                 return surge;
             }
         }
-        self.dialog = if plugins.iter().any(|p| p.kind == PluginKind::Instrument) {
-            Dialog::Hidden
+        if plugins.iter().any(|p| p.kind == PluginKind::Instrument) {
+            self.dialog = Dialog::Hidden;
         } else {
-            Dialog::Offer
-        };
+            self.offer();
+        }
         None
     }
 }
@@ -120,10 +139,22 @@ fn next_step(step: Step, line: &str) -> Step {
     }
 }
 
+/// Without it, winget opens a console window when the app has no console of its own.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// winget can end a failure with the path of its log, which would show the user's name.
+fn without_profile(line: &str, profile: &str) -> String {
+    if profile.is_empty() {
+        return line.to_owned();
+    }
+    line.replace(profile, "~")
+}
+
 /// The installer raises its own UAC prompt; winget itself runs unelevated.
 fn run_winget(reports: &Sender<Report>) -> Result<(), Failure> {
     let mut child = Command::new("winget")
         .args(command_line().split(' ').skip(1))
+        .creation_flags(CREATE_NO_WINDOW)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .spawn()
@@ -156,11 +187,15 @@ fn run_winget(reports: &Sender<Report>) -> Result<(), Failure> {
     match status.code() {
         Some(0) => Ok(()),
         // winget reports HRESULT-style codes such as 0x8A15002B.
-        Some(code) => Err(Failure::Exit(
-            format!("{last_line} (0x{:08X})", code as u32)
-                .trim()
-                .to_owned(),
-        )),
+        Some(code) => {
+            let profile = std::env::var("USERPROFILE").unwrap_or_default();
+            let last_line = without_profile(&last_line, &profile);
+            Err(Failure::Exit(
+                format!("{last_line} (0x{:08X})", code as u32)
+                    .trim()
+                    .to_owned(),
+            ))
+        }
         None => Err(Failure::Exit("winget was terminated".into())),
     }
 }
@@ -194,14 +229,12 @@ impl FirstInstrument {
         if state.dialog == Dialog::Hidden {
             return result;
         }
-        let text = *state.text.get_or_insert_with(|| {
-            if windows_ui_is_japanese() {
-                japanese_font::add(ctx);
-                &text::JAPANESE
-            } else {
-                &text::ENGLISH
-            }
-        });
+        let text: &Text = if *state.japanese.get_or_insert_with(windows_ui_is_japanese) {
+            japanese_font::add(ctx);
+            &text::JAPANESE
+        } else {
+            &text::ENGLISH
+        };
         let mut install = false;
         let mut close = false;
         let response = egui::Modal::new(egui::Id::unique("first_instrument")).show(ctx, |ui| {
@@ -273,18 +306,20 @@ impl FirstInstrument {
         let Some(job) = &self.job else {
             return None;
         };
-        let mut done = None;
-        while let Ok(report) = job.try_recv() {
-            match report {
-                Report::Step(step) => {
+        let result = loop {
+            match job.try_recv() {
+                Ok(Report::Step(step)) => {
                     if let Dialog::Installing { step: shown, .. } = &mut self.dialog {
                         *shown = step;
                     }
                 }
-                Report::Done(result) => done = Some(result),
+                Ok(Report::Done(result)) => break result,
+                Err(TryRecvError::Empty) => return None,
+                Err(TryRecvError::Disconnected) => {
+                    break Err(Failure::Exit("the winget thread stopped early".into()));
+                }
             }
-        }
-        let result = done?;
+        };
         self.job = None;
         match result {
             Ok(()) => {

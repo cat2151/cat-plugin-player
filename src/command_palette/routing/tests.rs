@@ -19,7 +19,7 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
         .iter()
         .find(|c| c.id == "rebuild-patch-catalog")
         .unwrap();
-    assert_eq!(rebuild.label, "Rebuild patch catalog");
+    assert_eq!(rebuild.name(), "Rebuild patch catalog");
     assert_eq!(rebuild.keys, vec![egui::Key::D, egui::Key::R]);
     assert_eq!(rebuild.screen, Screen::Main);
     app.scanning = true;
@@ -50,7 +50,7 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
         d.insert_temp(
             source_id,
             State {
-                pending: Some("Next velocity"),
+                pending: Some("next-velocity"),
                 pending_screen: Screen::Main,
                 pending_query: "velocity".into(),
                 pending_target: Some(Target::of(&app, Screen::Main)),
@@ -136,7 +136,7 @@ fn native_cross_screen_candidates_navigation_and_selection_do_not_exit_or_duplic
         d.insert_temp(
             viewport_id(Screen::Main.viewport()),
             State {
-                pending: Some("Next library tab"),
+                pending: Some("next-library-tab"),
                 pending_target: Some(previous_target),
                 ..Default::default()
             },
@@ -227,7 +227,7 @@ fn native_drum_main_palette_hides_melodic_controls_and_keeps_random_patch() {
         .into_iter()
         .find(|c| c.id == "play-stop-sequence")
         .unwrap();
-    assert_eq!(melodic_transport.label, drum_transport[0].label);
+    assert_eq!(melodic_transport.names, drum_transport[0].names);
     assert_eq!(melodic_transport.keys, drum_transport[0].keys);
     assert!(
         super::commands(&app, Screen::Main)

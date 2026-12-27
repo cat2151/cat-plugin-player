@@ -1,4 +1,5 @@
 //! Main-thread patch transaction. Disk writes begin only after native commit.
+use crate::status_line::StatusLine;
 use crate::{
     App, Instance, SequencePattern, audio,
     config::PluginKey,
@@ -76,7 +77,7 @@ impl App {
             })
             .cloned()
         else {
-            self.status = "Browse patch failed: target plugin no longer available".into();
+            self.status = StatusLine::new("status_patch_plugin_gone", &[]);
             self.patch_browser.requests.finish(false);
             self.drum_patch_finished(false);
             return;
@@ -109,7 +110,10 @@ impl App {
         {
             Ok(state) => state,
             Err(error) => {
-                self.patch_failed(old_pattern, format!("Browse patch failed: {error}"));
+                self.patch_failed(
+                    old_pattern,
+                    StatusLine::new("status_patch_failed", &[("error", &error)]),
+                );
                 return;
             }
         };
@@ -151,7 +155,7 @@ impl App {
                 create_started: Some(std::time::Instant::now()),
                 ..replacement
             };
-            self.status = format!("Loading Browse patch: {}...", plugin.name);
+            self.status = StatusLine::new("status_patch_loading", &[("plugin", &plugin.name)]);
             self.pending = Some(PendingLoad {
                 plugin: plugin.clone(),
                 purpose: LoadPurpose::Patch(Box::new(replacement)),
@@ -212,15 +216,16 @@ impl App {
                 if rollback.is_err() {
                     self.unsafe_state.insert(id);
                 }
-                self.patch_failed(
-                    replacement.old_pattern,
-                    format!(
-                        "Browse patch failed: {error}{}",
-                        rollback.err().map_or(String::new(), |error| format!(
-                            "; state rollback failed: {error}; saving suppressed"
-                        ))
-                    ),
-                );
+                self.patch_failed(replacement.old_pattern, {
+                    let mut message = StatusLine::new("status_patch_failed", &[("error", &error)]);
+                    if let Err(error) = rollback {
+                        message.push(StatusLine::new(
+                            "status_rollback_failed",
+                            &[("error", &error)],
+                        ));
+                    }
+                    message
+                });
             }
         }
     }
@@ -244,7 +249,7 @@ impl App {
             }
             self.patch_failed(
                 replacement.old_pattern,
-                format!("Browse patch failed: {error}"),
+                StatusLine::new("status_patch_failed", &[("error", &error)]),
             );
             return;
         }
@@ -292,7 +297,7 @@ impl App {
                 self.destroy_inactive(instance);
                 self.patch_failed(
                     replacement.old_pattern,
-                    format!("Browse patch failed: {error}"),
+                    StatusLine::new("status_patch_failed", &[("error", &error)]),
                 );
                 return;
             }
@@ -305,17 +310,16 @@ impl App {
         self.patch_succeeded(id, replacement);
     }
 
-    fn patch_failed(&mut self, pattern: SequencePattern, message: String) {
+    fn patch_failed(&mut self, pattern: SequencePattern, message: StatusLine) {
         self.patch_browser.requests.finish(false);
         self.sequence_pattern = pattern;
         let resumed = self.patch_operation(Operation::Resume, |app| app.resume_audio());
         self.drum_patch_finished(false);
-        self.status = format!(
-            "{message}{}",
-            resumed
-                .err()
-                .map_or(String::new(), |error| format!("; no audio: {error}"))
-        );
+        self.status = message;
+        if let Err(error) = resumed {
+            self.status
+                .push(StatusLine::new("status_no_audio", &[("error", &error)]));
+        }
     }
 
     fn patch_succeeded(&mut self, id: i32, replacement: Replacement) {
@@ -329,16 +333,16 @@ impl App {
         self.favorites.active.retain(|(instance, _)| {
             *instance != id && self.instances.iter().any(|i| i.id == *instance)
         });
-        self.status = format!(
-            "Browse patch: {} — {}{}",
-            replacement.prepared.candidate.plugin_name,
-            replacement.prepared.candidate.display,
-            if self.output.is_none() {
-                "; no audio device"
-            } else {
-                ""
-            }
+        self.status = StatusLine::new(
+            "status_patch_applied",
+            &[
+                ("plugin", &replacement.prepared.candidate.plugin_name),
+                ("patch", &replacement.prepared.candidate.display),
+            ],
         );
+        if self.output.is_none() {
+            self.status.push(StatusLine::new("status_no_device", &[]));
+        }
         self.patch_browser.requests.finish(true);
         self.patch_browser.requests.applied = Some(replacement.prepared.candidate.clone());
         if self.resident_kit() {
@@ -368,8 +372,10 @@ impl App {
         self.save_session();
         let error = saved.err().or_else(|| self.config_error.clone());
         if let Some(error) = error {
-            self.status
-                .push_str(&format!("; applied, saving failed: {error}"));
+            self.status.push(StatusLine::new(
+                "status_applied_save_failed",
+                &[("error", &error)],
+            ));
         }
         self.drum_patch_finished(true);
     }

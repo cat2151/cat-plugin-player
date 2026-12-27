@@ -1,5 +1,10 @@
 //! Independent browser viewport. Native work is requested by identity, never by a painted row.
-use crate::{App, patch_browser::Browser};
+use crate::status_line::StatusLine;
+use crate::{
+    App,
+    i18n::{render, t},
+    patch_browser::Browser,
+};
 use cmrt_patch_select::{
     FilterGroup,
     plugin_menu::{PluginMenu, PluginMode, plugin_mode, toggle_plugin_term},
@@ -40,6 +45,7 @@ impl App {
                 crate::command_palette::commands(self, crate::command_palette::Screen::Patch);
             let palette_allowed =
                 crate::command_palette::allowed(self, crate::command_palette::Screen::Patch);
+            // The title stays English: cat-smf-editor finds this window by it.
             let mut builder = egui::ViewportBuilder::default()
                 .with_title("Browse patches")
                 .with_inner_size([1100.0, 750.0])
@@ -111,7 +117,7 @@ impl App {
 }
 
 impl Browser {
-    fn show(&mut self, ui: &mut egui::Ui, notice: Option<&str>, status: &str) {
+    fn show(&mut self, ui: &mut egui::Ui, notice: Option<&str>, status: &StatusLine) {
         let ctx = &ui.ctx().clone();
         if !self.open {
             return;
@@ -143,11 +149,11 @@ impl Browser {
         }
         if confirming {
             let ticket = browser.requests.confirmation.as_ref().unwrap().clone();
-            crate::japanese_font::add(ctx);
+            crate::japanese_font::add_for_text(ctx, &ticket.candidate.display);
             let response =
                 egui::Modal::new(egui::Id::unique("heavy_patch_confirmation")).show(ctx, |ui| {
                     ui.set_max_width((ctx.content_rect().width() - 48.0).max(200.0));
-                    ui.heading("Confirm sample load");
+                    ui.heading(t("patch_confirm_heading"));
                     ui.label(format!(
                         "{} — {}",
                         ticket.candidate.plugin_name, ticket.candidate.display
@@ -156,9 +162,9 @@ impl Browser {
                         PINK,
                         sample_size(ticket.candidate.measurement.sfz_sample_bytes),
                     );
-                    ui.label("この音色はロードに10秒以上あるいは1分以上かかる可能性があります");
-                    ui.label("ENTER : ロードして演奏する");
-                    ui.label("ESC : 演奏しない");
+                    ui.label(t("patch_heavy_warning"));
+                    ui.label(t("patch_heavy_enter"));
+                    ui.label(t("patch_heavy_esc"));
                     if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Enter)) {
                         browser.requests.enter();
                     }
@@ -171,12 +177,10 @@ impl Browser {
             return;
         } else if heavy_progress {
             egui::Modal::new(egui::Id::unique("heavy_patch_progress")).show(ctx, |ui| {
-                ui.heading("Loading confirmed patch");
+                ui.heading(t("patch_heavy_progress"));
                 ui.spinner();
-                ui.label(status);
-                ui.label(
-                    "This operation cannot be canceled. The browser returns when it finishes.",
-                );
+                ui.label(status.as_str());
+                ui.label(t("patch_heavy_no_cancel"));
             });
             return;
         }
@@ -197,7 +201,13 @@ impl Browser {
 }
 
 impl Browser {
-    fn body(&mut self, ui: &mut egui::Ui, notice: Option<&str>, status: &str, enabled: bool) {
+    fn body(
+        &mut self,
+        ui: &mut egui::Ui,
+        notice: Option<&str>,
+        status: &StatusLine,
+        enabled: bool,
+    ) {
         self.status_panel(ui, status);
         egui::CentralPanel::default().show(ui, |ui| {
             if let Some(notice) = notice {
@@ -205,7 +215,7 @@ impl Browser {
             } else if let Some(error) = &self.build_error {
                 ui.colored_label(Color32::YELLOW, error);
             } else if self.snapshot.is_none() {
-                ui.label("Preparing Role / Type catalog...");
+                ui.label(t("patch_preparing_catalog"));
             } else {
                 ui.add_enabled_ui(enabled, |ui| self.controls(ui));
             }
@@ -331,11 +341,15 @@ impl Browser {
 /// Sample size recorded in the patch catalog.
 pub(crate) fn sample_size(bytes: Option<u64>) -> String {
     match bytes {
-        None => "Size: unmeasured".into(),
-        Some(bytes) if bytes >= 1_000_000_000 => {
-            format!("Size: {:.1} GB samples", bytes as f64 / 1e9)
-        }
-        Some(bytes) => format!("Size: {:.1} MB samples", bytes as f64 / 1e6),
+        None => t("patch_size_unmeasured").into(),
+        Some(bytes) if bytes >= 1_000_000_000 => render(
+            "patch_size_gb",
+            &[("size", &format!("{:.1}", bytes as f64 / 1e9))],
+        ),
+        Some(bytes) => render(
+            "patch_size_mb",
+            &[("size", &format!("{:.1}", bytes as f64 / 1e6))],
+        ),
     }
 }
 
@@ -354,6 +368,7 @@ pub(crate) fn browser_viewport() -> egui::ViewportId {
 }
 
 mod controls;
+pub(crate) use controls::fitted;
 mod layout;
 pub(crate) use layout::pane;
 pub(crate) mod navigation;

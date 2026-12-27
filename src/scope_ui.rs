@@ -1,4 +1,5 @@
 //! Oscilloscope controls and stereo drawing.
+use crate::i18n::{render, t};
 use crate::{App, scope, scope_trigger::Trigger};
 use eframe::egui;
 
@@ -20,12 +21,12 @@ impl Default for ScopeUi {
     }
 }
 
-impl App {
-    fn scope_menu_keys(&mut self, ctx: &egui::Context) {
+impl ScopeUi {
+    fn menu_keys(&mut self, ctx: &egui::Context) {
         let [labels, cycles, trigger, guides] =
             [egui::Key::A, egui::Key::C, egui::Key::Z, egui::Key::G]
                 .map(|key| crate::main_menu::Menu::Analysis.take(ctx, key));
-        let scope = &mut self.scope_ui;
+        let scope = self;
         if labels {
             scope.show_labels = !scope.show_labels;
         }
@@ -48,6 +49,53 @@ impl App {
         }
     }
 
+    /// The labels and the ☰ above the oscilloscope.
+    fn header(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.horizontal_wrapped(|ui| {
+            if self.show_labels {
+                ui.label(t("analysis_scope"));
+                ui.colored_label(egui::Color32::LIGHT_GREEN, "L");
+                ui.colored_label(egui::Color32::LIGHT_BLUE, "R");
+            }
+            crate::main_menu::Menu::Analysis.button(ui, |ui| {
+                self.menu_keys(ctx);
+                ui.checkbox(&mut self.show_labels, t("analysis_labels"));
+                ui.separator();
+                ui.label(t("analysis_cycles"));
+                ui.horizontal(|ui| {
+                    for cycles in [1, 2, 4, 8] {
+                        let text =
+                            render("analysis_cycle_count", &[("cycles", &cycles.to_string())]);
+                        ui.selectable_value(&mut self.cycles, cycles, text);
+                    }
+                });
+                ui.label(t("analysis_trigger"));
+                ui.horizontal(|ui| {
+                    let zero_cross = t("analysis_zero_cross");
+                    ui.selectable_value(&mut self.trigger, Trigger::ZeroCross, zero_cross);
+                    let similarity = t("analysis_similarity");
+                    ui.selectable_value(&mut self.trigger, Trigger::Similarity, similarity);
+                });
+                ui.separator();
+                ui.checkbox(&mut self.guides, t("analysis_guides"));
+            });
+        });
+    }
+}
+
+/// `wave` is `(note, milliseconds)` of the drawn waveform.
+fn wave_status(ui: &mut egui::Ui, wave: Option<(u8, f64)>, has_scope: bool) {
+    ui.label(match wave {
+        Some((note, ms)) => render(
+            "analysis_note",
+            &[("note", &note.to_string()), ("ms", &format!("{ms:.2}"))],
+        ),
+        None if has_scope => t("analysis_waiting").to_owned(),
+        None => t("analysis_no_audio").to_owned(),
+    });
+}
+
+impl App {
     /// `stacked` puts the views one below another instead of side by side.
     pub(crate) fn analysis_contents(
         &mut self,
@@ -56,7 +104,7 @@ impl App {
         stacked: bool,
     ) {
         if self.scope_ui.show_labels {
-            ui.heading("Audio analysis");
+            ui.heading(t("analysis_heading"));
         }
         let scope = self
             .instances
@@ -118,43 +166,7 @@ impl App {
     }
 
     fn scope_contents(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, plot_height: f32) {
-        ui.horizontal_wrapped(|ui| {
-            if self.scope_ui.show_labels {
-                ui.label("Oscilloscope | Output");
-                ui.colored_label(egui::Color32::LIGHT_GREEN, "L");
-                ui.colored_label(egui::Color32::LIGHT_BLUE, "R");
-            }
-            crate::main_menu::Menu::Analysis.button(ui, |ui| {
-                self.scope_menu_keys(ctx);
-                ui.checkbox(&mut self.scope_ui.show_labels, "Show analysis labels (A)");
-                ui.separator();
-                ui.label("Display cycles (C)");
-                ui.horizontal(|ui| {
-                    for cycles in [1, 2, 4, 8] {
-                        ui.selectable_value(
-                            &mut self.scope_ui.cycles,
-                            cycles,
-                            format!("{cycles} cycles"),
-                        );
-                    }
-                });
-                ui.label("Trigger (Z)");
-                ui.horizontal(|ui| {
-                    ui.selectable_value(
-                        &mut self.scope_ui.trigger,
-                        Trigger::ZeroCross,
-                        "Zero cross",
-                    );
-                    ui.selectable_value(
-                        &mut self.scope_ui.trigger,
-                        Trigger::Similarity,
-                        "Similarity",
-                    );
-                });
-                ui.separator();
-                ui.checkbox(&mut self.scope_ui.guides, "Show red guides (G)");
-            });
-        });
+        self.scope_ui.header(ui, ctx);
         let scope = self
             .instances
             .iter()
@@ -165,21 +177,15 @@ impl App {
                 f.settings == scope::settings(self.scope_ui.cycles, self.scope_ui.trigger)
             })
         });
-        if let Some(frame) = &frame {
+        if frame.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(1.0 / 60.0));
-            if self.scope_ui.show_labels {
-                ui.label(format!(
-                    "Note {} | {:.2} ms",
-                    frame.note,
-                    1000.0 * frame.samples.len() as f64 / f64::from(frame.sample_rate),
-                ));
-            }
-        } else if self.scope_ui.show_labels {
-            ui.label(if scope.is_some() {
-                "Waiting for note and waveform..."
-            } else {
-                "Load an instrument with audio to view its waveform"
+        }
+        if self.scope_ui.show_labels {
+            let wave = frame.as_ref().map(|frame| {
+                let ms = 1000.0 * frame.samples.len() as f64 / f64::from(frame.sample_rate);
+                (frame.note, ms)
             });
+            wave_status(ui, wave, scope.is_some());
         }
         let (rect, _) = ui.allocate_exact_size(
             egui::vec2(ui.available_width(), plot_height),
@@ -267,6 +273,52 @@ mod tests {
         assert_eq!(normalized_amplitude(samples[1][0], peak), 1.0);
         assert_eq!(normalized_amplitude(samples[0][1], peak), 0.5);
         assert_eq!(normalized_amplitude(samples[1][1], peak), -0.25);
+    }
+
+    /// The header with its ☰ open, then both status lines.
+    fn draw_labels() -> egui::FullOutput {
+        let ctx = egui::Context::default();
+        let mut scope = ScopeUi {
+            show_labels: true,
+            ..Default::default()
+        };
+        crate::main_menu::Menu::Analysis.open(&ctx);
+        let mut output = None;
+        for _ in 0..2 {
+            output = Some(crate::egui_frame::headless(ctx.run_ui(
+                Default::default(),
+                |ui| {
+                    scope.header(ui, &ctx);
+                    wave_status(ui, Some((60, 9.5)), true);
+                    wave_status(ui, None, true);
+                    wave_status(ui, None, false);
+                },
+            )));
+        }
+        output.unwrap()
+    }
+
+    #[test]
+    fn the_scope_labels_and_menu_are_in_japanese() {
+        crate::i18n::testing::japanese(|| {
+            let output = draw_labels();
+            let painted = crate::i18n::testing::painted_texts(&output);
+            for text in [
+                "オシロスコープ | 出力",
+                "解析ラベル (A)",
+                "4 周期",
+                "類似度",
+                "ノート 60 | 9.50 ms",
+                "音の出る楽器を読み込むと波形が出る",
+            ] {
+                assert!(painted.iter().any(|p| p == text), "{text}: {painted:?}");
+            }
+            crate::i18n::testing::no_english(&output, &["analysis_"]);
+        });
+        let painted = crate::i18n::testing::painted_texts(&draw_labels());
+        for text in ["Show analysis labels (A)", "4 cycles", "Note 60 | 9.50 ms"] {
+            assert!(painted.iter().any(|p| p == text), "{text}: {painted:?}");
+        }
     }
 
     #[test]

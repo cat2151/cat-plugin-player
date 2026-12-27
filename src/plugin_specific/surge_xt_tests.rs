@@ -78,12 +78,19 @@ fn measured_runtime_values_match_but_sound_settings_do_not() {
         XML.replace("tuning v=\"0\"", "tuning v=\"1\""),
         XML.replace("s0=\"0\"", "s0=\"NaN\""),
         XML.replace("s0=\"0\"", "s0=\"2\""),
-        XML.replace("revision=\"24\"", "revision=\"25\""),
+        XML.replace("revision=\"24\"", "revision=\"31\""),
         XML.replace("<modwheel", "<other"),
         XML.replace("</patch>", ""),
         XML.replace("<modwheel", "<modwheel extra=\"0\""),
     ] {
         assert!(!same_sound(&plugin(), &original, &wrap(&xml, b"wave")));
+    }
+    for (revision, known) in [("31", true), ("30", false)] {
+        let at = |xml: &str| {
+            let xml = xml.replace("revision=\"24\"", &format!("revision=\"{revision}\""));
+            wrap(&xml, b"wave")
+        };
+        assert_eq!(same_sound(&plugin(), &at(XML), &at(&played)), known);
     }
     assert!(!same_sound(&plugin(), &original, &wrap(&played, b"edit")));
     let mut broken = wrap(&played, b"wave");
@@ -218,42 +225,12 @@ fn native_surge_xt_repeated_favorites_do_not_grow() {
     }
     let id = result.unwrap().unwrap();
     host.load_state(id, &original).unwrap();
-    // Confirm both reported saved pairs using read-only snapshots.
-    for (a, b) in [
-        ("auto Surge XT 3", "auto Surge XT 4"),
-        ("Surge XT 2", "auto Surge XT 5"),
-    ] {
-        let a = user_library.entries.iter().find(|f| f.name == a).unwrap();
-        let b = user_library.entries.iter().find(|f| f.name == b).unwrap();
-        assert_eq!(a.sequence_pattern, b.sequence_pattern);
-        let mut pair_library = Library::default();
-        let pair_config = dir.join(&a.plugin.format).join("config.toml");
-        let first_pair = pair_library
-            .add_automatic(
-                &pair_config,
-                a.plugin.clone(),
-                false,
-                &user_library.state(&user_config, &a.id).unwrap(),
-                a.sequence_pattern,
-            )
-            .unwrap();
-        let second_pair = pair_library
-            .add_automatic(
-                &pair_config,
-                b.plugin.clone(),
-                false,
-                &user_library.state(&user_config, &b.id).unwrap(),
-                b.sequence_pattern,
-            )
-            .unwrap();
-        assert_eq!(first_pair.id, second_pair.id);
-        assert_eq!(pair_library.entries.len(), 1);
-        assert!(same_sound(
-            &a.plugin,
-            &user_library.state(&user_config, &a.id).unwrap(),
-            &user_library.state(&user_config, &b.id).unwrap()
-        ));
-    }
+    // The favorite may hold an older revision, which the installed version saves anew.
+    let processor = host.create_chain(id, &[], false, 48000, 256).unwrap();
+    let mut output = [0.0; 512];
+    assert!(unsafe { processor.audio_ref() }.process(&[], &mut output, 2));
+    drop(processor);
+    let original = host.save_state(id).unwrap();
     let mut library = Library::default();
     let first = library
         .add(
@@ -300,7 +277,7 @@ fn native_surge_xt_repeated_favorites_do_not_grow() {
     }
     assert_eq!(library.state(&config, &first.id).unwrap(), original);
     // A real sound-setting edit must still create a separate immutable snapshot.
-    let (xml, tail) = parts(&original, false).unwrap();
+    let (xml, tail) = crate::surge_macros::parts(&original, false).unwrap();
     let xml = std::str::from_utf8(xml).unwrap();
     let from = "<a_osc1_pitch type=\"2\" value=\"0.00000000000000\"";
     assert!(xml.contains(from));

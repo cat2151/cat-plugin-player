@@ -1,4 +1,5 @@
 //! One-choice loading for startup and preset browsers; uses the normal load transaction.
+use crate::status_line::StatusLine;
 use crate::{
     App, SequencePattern,
     ffi::PluginInfo,
@@ -108,7 +109,7 @@ impl App {
                 return;
             }
             self.browser_auto_effect = None;
-            self.status = "Browse effect unavailable: load an instrument first".into();
+            self.status = StatusLine::new("status_effect_needs_instrument", &[]);
             return;
         }
         self.browser_auto_effect = None;

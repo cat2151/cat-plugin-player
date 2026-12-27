@@ -149,6 +149,9 @@ fn check((name, plugin, state): (String, PluginKey, Vec<u8>)) {
         scratch: [ParameterValue::default(); MACROS],
     };
     player.play(&numbers, None, 50, false);
+    // The favorite may come from an older version than the one that saves here.
+    let saved = host.save_state(id).unwrap();
+    assert_eq!(rows(instrument, &saved), numbers, "{name}");
 
     // Level 0 twice tells how much the same notes vary by themselves.
     let mut sounds = Vec::new();

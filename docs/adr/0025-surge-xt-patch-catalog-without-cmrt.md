@@ -17,7 +17,7 @@
   `%LOCALAPPDATA%\cat-plugin-player\patch-catalog\surge-xt.json` を atomic に置き換える。
   取得または検査に失敗したら前回のファイルを使い、それも無ければ既存の `Patch catalog unavailable` として出す。
 - catalog は `scripts/extract_surge_xt_patch_catalog.py` で cmrt の catalog から Surge XT の CLAP（`id:org.surge-synth-team.surge-xt`）分だけを切り出して作る。
-  ディスクに無い patch は落とし、catalog に無い `*.fxp` がディスクにあれば停止する。書き出す前に、ドライブ付きパスが
+  ディスクに無い patch と、cmrt が `manually-installed` に分けた patch は落とし、catalog に無い `*.fxp` がディスクにあれば停止する。書き出す前に、ドライブ付きパスが
   `C:\Program Files\` か `C:\ProgramData\` で始まることを確かめる。
 
 ## 理由
@@ -38,8 +38,7 @@
 
 ## 結果
 
-- Surge XT 1.3.4 から生成した catalog は 3008 patch・1 plugin・`format_version` 5 で、そこから候補 3008 件が組めた。
-- 作者の cmrt catalog には、Surge XT 1.3.4 に無い 163 件が残っていた。script のディスク突き合わせでこれを落とす。
+- Surge XT 1.4.0 から生成した catalog は 3563 patch・1 plugin・`format_version` 5。
 - Surge XT が版上げされると、増えた音色は一覧に出ず、消えた音色を選ぶと準備失敗になる。script を流し直して cat-music-patterns を更新する。
 - cmrt の catalog が無く、`portable/` からも作れず、Surge XT 以外の音源だけがある環境では、patch browser は空のまま。
 - 取得が終わるまで（最大10秒）`Loading catalog...` のまま。

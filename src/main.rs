@@ -39,6 +39,7 @@ mod hamburger;
 mod help_overlay;
 mod history;
 mod host_ui;
+mod i18n;
 mod idle_maintenance;
 mod main_menu;
 #[path = "../shared/main_reached.rs"]
@@ -162,6 +163,7 @@ mod shutdown;
 mod startup;
 mod state_store;
 mod status;
+mod status_line;
 mod status_migration;
 mod window_config;
 mod window_title;
@@ -265,7 +267,7 @@ struct App {
     deferred_scan: bool,
     fast_restore: bool,
     filter: String,
-    status: String,
+    status: status_line::StatusLine,
     favorites: favorites::Favorites,
     scope_ui: scope_ui::ScopeUi,
     plugin_icons: plugin_icons::PluginIcons,
@@ -302,7 +304,9 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.begin_shutdown();
         self.repaint_heartbeat.take();
-        self.dock.save_layout();
+        if let Err(error) = self.dock.save_layout() {
+            self.log_error(&error);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -359,10 +363,7 @@ impl eframe::App for App {
             .as_ref()
             .is_some_and(|s| s.audio_failed.load(std::sync::atomic::Ordering::Acquire))
         {
-            self.config_error = Some(
-                "SMF audio processing failed; input kept. Choose valid settings before saving."
-                    .into(),
-            );
+            self.config_error = Some(crate::i18n::t("status_smf_audio_failed").into());
         }
         self.initialize_favorites();
         self.capture_plugin_icons(ctx);
@@ -371,7 +372,7 @@ impl eframe::App for App {
             !self.scanning && !self.deferred_scan && !self.restoring,
             ctx,
         ) {
-            eprintln!("{notice}");
+            eprintln!("{}", notice.english());
             self.status = notice;
         }
         self.poll_patch_catalog(ctx);

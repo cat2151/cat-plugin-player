@@ -1,4 +1,5 @@
 //! Favorite actions run on the UI thread, with audio stopped for state APIs.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     favorites_store::{Favorite, FavoriteCapture, Library},
@@ -94,15 +95,16 @@ impl App {
                 self.filter.clear();
                 self.save_session();
                 if self.favorites.library.entries.len() == previous_count {
-                    format!("Favorite already saved: {}", favorite.name)
+                    StatusLine::new("status_favorite_exists", &[("name", &favorite.name)])
                 } else {
-                    format!("Added favorite: {}", favorite.name)
+                    StatusLine::new("status_favorite_added", &[("name", &favorite.name)])
                 }
             }
-            Err(e) => format!("Could not add favorite: {e}"),
+            Err(e) => StatusLine::new("status_favorite_add_failed", &[("error", &e)]),
         };
         if let Err(e) = resumed {
-            self.status.push_str(&format!("; no audio: {e}"));
+            self.status
+                .push(StatusLine::new("status_no_audio", &[("error", &e)]));
         }
     }
 
@@ -175,7 +177,7 @@ impl App {
         let result = self.prepare_favorite(favorite_id);
         self.invalidate_browser_live();
         if let Err(e) = result {
-            self.status = format!("Could not load favorite: {e}");
+            self.status = StatusLine::new("status_favorite_load_failed", &[("error", &e)]);
         }
     }
 
@@ -295,15 +297,10 @@ impl App {
         if !favorite.effect {
             self.refresh_cc1_modulation();
         }
-        self.status = format!(
-            "Loaded favorite: {}{}",
-            favorite.name,
-            if self.output.is_none() {
-                "; no audio device"
-            } else {
-                ""
-            }
-        );
+        self.status = StatusLine::new("status_favorite_loaded", &[("name", &favorite.name)]);
+        if self.output.is_none() {
+            self.status.push(StatusLine::new("status_no_device", &[]));
+        }
         self.selection_committed();
         self.save_session();
         Ok(())
@@ -317,11 +314,11 @@ impl App {
             .and_then(|path| self.favorites.library.rename(path, id, name));
         match result {
             Ok(()) => {
-                self.status = "Favorite renamed".into();
+                self.status = StatusLine::new("status_favorite_renamed", &[]);
                 true
             }
             Err(e) => {
-                self.status = format!("Could not rename favorite: {e}");
+                self.status = StatusLine::new("status_favorite_rename_failed", &[("error", &e)]);
                 false
             }
         }
@@ -339,9 +336,9 @@ impl App {
         self.status = match result {
             Ok(()) => {
                 self.save_session();
-                "Favorite deleted".into()
+                StatusLine::new("status_favorite_deleted", &[])
             }
-            Err(e) => format!("Could not delete favorite: {e}"),
+            Err(e) => StatusLine::new("status_favorite_delete_failed", &[("error", &e)]),
         };
     }
 }

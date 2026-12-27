@@ -6,8 +6,8 @@ impl Browser {
         let mut changed = false;
         ui.horizontal(|ui| {
             let height = 24.0;
-            let solo_width = 84.0;
-            let random_width = 62.0;
+            let solo_width = fitted(ui, t("patch_solo_mute"), 84.0);
+            let random_width = fitted(ui, t("patch_random"), 62.0);
             let menu_width = 28.0;
             let search_width = (ui.available_width()
                 - solo_width
@@ -19,7 +19,7 @@ impl Browser {
                 [search_width, height],
                 egui::TextEdit::singleline(&mut self.query)
                     .id(egui::Id::unique("patch_browser_search"))
-                    .hint_text("Search: pad -bright / plugin:floe")
+                    .hint_text(t("patch_search_hint"))
                     .desired_width(search_width),
             );
             changed = search.changed();
@@ -29,39 +29,35 @@ impl Browser {
                 .iter()
                 .filter_map(|name| {
                     let mode = plugin_mode(&self.query, &cmrt_patches::plugin_slug(name))?;
-                    Some(format!(
-                        "{name} {}",
-                        if mode == PluginMode::Solo {
-                            "Solo"
-                        } else {
-                            "Mute"
-                        }
-                    ))
+                    Some(format!("{name} {}", mode_text(mode)))
                 })
                 .collect();
             let summary = if active.is_empty() {
-                "Instruments: Solo / Mute".into()
+                t("patch_instruments").into()
             } else {
-                format!("Instruments: {}", active.join(", "))
+                render("patch_instruments_active", &[("modes", &active.join(", "))])
             };
             let solo = ui
-                .add_sized([solo_width, height], egui::Button::new("Solo/Mute"))
-                .on_hover_text(format!("{summary}\nOpen Solo/Mute overlay (M)"));
+                .add_sized(
+                    [solo_width, height],
+                    egui::Button::new(t("patch_solo_mute")),
+                )
+                .on_hover_text(render("patch_solo_mute_tip", &[("summary", &summary)]));
             if solo.clicked() {
                 self.solo_draft = Some(self.query.clone());
             }
             let random = ui
                 .add_enabled_ui(self.error.is_none() && !self.results.is_empty(), |ui| {
-                    ui.add_sized([random_width, height], egui::Button::new("Random"))
+                    ui.add_sized([random_width, height], egui::Button::new(t("patch_random")))
                 })
                 .inner
-                .on_hover_text("Choose a random patch from the filtered results (R)");
+                .on_hover_text(t("patch_random_tip"));
             if random.clicked() {
                 self.select_random();
             }
             let menu = ui
                 .add_sized([menu_width, height], crate::hamburger::button())
-                .on_hover_text("Saved conditions");
+                .on_hover_text(t("patch_conditions"));
             if menu.clicked() {
                 self.condition_menu = true;
             }
@@ -74,7 +70,10 @@ impl Browser {
             });
         });
         if let Some(error) = &self.error {
-            ui.colored_label(Color32::YELLOW, format!("Invalid search: {error}"));
+            ui.colored_label(
+                Color32::YELLOW,
+                render("patch_invalid_search", &[("error", error)]),
+            );
         }
         self.panes(ui, changed);
     }
@@ -93,11 +92,9 @@ impl Browser {
         }
         let response = egui::Modal::new(egui::Id::unique("browser_solo_mute")).show(ctx, |ui| {
             ui.set_width((ctx.content_rect().width() - 60.0).clamp(240.0, 550.0));
-            ui.heading("Instruments: Solo / Mute");
-            ui.label(
-                "Click an active mode again to return to normal. OK (Enter) applies all changes.",
-            );
-            ui.label("Key: a-z Solo, Shift+A-Z Mute; applies at once.");
+            ui.heading(t("patch_instruments"));
+            ui.label(t("patch_solo_mute_click"));
+            ui.label(t("patch_solo_mute_keys"));
             if let Some(snapshot) = &self.snapshot {
                 // Names take only their own width so each mode stays next to its plugin.
                 let font = egui::TextStyle::Body.resolve(ui.style());
@@ -135,14 +132,12 @@ impl Browser {
                                         ui.add(egui::Label::new(name).truncate());
                                     },
                                 );
-                                for (label, mode) in
-                                    [("Solo", PluginMode::Solo), ("Mute", PluginMode::Mute)]
-                                {
+                                for mode in [PluginMode::Solo, PluginMode::Mute] {
                                     let draft = self.solo_draft.as_mut().unwrap();
                                     if ui
                                         .selectable_label(
                                             plugin_mode(draft, &slug) == Some(mode),
-                                            label,
+                                            mode_text(mode),
                                         )
                                         .clicked()
                                     {
@@ -153,7 +148,7 @@ impl Browser {
                         }
                     });
             }
-            accept |= ui.button("OK").clicked();
+            accept |= ui.button(t("patch_ok")).clicked();
         });
         if response.should_close() {
             self.solo_draft = None;
@@ -166,13 +161,13 @@ impl Browser {
     pub(super) fn conditions_menu(&mut self, ctx: &egui::Context) {
         let response =
             egui::Modal::new(egui::Id::unique("browser_conditions_menu")).show(ctx, |ui| {
-                ui.heading("Saved conditions");
-                ui.label("ALL saves to Etc. Favorites / History remain separate.");
+                ui.heading(t("patch_conditions"));
+                ui.label(t("patch_conditions_all"));
                 let writable = self.store.as_ref().is_some_and(|store| store.writable());
                 if ui
                     .add_enabled(
                         writable && self.error.is_none() && !self.query.trim().is_empty(),
-                        egui::Button::new("Save condition to Role"),
+                        egui::Button::new(t("patch_conditions_save")),
                     )
                     .clicked()
                 {
@@ -190,14 +185,30 @@ impl Browser {
                 if let Some(error) = self.store.as_ref().and_then(|store| store.error.as_ref()) {
                     ui.colored_label(Color32::YELLOW, error);
                 }
-                ui.label(
-                    "Saved conditions can be deleted in the Type pane. Esc returns to browsing.",
-                );
+                ui.label(t("patch_conditions_delete_hint"));
             });
         if response.should_close() {
             self.condition_menu = false;
         }
     }
+}
+
+fn mode_text(mode: PluginMode) -> &'static str {
+    match mode {
+        PluginMode::Solo => t("patch_solo"),
+        PluginMode::Mute => t("patch_mute"),
+    }
+}
+
+/// `min`, or wider when the button text needs it.
+pub(crate) fn fitted(ui: &egui::Ui, text: &str, min: f32) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let width = ui.fonts_mut(|fonts| {
+        (fonts.layout_no_wrap(text.to_owned(), font, Color32::PLACEHOLDER))
+            .size()
+            .x
+    });
+    min.max(width + 2.0 * ui.spacing().button_padding.x)
 }
 
 /// Takes the first letter that names a listed plugin; other letters stay unread.

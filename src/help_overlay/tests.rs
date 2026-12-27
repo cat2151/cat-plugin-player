@@ -194,10 +194,10 @@ fn main_and_smf_help_list_only_menu_entry_keys() {
         let ctx = egui::Context::default();
         menu_frame(&ctx, page, vec![key(Key::F1, egui::Modifiers::NONE)]);
         let output = menu_frame(&ctx, page, vec![]).0;
-        assert!(has_text(&output, "Settings メニュー"));
-        assert!(has_text(&output, "解析表示メニュー"));
-        assert!(!has_text(&output, "お気に入りの並べ替え"));
-        assert!(!has_text(&output, "解析ラベル"));
+        assert!(has_text(&output, t("help_settings_menu")));
+        assert!(has_text(&output, t("help_analysis_menu")));
+        assert!(!has_text(&output, t("help_sort_favorites")));
+        assert!(!has_text(&output, t("help_analysis_labels")));
     }
 }
 
@@ -209,16 +209,16 @@ fn menu_help_is_local_and_escape_returns_to_the_same_menu() {
             Key::D,
             Menu::Settings,
             Key::F1,
-            "お気に入りの並べ替え",
-            "解析ラベル",
+            "help_sort_favorites",
+            "help_analysis_labels",
             Key::O,
         ),
         (
             Key::A,
             Menu::Analysis,
             Key::Questionmark,
-            "解析ラベル",
-            "お気に入りの並べ替え",
+            "help_analysis_labels",
+            "help_sort_favorites",
             Key::P,
         ),
     ] {
@@ -226,8 +226,8 @@ fn menu_help_is_local_and_escape_returns_to_the_same_menu() {
         menu_frame(&ctx, Page::Main, vec![key(prefix, egui::Modifiers::NONE)]);
         menu_frame(&ctx, Page::Main, vec![key(toggle, egui::Modifiers::NONE)]);
         let output = menu_frame(&ctx, Page::Main, vec![]).0;
-        assert!(has_text(&output, own));
-        assert!(!has_text(&output, other));
+        assert!(has_text(&output, t(own)));
+        assert!(!has_text(&output, t(other)));
         assert!(!menu_frame(&ctx, Page::Main, vec![key(action, egui::Modifiers::NONE)]).1);
         menu_frame(
             &ctx,
@@ -249,7 +249,7 @@ fn help_button_opens_the_menu_help() {
         .shapes
         .iter()
         .find_map(|shape| match &shape.shape {
-            egui::Shape::Text(text) if text.galley.job.text == "Help (? / F1)" => {
+            egui::Shape::Text(text) if text.galley.job.text == t("menu_help") => {
                 Some(text.pos + text.galley.size() / 2.0)
             }
             _ => None,
@@ -279,6 +279,39 @@ fn help_button_opens_the_menu_help() {
     // A new egui Area measures itself on its first frame before painting.
     menu_frame(&ctx, Page::Main, vec![]);
     let output = menu_frame(&ctx, Page::Main, vec![]).0;
-    assert!(has_text(&output, "お気に入りの並べ替え"));
-    assert!(!has_text(&output, "解析ラベル"));
+    assert!(has_text(&output, t("help_sort_favorites")));
+    assert!(!has_text(&output, t("help_analysis_labels")));
+}
+
+fn texts(output: &egui::FullOutput) -> Vec<String> {
+    (output.shapes.iter())
+        .filter_map(|shape| match &shape.shape {
+            egui::Shape::Text(text) => Some(text.galley.job.text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// What the main window's help paints once opened after `keys`, each pressed on its own frame.
+fn help_texts(keys: &[Key]) -> Vec<String> {
+    let ctx = egui::Context::default();
+    for &k in keys {
+        menu_frame(&ctx, Page::Main, vec![key(k, egui::Modifiers::NONE)]);
+    }
+    texts(&menu_frame(&ctx, Page::Main, vec![]).0)
+}
+
+#[test]
+fn help_is_in_one_language() {
+    let japanese = |text: &String| text.chars().any(|c| ('\u{3040}'..='\u{9fff}').contains(&c));
+    for keys in [&[Key::F1][..], &[Key::D, Key::F1]] {
+        let en = help_texts(keys);
+        assert!(en.iter().any(|t| t == "Command palette" || t == "Settings"));
+        assert!(!en.iter().any(japanese), "{en:?}");
+        let ja = crate::i18n::testing::japanese(|| help_texts(keys));
+        assert!(ja.iter().any(|t| t == "コマンドパレット" || t == "設定"));
+        for (english, _) in crate::i18n::testing::translated("help_") {
+            assert!(!ja.iter().any(|t| t == english), "{english} in {ja:?}");
+        }
+    }
 }

@@ -28,10 +28,14 @@ impl<C: Contents> egui_tiles::Behavior<Pane> for Panes<'_, C> {
         self.drawn.push(*pane);
         egui::Frame::central_panel(ui.style()).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
-            if *pane == Pane::Library
-                && let Some(error) = self.c.dock().layout_error()
-            {
-                ui.colored_label(ui.visuals().error_fg_color, error.to_owned());
+            if *pane == Pane::Library {
+                let dock = self.c.dock();
+                for error in [dock.layout_error(), dock.history_error()]
+                    .into_iter()
+                    .flatten()
+                {
+                    ui.colored_label(ui.visuals().error_fg_color, error.to_owned());
+                }
             }
             self.c.pane(ui, *pane);
         });

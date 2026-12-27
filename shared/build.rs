@@ -62,6 +62,12 @@ pub fn build() {
     println!(
         "cargo:rerun-if-changed={}",
         player_dir
+            .join("patches/uapmd/parameter-enum-labels")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
+        player_dir
             .join("patches/uapmd/parameter-automation")
             .display()
     );

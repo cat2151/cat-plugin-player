@@ -2,7 +2,7 @@
 
 ## Cause and bounded scope
 
-Verified dependency revision: `277aa85468795267d6cf64953af587ea18c7f653`
+Verified dependency revision: `56037f6a55bfe25cd499bc1fc7a689055bd8f7f0`
 (`PluginInstanceCLAP.States.cpp` and its apply baseline are identical to the originally investigated
 `bc39b50faf2f2b02668de82d3d95f2bdbafd3c34`). It still calls `setState(...)`
 followed by `finish("")` even when CLAP state.load returns false. The shim already propagates callback errors;

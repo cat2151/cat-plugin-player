@@ -1,11 +1,10 @@
 //! Panes outside the main window, in the trees of OS windows of their own; each window is an
 //! immediate viewport (an OS window under eframe, an embedded `egui::Window` headless).
 use super::{Contents, Dock, Menu, Pane, collapse, collect_panes, panes, simplification};
+use crate::i18n::t;
 use eframe::egui;
 use egui_tiles::{TileId, Tiles, Tree};
 
-const FLOAT: &str = "Float";
-const DOCK: &str = "Dock";
 /// The row of the dock button above a window's tree.
 const DOCK_ROW: f32 = 28.0;
 /// A window whose pane had no size yet.
@@ -155,6 +154,17 @@ impl Dock {
         self.floating.push(Float::single(pane, size));
     }
 
+    /// Readies a layout shown in place of another, whose OS windows close: its windows open
+    /// where they were last drawn, owned again, and leave the focus where it is.
+    pub(super) fn reopened(&mut self) {
+        let seen = std::mem::take(&mut self.seen);
+        self.placed.extend(seen);
+        for float in &mut self.floating {
+            float.fresh = false;
+            float.owned = false;
+        }
+    }
+
     /// Puts every pane of window `id` back in the main tree, beside the library as ☰ opens them.
     fn dock_window(&mut self, id: egui::ViewportId) {
         let Some(at) = self.floating.iter().position(|f| f.id == id) else {
@@ -176,7 +186,7 @@ impl Dock {
 /// The tab's menu.
 pub(super) fn menu(response: &egui::Response, float: &mut bool) {
     response.context_menu(|ui| {
-        if ui.button(FLOAT).clicked() {
+        if ui.button(t("dock_float")).clicked() {
             *float = true;
         }
     });
@@ -245,7 +255,7 @@ pub(super) fn windows(ctx: &egui::Context, c: &mut impl Contents) -> Vec<Pane> {
                 let row = egui::vec2(ui.available_width(), DOCK_ROW);
                 let layout = egui::Layout::left_to_right(egui::Align::Center);
                 ui.allocate_ui_with_layout(row, layout, |ui| {
-                    docked |= ui.button(DOCK).clicked();
+                    docked |= ui.button(t("dock_dock")).clicked();
                 });
                 panes::draw(ui, c, host)
             };

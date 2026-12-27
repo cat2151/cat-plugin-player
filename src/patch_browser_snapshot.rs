@@ -23,7 +23,7 @@ impl App {
                 Ok(result) => Some(result),
                 Err(TryRecvError::Empty) => None,
                 Err(TryRecvError::Disconnected) => {
-                    Some(Err("Browser catalog worker disconnected".into()))
+                    Some(Err(crate::i18n::t("patch_worker_disconnected").into()))
                 }
             };
             if let Some(result) = result {

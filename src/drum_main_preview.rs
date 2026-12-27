@@ -92,10 +92,11 @@ impl App {
                 if ui
                     .add_enabled(
                         self.can_open_drums() && !self.drum_browser.open,
-                        eframe::egui::Button::new("preview drum kit"),
+                        eframe::egui::Button::new(crate::i18n::t("playback_drum_preview")),
                     )
                     .on_hover_ui(|ui| {
-                        crate::command_palette::shortcut_hint(ui, "preview drum kit", "G")
+                        let label = crate::i18n::t("playback_drum_preview");
+                        crate::command_palette::shortcut_hint(ui, label, "G")
                     })
                     .clicked()
                 {

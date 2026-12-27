@@ -29,7 +29,7 @@ Vaporizer2・Six Sines・Floeは、patchのMacroに既定で割り当てられ�
 
 - Vaporizer2: mod matrixの行の音源が`CustomModulatorK`ならMacro Kを使用中とする。名前・値の位置・polarityは[editor ADR 0015](../../../cat-smf-editor/docs/adr/0015-vaporizer2-macro-edit.md)。
 - Six Sines: stateのXMLで、各nodeの3つのmodulation slotのMod Sourceが400〜405（Macro 1〜6）または410〜415（そのMacroの変調出力）で、対になるMod Targetが0でなければ使用中とする（上流`src/synth/macro_usage.cpp`の`computeMacroUsage`と同じ）。名前は`macroName`で、既定の`Macro N`は無名。値は-1〜1なので、`-`の表示値は-1→0、1→127へ写す（SurgeのbipolarなMacroと同じ）。
-- Floe: state v30を先頭から読み、Macro定義の割り当て先が1つ以上なら使用中とする（上流`MacroDestinationList`）。名前はMacro定義の名前で、既定の`Macro N`は無名。
+- Floe: state v30とv39を先頭から読み、Macro定義の割り当て先が1つ以上なら使用中とする（上流`MacroDestinationList`）。名前はMacro定義の名前で、既定の`Macro N`は無名。
 - Altitude: Matrix・Mathの割り当てをたどり、Macroの値がどれかのparameterに届けば使用中とする。amountが0%の割り当ては数えない。名前が空か既定の`Macro N`なら無名。stateを読む処理はplay-serverの`AltitudeState`（`cmrt-core`）にあり、catalogのCC1判定と共用する（cmrtのADR 0036）。
 
 FloeのMacroのうち、stateのCC割り当てにCC1があるもの（工場出荷時はMacro 1）は欄に出さない。CC1欄とparameter送信が同じMacroを取り合い、値が飛ぶため。
@@ -53,7 +53,7 @@ patchの読み直しの時期はTyrellN6と同じく、アプリでpatchを変�
 
 - Vaporizer2: root直下の`PARAM`で、idが`m_fCustomModulator1`〜`4`の`text`（有限の0〜100）を無視する。MSEGの微小差の扱い（[ADR 0010](0010-vaporizer2-mseg-recalculation-drift.md)）はそのまま。
 - Six Sines: `<patch><params><p>`で、idが`Macro N Level`（40000+250·(N-1)）の`v`（-1〜1）だけを無視する。`macroName`などほかは完全一致。
-- Floe: state v30のparameter表からid 101〜104のf32（有限の0〜1）と、stateの末尾の「presetから変更済み」フラグ（0/1）を無視する。Macroを動かすとこのフラグも1になり、比べるとMacroの値だけが違う音色が別Favoriteになるため。フラグは音に影響しない。CC割り当て・Macroの割り当て先と量・長さは完全一致が必要。
+- Floe: state v30とv39のparameter表からid 101〜104のf32（有限の0〜1）と、stateの末尾の「presetから変更済み」フラグ（0/1）を無視する。Macroを動かすとこのフラグも1になり、比べるとMacroの値だけが違う音色が別Favoriteになるため。フラグは音に影響しない。CC割り当て・Macroの割り当て先と量・長さは完全一致が必要。
 - Altitude: Macro 1〜4のf32（有限の0〜1）だけを無視し、ほかのbyteと長さは完全一致を求める。範囲は`AltitudeState::MACRO_VALUES`が持つ。両方のstateを`AltitudeState`が読めるときだけ適用する。読めない形では、同じ位置に別の値があり得るため。
 
 この比較はpatch変更の検出（[ADR 0036](0036-surge-xt-macro-sweep.md)の「patch変更時」）にも使う。parameterで動かしたMacroの値が保存stateに入っても、patch変更と誤判定して固定値を`-`へ戻すことはない。
@@ -76,7 +76,7 @@ patchの読み直しの時期はTyrellN6と同じく、アプリでpatchを変�
 - FloeのMacro 1（CC1）は欄に出ないので、CC1欄で動かす。
 - Macroの位置だけを変えた音色は別Favoriteにならない。
 - Altitudeのstateには版が入っていない。形の検査（先頭の値・長さ・番号の範囲）しかできないので、形が同じまま意味の変わった版では誤った行を出し得る。
-- 適用範囲は、Altitude 1.6.9で確かめた形のstate、Floe 2.0.2 / state v30、Vaporizer2の`VC2!`・`VASTVaporizerParamsV2.20000`形式、Six Sinesの`<patch id="org.baconpaul.six-sines">`のXML。未知の形式では欄を出さず、Favoriteの比較はほかの規則に戻る。
+- 適用範囲は、Altitude 1.6.9で確かめた形のstate、Floeのstate v30（2.0.2）とv39（2.0.9）、Vaporizer2の`VC2!`・`VASTVaporizerParamsV2.20000`形式、Six Sinesの`<patch id="org.baconpaul.six-sines">`のXML。未知の形式では欄を出さず、Favoriteの比較はほかの規則に戻る。
 
 ## 検証
 

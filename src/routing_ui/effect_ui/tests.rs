@@ -110,3 +110,30 @@ fn picker_isolates_keys_and_cancels_without_an_action() {
     );
     assert!(!is_open(&ctx));
 }
+
+#[test]
+fn the_picker_is_in_japanese() {
+    crate::i18n::testing::japanese(|| {
+        let rows = [(42, "First".into(), false), (7, "Second".into(), true)];
+        let ctx = egui::Context::default();
+        let mut output = None;
+        for trigger in [true, false] {
+            output = Some(crate::egui_frame::headless(ctx.run_pass(
+                Default::default(),
+                |ctx| {
+                    show(ctx, &rows, true, trigger);
+                },
+            )));
+        }
+        let output = output.unwrap();
+        let painted = crate::i18n::testing::painted_texts(&output);
+        for text in [
+            "エフェクト UI",
+            "a: First — UI を表示",
+            "b: Second — UI を隠す",
+        ] {
+            assert!(painted.iter().any(|p| p == text), "{text}: {painted:?}");
+        }
+        crate::i18n::testing::no_english(&output, &["routing_"]);
+    });
+}

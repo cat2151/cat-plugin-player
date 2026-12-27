@@ -160,6 +160,14 @@ pub fn parse(state: &[u8], vst: bool) -> Option<Controls> {
     })
 }
 
+/// Bytes of the compressed block 1.4.0 saves after the wavetables; the XML holds its length.
+fn block_size(xml: &str) -> usize {
+    xml.split_once("<serialization absSize=\"")
+        .and_then(|(_, rest)| rest.split_once('"')?.0.parse().ok())
+        .unwrap_or(0)
+}
+
+/// The XML and everything after it.
 pub fn parts(state: &[u8], vst: bool) -> Option<(&[u8], &[u8])> {
     if state.get(..4)? != b"sub3" {
         return None;
@@ -170,6 +178,8 @@ pub fn parts(state: &[u8], vst: bool) -> Option<(&[u8], &[u8])> {
     for bytes in state.get(8..32)?.as_chunks::<4>().0 {
         total = total.checked_add(u32::from_le_bytes(*bytes) as usize)?;
     }
+    let xml = state.get(32..end)?;
+    total = total.checked_add(block_size(std::str::from_utf8(xml).ok()?))?;
     // JUCE VST3 adds this measured private trailer; compare it unchanged below.
     let trailer = state.get(total..)?;
     if !trailer.is_empty()
@@ -177,14 +187,33 @@ pub fn parts(state: &[u8], vst: bool) -> Option<(&[u8], &[u8])> {
     {
         return None;
     }
-    let xml = state.get(32..end)?;
-    std::str::from_utf8(xml).ok()?;
     Some((xml, state.get(end..)?))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_block_after_the_wavetables_is_accepted_only_at_its_declared_length() {
+        let state = |declared: usize, block: &[u8]| {
+            let xml = format!("<patch><serialization absSize=\"{declared}\" /></patch>");
+            let mut state = b"sub3".to_vec();
+            state.extend((xml.len() as u32).to_le_bytes());
+            state.extend(4u32.to_le_bytes());
+            state.extend([0; 20]);
+            state.extend(xml.as_bytes());
+            state.extend(b"wave");
+            state.extend(block);
+            state
+        };
+        let with_block = state(5, b"block");
+        assert_eq!(parts(&with_block, false).unwrap().1, b"waveblock");
+        assert!(parts(&state(0, b""), false).is_some());
+        assert!(parts(&state(5, b"bloc"), false).is_none());
+        assert!(parts(&state(5, b"block!"), false).is_none());
+    }
+
     #[test]
     fn each_macro_keeps_its_declared_polarity_and_zero() {
         assert_eq!(Polarity::Unipolar.signal(0.5), Some(0.5));

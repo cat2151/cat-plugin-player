@@ -1,4 +1,4 @@
-//! Floe 2.0.2 / state v30: exclude the macro values and the preset-dirty flag.
+//! Floe: exclude the macro values and the preset-dirty flag.
 use crate::config::PluginKey;
 use crate::instrument_macros::floe;
 

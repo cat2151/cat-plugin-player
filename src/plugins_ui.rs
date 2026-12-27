@@ -1,8 +1,26 @@
 //! Plugin rows represent hidden VST3 connections without changing load identities.
 use crate::{
-    App, Instance, config::PluginKey, ffi::PluginInfo, plugin_list, plugin_list::PluginKind,
+    App, Instance,
+    config::PluginKey,
+    ffi::PluginInfo,
+    i18n::{render, t},
+    plugin_list,
+    plugin_list::PluginKind,
 };
 use eframe::egui;
+
+/// `action` with the plugin it acts on, as its hover text.
+fn tip(action: &str, plugin: &PluginKey) -> String {
+    render(
+        "library_plugin_tip",
+        &[
+            ("action", action),
+            ("name", &plugin.name),
+            ("format", &plugin.format),
+            ("id", &plugin.id),
+        ],
+    )
+}
 
 pub(super) enum RowAction {
     Load,
@@ -52,33 +70,27 @@ impl<'a> PluginRow<'a> {
         icon: impl FnOnce(&mut egui::Ui) -> egui::Response,
     ) -> Option<RowAction> {
         let targets = self.remove_targets();
-        let action = if !targets.is_empty() {
-            "Remove"
+        let action = t(if !targets.is_empty() {
+            "library_plugin_remove"
         } else if self.plugin.kind == PluginKind::Effect && has_effect {
-            "Add"
+            "library_plugin_add"
         } else {
-            "Load"
-        };
+            "library_plugin_load"
+        });
         let mut result = None;
         let single_target = targets.first().filter(|_| targets.len() == 1);
         let tooltip = if let Some(target) = single_target {
-            format!(
-                "Remove {} [{}]\n{}",
-                target.plugin.name, target.plugin.format, target.plugin.id
-            )
+            tip(t("library_plugin_remove"), &target.plugin)
         } else if targets.len() > 1 {
-            "Choose a format's Remove button".into()
+            t("library_plugin_choose_remove").into()
         } else {
-            format!(
-                "{action} {} [{}]\n{}",
-                self.plugin.name, self.plugin.format, self.plugin.id
-            )
+            tip(action, &PluginKey::from_plugin(self.plugin))
         };
-        let disabled_reason = if self.plugin.kind == PluginKind::Effect && !enabled {
-            "Load an instrument first, or wait for loading or scanning to finish"
+        let disabled_reason = t(if self.plugin.kind == PluginKind::Effect && !enabled {
+            "library_plugin_wait_effect"
         } else {
-            "Wait for loading or scanning to finish"
-        };
+            "library_wait"
+        });
         super::favorites_ui::library_row(ui, !self.connected.is_empty(), enabled, |ui| {
             let mut clicked = ui
                 .add_enabled_ui(enabled, icon)
@@ -91,12 +103,12 @@ impl<'a> PluginRow<'a> {
                     if ui
                         .add_enabled(
                             enabled,
-                            egui::Button::new(format!("Remove {}", target.plugin.format)),
+                            egui::Button::new(render(
+                                "library_plugin_remove_format",
+                                &[("format", &target.plugin.format)],
+                            )),
                         )
-                        .on_hover_text(format!(
-                            "Remove {} [{}]\n{}",
-                            target.plugin.name, target.plugin.format, target.plugin.id
-                        ))
+                        .on_hover_text(tip(t("library_plugin_remove"), &target.plugin))
                         .on_disabled_hover_text(disabled_reason)
                         .clicked()
                     {
@@ -137,10 +149,8 @@ impl<'a> PluginRow<'a> {
                     .iter()
                     .map(|instance| instance.plugin.format.as_str())
                     .collect();
-                ui.label(format!(
-                    "In use: {}",
-                    formats.into_iter().collect::<Vec<_>>().join(", ")
-                ));
+                let formats = formats.into_iter().collect::<Vec<_>>().join(", ");
+                ui.label(render("library_plugin_in_use", &[("formats", &formats)]));
             }
             if clicked && targets.len() <= 1 {
                 result = Some(

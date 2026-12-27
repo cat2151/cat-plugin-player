@@ -1,25 +1,13 @@
 //! Sequence controls independent of their containing panel and placement.
-use crate::sequence_modulation::{MACRO_HALF_PERIOD_MS, MacroTarget};
-use crate::{App, SequenceModulation, SequencePattern, SequenceVelocity};
+use crate::{App, SequenceModulation, SequencePattern};
 use eframe::egui;
-use value_bar::{drag_bar, value_bar};
 
 mod cc1_pitch;
 mod keyboard;
+mod rows;
 mod value_bar;
 
 pub(crate) use cc1_pitch::{Cc1PitchCache, PatchSource};
-
-/// The dropdowns' longest label is "MML / Chord"; the arrows take the saved width.
-const CHOICE_WIDTH: f32 = 110.0;
-
-/// Wide arrows beside a narrow dropdown are easy to hit.
-fn arrow(ui: &mut egui::Ui, forward: bool, hover: &str) -> bool {
-    let text = if forward { ">" } else { "<" };
-    ui.add(egui::Button::new(text).min_size(egui::vec2(44.0, 0.0)))
-        .on_hover_text(hover)
-        .clicked()
-}
 
 /// Selecting a type preserves transport state; Play/Stop changes it explicitly.
 fn selected_state(current: SequencePattern, selected: SequencePattern) -> SequencePattern {
@@ -37,8 +25,10 @@ impl App {
                 .position
                 .load(std::sync::atomic::Ordering::Acquire) as f64
                 / f64::from(self.sample_rate());
-            ui.label(format!(
-                "SMF loop · {seconds:.2}s · Esc / q / close: save and return"
+            let seconds = format!("{seconds:.2}");
+            ui.label(crate::i18n::render(
+                "sequence_smf_loop",
+                &[("seconds", &seconds)],
             ));
             return;
         }
@@ -49,20 +39,12 @@ impl App {
         }
         let current = self.sequence_pattern;
         let original = current.selection(self.selected_sequence);
-        let mut selected = original;
-        let mut next = current;
         let original_velocity = self.sequence_velocity;
-        let mut velocity = original_velocity;
         let original_modulation = self.sequence_modulation;
         let mut modulation = original_modulation;
         let original_macros = self.macro_lane.choices;
         let mut macro_choices = original_macros;
-        // Saving and rereading the state wait for the drag to end.
-        let mut dragging = false;
-        let mut dropped = false;
         let ready = !self.actions_busy() && !self.mml_input.open && !self.browser_open();
-        let mut open_mml = false;
-        let mut toggle_playback = false;
         let [next_sequence, next_velocity, next_modulation] =
             [egui::Key::S, egui::Key::V, egui::Key::W]
                 .map(|key| ready && self.main_shortcut(ui.ctx(), key));
@@ -70,159 +52,62 @@ impl App {
             self.cc1_pitch_cache.load_on_shortcut();
             modulation = SequenceModulation::adjacent(modulation, true);
         }
-
-        let (velocity_value, modulation_value, macro_values) = self
-            .instances
-            .iter()
-            .find_map(|i| i.voice.as_ref().map(|v| v.current_values()))
-            .unwrap_or_default();
-
-        ui.group(|ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label("Sequence");
-                if ui
-                    .add_enabled(ready, egui::Button::new("Chord"))
-                    .on_hover_text(
-                        "Chord / MML input\nShortcut: i\nEnter chord notation and MML in the same field",
-                    )
-                    .clicked()
-                {
-                    open_mml = true;
-                }
-                ui.add_enabled_ui(ready, |ui| {
-                    if arrow(ui, false, "Previous sequence") {
-                        selected = selected.adjacent(false);
-                    }
-                    egui::ComboBox::from_id_salt("sequence_type")
-                        .selected_text(selected.label())
-                        .width(CHOICE_WIDTH)
-                        .show_ui(ui, |ui| {
-                            for &pattern in SequencePattern::TYPES {
-                                ui.selectable_value(&mut selected, pattern, pattern.label());
-                            }
-                            if self.mml_input.phrase.is_some() {
-                                ui.selectable_value(
-                                    &mut selected,
-                                    SequencePattern::Custom,
-                                    SequencePattern::Custom.label(),
-                                );
-                            }
-                        });
-                    if arrow(ui, true, "Next sequence (S)") || next_sequence {
-                        selected = selected.adjacent(true);
-                    }
-                });
-                if selected != original {
-                    next = selected_state(current, selected);
-                }
-                toggle_playback = transport.button(ui);
-                let sounding = self.instances.iter().filter_map(|i| i.voice.as_ref()).fold(
-                    [0; 2],
-                    |mut notes, voice| {
-                        let current = voice.current_notes();
-                        notes[0] |= current[0];
-                        notes[1] |= current[1];
-                        notes
-                    },
-                );
-                keyboard::show(ui, selected, self.mml_input.phrase.as_ref(), sounding);
-            });
-            ui.horizontal_wrapped(|ui| {
-                ui.label("Velocity");
-                ui.add_enabled_ui(ready, |ui| {
-                    if arrow(ui, false, "Previous velocity") {
-                        velocity = velocity.adjacent(false);
-                    }
-                    egui::ComboBox::from_id_salt("sequence_velocity")
-                        .selected_text(velocity.label())
-                        .width(CHOICE_WIDTH)
-                        .show_ui(ui, |ui| {
-                            for &choice in SequenceVelocity::TYPES {
-                                ui.selectable_value(&mut velocity, choice, choice.label());
-                            }
-                        })
-                        .response
-                        .on_hover_text("Ranges: one phrase up, the next phrase down; repeat");
-                    if arrow(ui, true, "Next velocity (V)") || next_velocity {
-                        velocity = velocity.adjacent(true);
-                    }
-                });
-                value_bar(ui, velocity_value, egui::Sense::hover());
-            });
-            // "-" sends nothing: show the plugin's own value when its state reports it.
-            let shown = |choice: Option<SequenceModulation>, own: Option<u8>, sent| {
-                choice.map_or(own, |_| None).unwrap_or(sent)
-            };
-            let controls = self.macro_lane.controls.clone();
-            if ready
-                && controls.targets.iter().any(Option::is_some)
-                && self.main_shortcut(ui.ctx(), egui::Key::M)
-            {
-                SequenceModulation::toggle_sweep(&mut macro_choices, &controls.targets);
-            }
-            ui.horizontal_wrapped(|ui| {
-                ui.label("CC1 modulation");
-                let sweep = Some(SequenceModulation::Sweep);
-                let sweep_limited = self.current_cc1_modulation(sweep) != sweep;
-                ui.add_enabled_ui(ready, |ui| {
-                    modulation_selector(
-                        ui,
-                        "sequence_modulation",
-                        &mut modulation,
-                        sweep_limited,
-                        "-: not sent; the patch's modulation wheel stays
-sweep: 0 -> 127 in 2 seconds, then 127 -> 0 in 2 seconds; repeat
-sweep-0: CC1 held at 0 on patches flagged for pitch change
-w: next choice",
-                    )
-                });
-                let value = if sweep_limited && modulation == sweep {
-                    0
-                } else {
-                    shown(modulation, controls.wheel, modulation_value)
-                };
-                let drag = ui.add_enabled_ui(ready, |ui| drag_bar(ui, value)).inner;
-                drag.apply(&mut modulation, &mut dragging, &mut dropped);
-            });
-            for (index, target) in controls.targets.iter().enumerate() {
-                let Some(target) = target else { continue };
-                ui.horizontal_wrapped(|ui| {
-                    let (number, sent) = match target {
-                        MacroTarget::Cc(cc) => (
-                            format!("CC{cc} {}", controls.labels[index]),
-                            "sent as MIDI CC",
-                        ),
-                        MacroTarget::Parameter => (
-                            controls.labels[index].to_string(),
-                            "sent as the plugin's parameter",
-                        ),
-                    };
-                    match &controls.names[index] {
-                        Some(name) => ui.label(name).on_hover_text(number),
-                        None => ui.label(number),
-                    };
-                    ui.add_enabled_ui(ready, |ui| {
-                        let seconds = MACRO_HALF_PERIOD_MS[index] as f64 / 1000.0;
-                        modulation_selector(
-                            ui,
-                            ("sequence_macro_modulation", index),
-                            &mut macro_choices[index],
-                            false,
-                            &format!(
-                                "{sent}
--: keep the current value
-sweep: 0 to 127 and back, {seconds:.1} seconds each way
-M: toggle all rows between sweep and -"
-                            ),
-                        )
-                    });
-                    let own = controls.macros[index];
-                    let value = shown(macro_choices[index], own, macro_values[index]);
-                    let drag = ui.add_enabled_ui(ready, |ui| drag_bar(ui, value)).inner;
-                    drag.apply(&mut macro_choices[index], &mut dragging, &mut dropped);
-                });
-            }
-        });
+        let controls = self.macro_lane.controls.clone();
+        if ready
+            && controls.targets.iter().any(Option::is_some)
+            && self.main_shortcut(ui.ctx(), egui::Key::M)
+        {
+            SequenceModulation::toggle_sweep(&mut macro_choices, &controls.targets);
+        }
+        let sweep = Some(SequenceModulation::Sweep);
+        let sounding = self.instances.iter().filter_map(|i| i.voice.as_ref()).fold(
+            [0; 2],
+            |mut notes, voice| {
+                let current = voice.current_notes();
+                notes[0] |= current[0];
+                notes[1] |= current[1];
+                notes
+            },
+        );
+        let mut rows = rows::Rows {
+            ready,
+            phrase: self.mml_input.phrase.as_ref(),
+            sounding,
+            transport: &transport,
+            next_sequence,
+            next_velocity,
+            controls: &controls,
+            sweep_limited: self.current_cc1_modulation(sweep) != sweep,
+            values: (self.instances.iter())
+                .find_map(|i| i.voice.as_ref().map(|v| v.current_values()))
+                .unwrap_or_default(),
+            selected: original,
+            velocity: original_velocity,
+            modulation,
+            macros: macro_choices,
+            // Saving and rereading the state wait for the drag to end.
+            dragging: false,
+            dropped: false,
+            open_mml: false,
+            toggle_playback: false,
+        };
+        rows::show(ui, &mut rows);
+        let rows::Rows {
+            selected,
+            velocity,
+            modulation,
+            macros: macro_choices,
+            dragging,
+            dropped,
+            open_mml,
+            toggle_playback,
+            ..
+        } = rows;
+        let next = if selected != original {
+            selected_state(current, selected)
+        } else {
+            current
+        };
 
         if !self.actions_busy()
             && (selected != original
@@ -255,7 +140,7 @@ M: toggle all rows between sweep and -"
             match self.set_macro_choices(macro_choices) {
                 Ok(()) if !dragging => self.save_session(),
                 Ok(()) => (),
-                Err(error) => self.status = error,
+                Err(error) => self.status = error.into(),
             }
         }
         if toggle_playback {
@@ -264,38 +149,6 @@ M: toggle all rows between sweep and -"
         if open_mml {
             self.open_mml_editor();
         }
-    }
-}
-
-/// A patch change sets fixed values back to "-" (ADR 0036).
-fn modulation_selector(
-    ui: &mut egui::Ui,
-    id: impl std::hash::Hash + std::fmt::Debug,
-    choice: &mut Option<SequenceModulation>,
-    sweep_limited: bool,
-    hover: &str,
-) {
-    if arrow(ui, false, "Previous modulation") {
-        *choice = SequenceModulation::adjacent(*choice, false);
-    }
-    egui::ComboBox::from_id_salt(id)
-        .selected_text(
-            if sweep_limited && *choice == Some(SequenceModulation::Sweep) {
-                "sweep-0".into()
-            } else {
-                SequenceModulation::label(*choice)
-            },
-        )
-        .width(CHOICE_WIDTH)
-        .show_ui(ui, |ui| {
-            for value in SequenceModulation::CHOICES {
-                ui.selectable_value(choice, value, SequenceModulation::label(value));
-            }
-        })
-        .response
-        .on_hover_text(hover);
-    if arrow(ui, true, "Next modulation") {
-        *choice = SequenceModulation::adjacent(*choice, true);
     }
 }
 

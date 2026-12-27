@@ -22,11 +22,9 @@ impl EffectBrowser {
         let response =
             egui::Modal::new(egui::Id::unique("effect_browser_solo_mute")).show(ctx, |ui| {
                 ui.set_width((ctx.content_rect().width() - 60.0).clamp(240.0, 550.0));
-                ui.heading("Effects: Solo / Mute");
-                ui.label(
-                "Click an active mode again to return to normal. OK (Enter) applies all changes.",
-            );
-                ui.label("Key: a-z Solo, Shift+A-Z Mute; applies at once.");
+                ui.heading(t("effect_solo_heading"));
+                ui.label(t("patch_solo_mute_click"));
+                ui.label(t("patch_solo_mute_keys"));
                 let font = egui::TextStyle::Body.resolve(ui.style());
                 let longest = plugins
                     .iter()
@@ -58,9 +56,10 @@ impl EffectBrowser {
                                         ui.add(egui::Label::new(&plugin.name).truncate());
                                     },
                                 );
-                                for (label, mode) in
-                                    [("Solo", PluginMode::Solo), ("Mute", PluginMode::Mute)]
-                                {
+                                for (label, mode) in [
+                                    (t("patch_solo"), PluginMode::Solo),
+                                    (t("patch_mute"), PluginMode::Mute),
+                                ] {
                                     let draft = self.solo_draft.as_mut().unwrap();
                                     if ui
                                         .selectable_label(
@@ -75,7 +74,7 @@ impl EffectBrowser {
                             });
                         }
                     });
-                accept |= ui.button("OK").clicked();
+                accept |= ui.button(t("patch_ok")).clicked();
             });
         if response.should_close() || cancel {
             self.solo_draft = None;

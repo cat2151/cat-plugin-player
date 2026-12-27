@@ -1,3 +1,4 @@
+use crate::status_line::StatusLine;
 use crate::*;
 
 impl App {
@@ -14,9 +15,9 @@ impl App {
             self.catalog_startup.cancel_refresh();
             self.scanning = true;
             self.status = if rescan {
-                "Rescanning plugins...".into()
+                StatusLine::new("status_rescanning", &[])
             } else {
-                "Loading plugin list...".into()
+                StatusLine::new("status_loading_plugins", &[])
             };
         }
     }
@@ -36,8 +37,8 @@ impl App {
                     startup::mark(Stage::CatalogReady);
                     let scan_succeeded = error.is_none();
                     self.status = match error {
-                        Some(e) => format!("Scan failed: {e}"),
-                        None => String::new(),
+                        Some(e) => StatusLine::new("status_scan_failed", &[("error", &e)]),
+                        None => StatusLine::default(),
                     };
                     if scan_succeeded {
                         self.save_plugin_cache();
@@ -50,10 +51,9 @@ impl App {
                             self.restore_session();
                         }
                     } else if self.restoring && self.instrument_id().is_some() {
-                        self.load_failed(format!(
-                            "{}; could not restore effect; playing instrument directly",
-                            self.status
-                        ));
+                        let mut message = self.status.clone();
+                        message.push(StatusLine::new("status_effect_not_restored", &[]));
+                        self.load_failed(message);
                     }
                 }
                 Event::InstanceCreated { id, error } => {
@@ -75,7 +75,7 @@ impl App {
         if let Some(message) = self.patch_catalog.update(ready, ctx) {
             self.patch_catalog.reconcile(&self.plugins);
             if !message.is_empty() {
-                eprintln!("{message}");
+                eprintln!("{}", message.english());
                 self.status = message;
             }
         }

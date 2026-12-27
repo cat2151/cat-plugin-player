@@ -96,7 +96,7 @@ fn native_reorder_controls_do_not_load_effects_and_respect_mode_boundaries_and_f
     app.favorites.show_history = false;
     app.favorites.error = None;
     app.filter.clear();
-    app.status.clear();
+    app.status = Default::default();
     let mut saved = Vec::new();
     for (name, state) in [("Zulu", 1), ("Able", 2)] {
         saved.push(

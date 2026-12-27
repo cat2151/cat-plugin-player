@@ -1,3 +1,4 @@
+use crate::status_line::StatusLine;
 use crate::{
     App,
     chain_settings::{self, PluginState, Settings},
@@ -242,17 +243,25 @@ impl App {
         self.patch_browser.open = !master && browser == Browser::Patch;
         self.effect_browser.open = master || browser == Browser::Effect;
         self.config_error = None;
-        self.status = format!(
-            "SMF selection: {} · {}",
-            selection.music.tracks[0]
-                .name()
-                .unwrap_or_else(|| "track".into()),
-            selection.settings.label()
+        self.status = StatusLine::new(
+            "status_smf_selection",
+            &[
+                (
+                    "track",
+                    &selection.music.tracks[0]
+                        .name()
+                        .unwrap_or_else(|| crate::i18n::t("status_track").into()),
+                ),
+                ("slots", selection.settings.label()),
+            ],
         );
         if master {
-            self.status = format!(
-                "Master effects selection: {} · preview track",
-                crate::master_effects::read(&selection.music)?.label()
+            self.status = StatusLine::new(
+                "status_master_selection",
+                &[(
+                    "effects",
+                    &crate::master_effects::read(&selection.music)?.label(),
+                )],
             );
         }
         self.selection = Some(selection);
@@ -364,10 +373,10 @@ impl App {
             }
             Err(error) => {
                 self.selection.as_mut().unwrap().exit_requested = false;
-                self.config_error = Some(format!("Could not save selection: {error}"));
-                self.status = self.config_error.clone().unwrap();
+                self.status = StatusLine::new("status_selection_save_failed", &[("error", &error)]);
+                self.config_error = Some(self.status.to_string());
                 if let Err(error) = self.resume_audio() {
-                    self.status = format!("Selection kept; no audio: {error}");
+                    self.status = StatusLine::new("status_selection_kept", &[("error", &error)]);
                 }
                 false
             }

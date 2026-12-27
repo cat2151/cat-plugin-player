@@ -191,26 +191,30 @@ pub(crate) fn note_name(candidate: &Candidate, note: u8) -> &str {
         .drum_kit_note_names
         .iter()
         .find(|(n, _)| *n == note)
-        .map_or("名前不明", |(_, name)| name.as_str())
+        .map_or(crate::i18n::t("drum_note_unnamed"), |(_, name)| {
+            name.as_str()
+        })
 }
 
 pub(crate) fn one_shot(candidate: &Candidate, note: u8) -> &'static str {
-    if candidate
-        .measurement
-        .drum_kit_one_shot_notes
-        .contains(&note)
-    {
-        "one-shot"
-    } else if candidate
-        .path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("sfz"))
-    {
-        "not one-shot"
-    } else {
-        // The producer does not measure one-shot behavior for every format.
-        "one-shot: 未確認"
-    }
+    crate::i18n::t(
+        if candidate
+            .measurement
+            .drum_kit_one_shot_notes
+            .contains(&note)
+        {
+            "drum_one_shot"
+        } else if candidate
+            .path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("sfz"))
+        {
+            "drum_not_one_shot"
+        } else {
+            // The producer does not measure one-shot behavior for every format.
+            "drum_one_shot_unknown"
+        },
+    )
 }
 
 impl Saved {

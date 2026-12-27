@@ -2,8 +2,13 @@ use super::*;
 
 mod float;
 mod fold;
+mod history_list;
+mod kept_layouts;
+mod language;
 mod layout_file;
 mod palette;
+mod picker;
+mod preset;
 
 /// Stands in for the app: the routing pane draws its bypass row and takes B as the app does.
 #[derive(Default)]
@@ -29,10 +34,17 @@ impl Contents for Fake {
         match pane {
             Pane::Library => {
                 let closed = self.dock.closed().to_vec();
-                let mut asked = None;
-                Menu::Settings.button(ui, |ui| asked = reopen_items(ui, &closed));
+                let can_pick = self.dock.can_pick_layout();
+                let (mut asked, mut pick) = (None, None);
+                Menu::Settings.button(ui, |ui| {
+                    asked = reopen_items(ui, &closed);
+                    pick = layout_items(ui, can_pick);
+                });
                 if let Some(pane) = asked {
                     self.dock.ask(pane);
+                }
+                if let Some(list) = pick {
+                    self.dock.ask_pick_layout(list);
                 }
                 ui.label("Favorites");
             }

@@ -4,6 +4,7 @@
 //! A pane the text leaves out is closed; a text without a tree has the first layout. The
 //! main window's place is `config.toml`'s, so `[main]` does not read.
 use super::{Dock, Pane, float::Float, geometry};
+use crate::i18n::{render, t};
 use eframe::egui;
 use egui_tiles::{LinearDir, TileId, Tiles, Tree};
 
@@ -32,11 +33,11 @@ fn view_name(pane: Pane) -> &'static str {
 }
 
 fn misplaced(key: &str) -> String {
-    format!("{key} cannot be here")
+    render("dock_layout_misplaced", &[("key", key)])
 }
 
 fn node_error() -> String {
-    format!("each item needs one of {}", KINDS.join(", "))
+    render("dock_layout_kind", &[("kinds", &KINDS.join(", "))])
 }
 
 /// The layout the text describes.
@@ -72,7 +73,10 @@ pub(super) fn read(text: &str) -> Result<Dock, String> {
             }
         }
         if !seen.contains(&Pane::Library) {
-            return Err(format!("view \"{}\" is missing", view_name(Pane::Library)));
+            return Err(render(
+                "dock_layout_missing",
+                &[("view", view_name(Pane::Library))],
+            ));
         }
     } else if let Some(key) = root.keys().next() {
         return Err(misplaced(key));
@@ -120,10 +124,7 @@ fn rect(window: &toml::Table) -> Result<Option<egui::Rect>, String> {
         [x, y, width, height] if width > 0.0 && height > 0.0 => Ok(Some(
             egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(width, height)),
         )),
-        _ => Err(
-            "x, y, width and height of [[window]] are four numbers, width and height above 0"
-                .into(),
-        ),
+        _ => Err(t("dock_layout_window").into()),
     }
 }
 
@@ -157,10 +158,10 @@ fn build(
     if kind == "view" {
         let name = value.as_str().unwrap_or("");
         let Some(&(_, pane)) = VIEWS.iter().find(|(view, _)| *view == name) else {
-            return Err(format!("no view \"{name}\""));
+            return Err(render("dock_layout_no_view", &[("view", name)]));
         };
         if seen.contains(&pane) {
-            return Err(format!("view \"{name}\" is in two places"));
+            return Err(render("dock_layout_twice", &[("view", name)]));
         }
         seen.push(pane);
         let pane = tiles.insert_pane(pane);

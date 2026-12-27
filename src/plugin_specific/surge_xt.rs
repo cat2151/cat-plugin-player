@@ -47,6 +47,9 @@ pub(super) fn startup_data_home(
     Ok(Some(guard))
 }
 
+/// Patch revisions saved by the checked versions, 1.3.4 and 1.4.0 (ADR 0007).
+const REVISIONS: [&[u8]; 2] = [b"24", b"31"];
+
 pub(super) fn matches_plugin(plugin: &PluginKey) -> bool {
     matches!(
         (plugin.format.as_str(), plugin.id.as_str()),
@@ -66,28 +69,6 @@ pub(super) fn automatic_note_start_delay(plugin: &PluginKey) -> std::time::Durat
     } else {
         std::time::Duration::ZERO
     }
-}
-
-pub(super) fn parts(state: &[u8], vst: bool) -> Option<(&[u8], &[u8])> {
-    if state.get(..4)? != b"sub3" {
-        return None;
-    }
-    let size = u32::from_le_bytes(state.get(4..8)?.try_into().ok()?) as usize;
-    let end = 32usize.checked_add(size)?;
-    let mut total = end;
-    for bytes in state.get(8..32)?.as_chunks::<4>().0 {
-        total = total.checked_add(u32::from_le_bytes(*bytes) as usize)?;
-    }
-    // JUCE VST3 adds this measured private trailer; compare it unchanged below.
-    let trailer = state.get(total..)?;
-    if !trailer.is_empty()
-        && !(vst && trailer == b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0JUCEPrivateData")
-    {
-        return None;
-    }
-    let xml = state.get(32..end)?;
-    std::str::from_utf8(xml).ok()?;
-    Some((xml, state.get(end..)?))
 }
 
 fn runtime_field(path: &[Vec<u8>], tag: &[u8], key: &[u8]) -> bool {
@@ -127,8 +108,8 @@ pub(crate) fn same_sound(plugin: &PluginKey, left: &[u8], right: &[u8]) -> bool 
         return false;
     }
     let (Some((lx, lt)), Some((rx, rt))) = (
-        parts(left, plugin.format == "VST3"),
-        parts(right, plugin.format == "VST3"),
+        crate::surge_macros::parts(left, plugin.format == "VST3"),
+        crate::surge_macros::parts(right, plugin.format == "VST3"),
     ) else {
         return false;
     };
@@ -165,7 +146,8 @@ pub(crate) fn same_sound(plugin: &PluginKey, left: &[u8], right: &[u8]) -> bool 
                     if root_seen
                         || tag.as_ref() != b"patch"
                         || !aa.iter().any(|attr| {
-                            attr.key.as_ref() == b"revision" && attr.value.as_ref() == b"24"
+                            attr.key.as_ref() == b"revision"
+                                && REVISIONS.contains(&attr.value.as_ref())
                         })
                     {
                         return false;

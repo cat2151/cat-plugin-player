@@ -39,18 +39,26 @@ fn take_transport_shortcut(ctx: &egui::Context, enabled: bool) -> bool {
 
 impl Transport {
     pub(crate) fn button(&self, ui: &mut egui::Ui) -> bool {
-        ui.add_enabled(
-            self.enabled,
-            egui::Button::new(if self.playing { "Stop" } else { "Play" }),
-        )
-        .on_hover_text(if self.playing {
-            "Stop (Space)"
+        use crate::i18n::t;
+        let (text, hover) = if self.playing {
+            ("playback_stop", "playback_stop_tip")
         } else {
-            "Play (Space)"
-        })
-        .on_disabled_hover_text("Load an instrument with audio first; wait for loading to finish")
-        .clicked()
+            ("playback_play", "playback_play_tip")
+        };
+        ui.add_enabled(self.enabled, egui::Button::new(t(text)))
+            .on_hover_text(t(hover))
+            .on_disabled_hover_text(t("playback_play_disabled"))
+            .clicked()
             || self.shortcut
+    }
+
+    #[cfg(test)]
+    pub(crate) fn stopped() -> Self {
+        Self {
+            playing: false,
+            enabled: true,
+            shortcut: false,
+        }
     }
 }
 

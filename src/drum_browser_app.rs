@@ -1,4 +1,5 @@
 //! Drum intent feeds the existing latest-only preparation and patch transaction.
+use crate::status_line::StatusLine;
 use crate::{
     App, SequencePattern,
     drum_browser::{Audition, identity, notes, same},
@@ -102,7 +103,7 @@ impl App {
                     ToEditor::KitClosed { target }
                 };
                 if let Err(error) = resident.sender.send(&event) {
-                    self.status = error.to_string();
+                    self.status = error.to_string().into();
                 }
             }
             self.hide_resident();
@@ -160,7 +161,7 @@ impl App {
         };
         self.stop_drum_preview();
         let Some(available) = notes(&candidate).filter(|notes| !notes.is_empty()) else {
-            self.status = "Drum preview unavailable: note assignments unknown or empty".into();
+            self.status = StatusLine::new("status_drum_preview_unavailable", &[]);
             return;
         };
         if matches!(audition, Audition::Note(note) if !available.contains(&note)) {

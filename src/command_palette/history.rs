@@ -79,7 +79,16 @@ pub(super) fn load(ctx: &egui::Context) -> History {
         Err(e) => Err(e.to_string()),
     };
     result.unwrap_or_else(|e| {
-        error(ctx, format!("Cannot read {}: {e}", path.display()));
+        error(
+            ctx,
+            crate::i18n::render(
+                "status_history_read_failed",
+                &[
+                    ("file", &path.display().to_string()),
+                    ("error", &e.to_string()),
+                ],
+            ),
+        );
         History {
             unreadable: true,
             ..Default::default()
@@ -100,6 +109,15 @@ pub(super) fn save(ctx: &egui::Context, history: &History) {
         .map_err(|e| e.to_string())
         .and_then(|bytes| crate::state_store::atomic_write(&path, &bytes));
     if let Err(e) = result {
-        error(ctx, format!("Cannot save {}: {e}", path.display()));
+        error(
+            ctx,
+            crate::i18n::render(
+                "status_history_save_failed",
+                &[
+                    ("file", &path.display().to_string()),
+                    ("error", &e.to_string()),
+                ],
+            ),
+        );
     }
 }

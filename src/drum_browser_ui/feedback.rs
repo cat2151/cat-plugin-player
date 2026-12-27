@@ -1,5 +1,6 @@
 //! Prominent transport feedback and content-aware pane sizing.
 use super::*;
+use crate::i18n::{render, t};
 
 pub(super) fn loading_color(elapsed: f32) -> egui::Color32 {
     if elapsed < 1.0 {
@@ -17,6 +18,22 @@ pub(super) fn pitch(note: u8) -> String {
     format!("{}{}", NAMES[note as usize % 12], i16::from(note) / 12 - 1)
 }
 
+/// What the transport line above the panes says.
+pub(super) enum Feedback {
+    Loading {
+        kit: String,
+        elapsed: f32,
+    },
+    Preview {
+        note: u8,
+        velocity: u8,
+        name: String,
+    },
+    Heavy,
+    Finished,
+    Stopped,
+}
+
 impl App {
     pub(crate) fn current_drum_note(&self) -> Option<u8> {
         self.drum_browser
@@ -30,18 +47,17 @@ impl App {
             .flatten()
     }
 
-    pub(super) fn drum_left_width(&self, ui: &egui::Ui, total: f32) -> f32 {
-        super::layout::pane_widths(&self.drum_browser, ui)[0].min(total * 0.8)
-    }
-
-    pub(super) fn drum_feedback(&self, ui: &mut egui::Ui) {
+    pub(super) fn drum_feedback(&self) -> Feedback {
         let candidate = self.drum_browser.selected();
-        let (text, color) = if let Some((key, _)) = &self.drum_browser.awaiting {
+        if let Some((key, _)) = &self.drum_browser.awaiting {
             let elapsed = self
                 .drum_browser
                 .loading_since
                 .map_or(0.0, |t| t.elapsed().as_secs_f32());
-            (format!("Loading  {}", key.display), loading_color(elapsed))
+            Feedback::Loading {
+                kit: key.display.clone(),
+                elapsed,
+            }
         } else if let Some(note) = self.current_drum_note() {
             let velocity = self
                 .instances
@@ -49,13 +65,13 @@ impl App {
                 .filter_map(|i| i.voice.as_ref())
                 .find(|v| v.drum_note() == Some(note))
                 .map_or(0, |v| v.current_values().0);
-            preview_row(
-                ui,
+            Feedback::Preview {
                 note,
                 velocity,
-                candidate.map_or("", |c| crate::drum_browser::note_name(c, note)),
-            );
-            return;
+                name: candidate
+                    .map_or("", |c| crate::drum_browser::note_name(c, note))
+                    .to_owned(),
+            }
         } else if candidate.is_some_and(|c| c.measurement.is_heavy_offline_load())
             && !self
                 .patch_browser
@@ -65,22 +81,42 @@ impl App {
                 .zip(candidate)
                 .is_some_and(|(a, b)| same(&identity(a), &identity(b)))
         {
-            (
-                "このkitはSpaceでロードします（10秒以上かかる可能性があります）".into(),
-                egui::Color32::from_rgb(255, 135, 190),
-            )
+            Feedback::Heavy
         } else if self.drum_browser.audition_started {
-            ("Finished".into(), ui.visuals().text_color())
+            Feedback::Finished
         } else {
-            ("Stopped".into(), ui.visuals().text_color())
-        };
-        let response = ui.add(
-            egui::Label::new(egui::RichText::new(&text).size(20.0).strong().color(color)).wrap(),
-        );
-        if text == "Finished" || text == "Stopped" {
-            response
-                .on_hover_ui(|ui| crate::command_palette::shortcut_hint(ui, "Preview", "Space"));
+            Feedback::Stopped
         }
+    }
+}
+
+pub(super) fn show(ui: &mut egui::Ui, feedback: &Feedback) {
+    let (text, color) = match feedback {
+        Feedback::Loading { kit, elapsed } => (
+            render("drum_loading", &[("kit", kit)]),
+            loading_color(*elapsed),
+        ),
+        Feedback::Preview {
+            note,
+            velocity,
+            name,
+        } => {
+            preview_row(ui, *note, *velocity, name);
+            return;
+        }
+        Feedback::Heavy => (
+            t("drum_heavy").to_owned(),
+            egui::Color32::from_rgb(255, 135, 190),
+        ),
+        Feedback::Finished => (t("drum_finished").to_owned(), ui.visuals().text_color()),
+        Feedback::Stopped => (t("drum_stopped").to_owned(), ui.visuals().text_color()),
+    };
+    let response = ui
+        .add(egui::Label::new(egui::RichText::new(&text).size(20.0).strong().color(color)).wrap());
+    if matches!(feedback, Feedback::Finished | Feedback::Stopped) {
+        response.on_hover_ui(|ui| {
+            crate::command_palette::shortcut_hint(ui, t("drum_preview"), "Space");
+        });
     }
 }
 
@@ -93,17 +129,19 @@ fn preview_row(ui: &mut egui::Ui, note: u8, velocity: u8, name: &str) {
             .size()
             .x
     };
+    let note_text = |note: &str| render("drum_preview_note", &[("note", note)]);
+    let velocity_text = |velocity: &str| render("drum_preview_velocity", &[("velocity", velocity)]);
     let widths = [
-        measure("Preview"),
+        measure(t("drum_preview")),
         (0..128).map(|n| measure(&pitch(n))).fold(0.0_f32, f32::max),
-        measure("Note 127"),
-        measure("Vel 127"),
+        measure(&note_text("127")),
+        measure(&velocity_text("127")),
     ];
     let texts = [
-        "Preview".to_owned(),
+        t("drum_preview").to_owned(),
         pitch(note),
-        format!("Note {note}"),
-        format!("Vel {velocity}"),
+        note_text(&note.to_string()),
+        velocity_text(&velocity.to_string()),
         name.to_owned(),
     ];
     let (rect, _) =

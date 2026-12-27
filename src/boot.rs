@@ -1,5 +1,6 @@
 //! Audio-first startup, on the same main thread that will later run eframe.
 
+use crate::status_line::StatusLine;
 use crate::{App, Stage, audio, config, ffi, on_wake, startup};
 use std::time::{Duration, Instant};
 
@@ -87,8 +88,11 @@ impl App {
         #[cfg(test)]
         ffi::trace::mark("device query begin");
         let (output, status) = match audio::Output::open_default() {
-            Ok(output) => (Some(output), String::new()),
-            Err(error) => (None, format!("No audio: {error}")),
+            Ok(output) => (Some(output), StatusLine::default()),
+            Err(error) => (
+                None,
+                StatusLine::new("status_no_audio_device", &[("error", &error)]),
+            ),
         };
         #[cfg(test)]
         ffi::trace::mark("device query end");
@@ -102,7 +106,7 @@ impl App {
             mml_input.restore_phrase(rate, sequence_pattern.selection(selected_sequence));
         let config_error = restored_mml
             .err()
-            .map(|e| format!("Could not restore MML: {e}"))
+            .map(|e| crate::i18n::render("status_mml_restore_failed", &[("error", &e)]))
             .or(config_error);
         let drum_browser = crate::drum_browser::Browser::restored(&config_path);
         let mut app = Self {

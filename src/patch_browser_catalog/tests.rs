@@ -1,5 +1,7 @@
 use super::*;
 
+mod monophonic;
+
 #[test]
 fn drum_categories_are_exclusive_and_dexed_shares_instrument_categories() {
     let snapshot = Snapshot::build(

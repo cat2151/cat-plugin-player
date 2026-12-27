@@ -20,7 +20,11 @@ pub(crate) struct Snapshot {
 }
 
 impl Snapshot {
-    pub fn build(candidates: Vec<Candidate>, users: &[(String, String)]) -> Result<Self, String> {
+    pub fn build(
+        mut candidates: Vec<Candidate>,
+        users: &[(String, String)],
+    ) -> Result<Self, String> {
+        mark_monophonic(&mut candidates, users);
         // Preserve identity even when distinct plugins have identical display/name/category.
         let key = |entry: &PatchCatalogEntry| {
             (
@@ -174,6 +178,16 @@ impl Snapshot {
 
     pub fn filter(&self, role: usize, preset: usize, query: &str) -> Result<Vec<usize>, String> {
         filter_candidates(&self.entries, &self.presets[role][preset].matches, query)
+    }
+}
+
+/// Chord patches known to play one note at a time go to lead. `users` decides which patches are
+/// chord, so the catalog's own marks, made without them, are replaced.
+fn mark_monophonic(candidates: &mut [Candidate], users: &[(String, String)]) {
+    let mut entries: Vec<_> = candidates.iter().map(|c| c.entry.clone()).collect();
+    cmrt_patch_select::monophonic::mark_monophonic(&mut entries, users);
+    for (candidate, entry) in candidates.iter_mut().zip(entries) {
+        candidate.entry = entry;
     }
 }
 

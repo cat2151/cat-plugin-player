@@ -34,11 +34,13 @@ fn frame(browser: &mut Browser, ctx: &egui::Context, events: Vec<egui::Event>) -
                 && !browser.condition_menu
                 && browser.requests.confirmation.is_none(),
         );
-        browser.show(ui, None, "test");
+        browser.show(ui, None, &"test".into());
         crate::command_palette::end(ctx, palette_input);
     }))
 }
 
+#[path = "language_tests.rs"]
+mod language_tests;
 #[path = "palette_tests.rs"]
 mod palette_tests;
 
@@ -179,7 +181,7 @@ fn headless_invalid_zero_loading_failure_and_narrow_controls() {
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     browser.snapshot = None;
     frame(&mut browser, &ctx, vec![]);
@@ -254,7 +256,7 @@ fn click_text_n(browser: &mut Browser, ctx: &egui::Context, text: &str, at: usiz
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     let point = output
         .shapes
@@ -349,7 +351,7 @@ fn framed_panes_use_window_and_child_close_invalidates_requests() {
                     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, dimensions)),
                     ..Default::default()
                 },
-                |ui| browser.show(ui, None, "test"),
+                |ui| browser.show(ui, None, &"test".into()),
             ));
         }
         let [role, preset, patches] = ctx.data(|data| {
@@ -369,7 +371,9 @@ fn framed_panes_use_window_and_child_close_invalidates_requests() {
             .unwrap()
             .events
             .push(egui::ViewportEvent::Close);
-        let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| browser.show(ui, None, "test")));
+        let _ = crate::egui_frame::headless(
+            ctx.run_ui(input, |ui| browser.show(ui, None, &"test".into())),
+        );
         assert!(!browser.open);
         assert!(browser.requests.desired.is_none());
     }

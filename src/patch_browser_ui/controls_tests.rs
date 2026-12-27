@@ -63,7 +63,7 @@ fn toolbar_is_one_line_with_bounded_controls_at_wide_and_minimum_width() {
                     )),
                     ..Default::default()
                 },
-                |ui| browser.show(ui, None, "test"),
+                |ui| browser.show(ui, None, &"test".into()),
             ));
         }
         let rects = ctx.data(|data| {
@@ -231,7 +231,7 @@ fn slash_focuses_search_without_typing_and_overlay_modes_sit_beside_names() {
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     let left = |text: &str| {
         output

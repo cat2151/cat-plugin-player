@@ -30,7 +30,7 @@ fn plugin(format: &str, id: &str) -> PluginInfo {
     }
 }
 
-fn poll(catalog: &mut Catalog) -> String {
+fn poll(catalog: &mut Catalog) -> crate::status_line::StatusLine {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         if let Some(message) = catalog.update_with(false, || panic!("second load"), || {}) {

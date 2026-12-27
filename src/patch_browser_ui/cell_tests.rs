@@ -10,7 +10,7 @@ fn row_point(browser: &mut Browser, ctx: &egui::Context, text: &str) -> egui::Po
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     output
         .shapes
@@ -106,7 +106,7 @@ fn slow_frame(
             events,
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     output
         .shapes

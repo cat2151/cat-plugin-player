@@ -1,5 +1,6 @@
 //! Exit-only UI: native drawing continues while plugin state blocks the main thread.
 use crate::App;
+use crate::i18n::{render, t};
 use std::ffi::{CString, c_char, c_void};
 
 unsafe extern "C" {
@@ -83,13 +84,16 @@ impl App {
             .collect();
         let total = plugins.len();
         let mut errors = 0;
-        self.shutdown.progress("Stopping audio...", 0, total);
+        self.shutdown.progress(t("shutdown_stopping"), 0, total);
         self.pause_audio();
         // Browser conditions change without any other save trigger.
         self.save_session();
         for (done, (id, label)) in plugins.into_iter().enumerate() {
-            self.shutdown
-                .progress(&format!("Saving: {label}"), done, total);
+            self.shutdown.progress(
+                &render("shutdown_saving", &[("plugin", &label)]),
+                done,
+                total,
+            );
             if let Err(error) = self.save_plugin_state(id) {
                 errors += 1;
                 eprintln!("Could not save plugin state on exit: {error}");
@@ -97,9 +101,12 @@ impl App {
         }
         self.shutdown.saved = true;
         let message = if errors == 0 {
-            "Closing plugins...".to_owned()
+            t("shutdown_closing").to_owned()
         } else {
-            format!("Closing: {errors} save error(s); see log")
+            render(
+                "shutdown_closing_errors",
+                &[("errors", &errors.to_string())],
+            )
         };
         self.shutdown.progress(&message, total, total);
     }

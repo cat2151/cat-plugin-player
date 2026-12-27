@@ -1,7 +1,11 @@
 use super::*;
 use std::cell::{Cell, RefCell};
 
-fn right_click(ctx: &egui::Context, fake: &mut Fake, pos: egui::Pos2) -> egui::FullOutput {
+pub(super) fn right_click(
+    ctx: &egui::Context,
+    fake: &mut Fake,
+    pos: egui::Pos2,
+) -> egui::FullOutput {
     for pressed in [true, false] {
         frame(
             ctx,

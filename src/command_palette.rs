@@ -15,6 +15,8 @@ mod row;
 pub(crate) use routing::{Screen, allowed, commands, prepare, take_focus};
 pub(crate) use row::shortcut_hint;
 #[cfg(test)]
+mod language_tests;
+#[cfg(test)]
 mod layout_tests;
 mod migemo;
 pub(crate) mod search;
@@ -31,8 +33,8 @@ pub(crate) struct Command {
     id: &'static str,
     screen: Screen,
     target: Option<routing::Target>,
-    label: &'static str,
-    japanese: &'static str,
+    /// `[English, Japanese]`: one is shown, both are searched.
+    names: [&'static str; 2],
     words: &'static str,
     shortcut: &'static str,
     keys: Vec<Key>,
@@ -40,11 +42,32 @@ pub(crate) struct Command {
     enabled: bool,
 }
 
+/// The catalog key of a command's name: `palette_` and the id with `_` for `-`.
+fn name_key(id: &str) -> String {
+    format!("palette_{}", id.replace('-', "_"))
+}
+
 impl Command {
     fn new(
         id: &'static str,
-        label: &'static str,
-        japanese: &'static str,
+        words: &'static str,
+        shortcut: &'static str,
+        keys: &[Key],
+        enabled: bool,
+    ) -> Self {
+        Self::named(
+            id,
+            crate::i18n::every(&name_key(id)),
+            words,
+            shortcut,
+            keys,
+            enabled,
+        )
+    }
+
+    fn named(
+        id: &'static str,
+        names: [&'static str; 2],
         words: &'static str,
         shortcut: &'static str,
         keys: &[Key],
@@ -54,8 +77,7 @@ impl Command {
             id,
             screen: Screen::Main,
             target: None,
-            label,
-            japanese,
+            names,
             words,
             shortcut,
             keys: keys.to_vec(),
@@ -70,13 +92,15 @@ impl Command {
         self
     }
 
+    fn name(&self) -> &'static str {
+        match crate::i18n::language() {
+            crate::i18n::Language::En => self.names[0],
+            crate::i18n::Language::Ja => self.names[1],
+        }
+    }
+
     fn label(&self) -> String {
-        format!(
-            "{}: {} / {}",
-            self.screen.label(),
-            self.label,
-            self.japanese
-        )
+        format!("{}: {}", crate::i18n::t(self.screen.key()), self.name())
     }
 
     fn key_label(&self) -> String {
@@ -88,7 +112,12 @@ impl Command {
     }
 
     fn matches(&self, query: &search::SearchQuery) -> bool {
-        let text = format!("{} {} {}", self.label(), self.words, self.shortcut);
+        let [screen_en, screen_ja] = crate::i18n::every(self.screen.key());
+        let [en, ja] = self.names;
+        let text = format!(
+            "{screen_en}: {en} {screen_ja}: {ja} {} {}",
+            self.words, self.shortcut
+        );
         query.matches(&text)
     }
 }
@@ -100,6 +129,7 @@ struct State {
     search: search::SearchQuery,
     selected: usize,
     focus: Option<egui::Id>,
+    /// The chosen command's id, which does not change with the language.
     pending: Option<&'static str>,
     pending_screen: Screen,
     pending_query: String,
@@ -194,12 +224,12 @@ pub(crate) fn begin(
     if !fresh {
         clear(ctx, true);
     }
-    if let Some(label) = fresh.then(|| state.pending.take()).flatten() {
+    if let Some(pending) = fresh.then(|| state.pending.take()).flatten() {
         state.handled = Some(token);
         // UI state can change while a worker completes: never dispatch a stale action.
         if allowed {
             if let Some(command) = commands.iter().find(|c| {
-                c.label == label
+                c.id == pending
                     && c.screen == state.pending_screen
                     && c.enabled
                     && c.target == state.pending_target
@@ -369,7 +399,7 @@ pub(crate) fn end(ctx: &egui::Context, suspended: Option<Suspended>) {
     if cancel || chosen.is_some() {
         state.open = false;
         release_owner(ctx);
-        state.pending = chosen.map(|c| c.label);
+        state.pending = chosen.map(|c| c.id);
         if let Some(command) = chosen {
             state.pending_screen = command.screen;
             state.pending_query = state.query.clone();

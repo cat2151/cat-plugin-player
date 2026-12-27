@@ -1,5 +1,6 @@
 //! Fixed column positions and separate metadata colors within each selectable row.
 use super::*;
+use crate::{drum_browser::Browser, i18n::t, patch_catalog::Candidate};
 use egui::{Align2, Color32, Response, Sense};
 
 pub(super) const GAP: f32 = 8.0;
@@ -7,6 +8,96 @@ const PLUGIN: Color32 = Color32::from_rgb(120, 195, 245);
 const COUNT: Color32 = Color32::from_rgb(125, 210, 190);
 const SIZE: Color32 = Color32::from_rgb(230, 195, 110);
 const HEAVY: Color32 = Color32::from_rgb(255, 135, 190);
+
+/// Catalog keys of the kit pane's column headings.
+pub(super) const KIT_COLUMNS: [&str; 6] = [
+    "drum_column_plugin",
+    "drum_column_kit",
+    "drum_column_path",
+    "drum_column_notes",
+    "drum_column_samples",
+    "drum_column_status",
+];
+
+const NOTE_COLUMNS: [&str; 5] = [
+    "",
+    "drum_column_number",
+    "drum_column_pitch",
+    "drum_column_name",
+    "drum_column_one_shot",
+];
+
+/// The kit pane's Status column.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum KitState {
+    Unavailable,
+    Loading,
+    Loaded,
+    Heavy,
+    Ready,
+}
+
+impl KitState {
+    pub(super) const ALL: [Self; 5] = [
+        Self::Unavailable,
+        Self::Loading,
+        Self::Loaded,
+        Self::Heavy,
+        Self::Ready,
+    ];
+
+    pub(super) fn text(self) -> &'static str {
+        t(match self {
+            Self::Unavailable => "drum_state_unavailable",
+            Self::Loading => "drum_state_loading",
+            Self::Loaded => "drum_state_loaded",
+            Self::Heavy => "drum_state_heavy",
+            Self::Ready => "drum_state_ready",
+        })
+    }
+
+    fn color(self, weak: Color32) -> Color32 {
+        match self {
+            Self::Unavailable | Self::Heavy => HEAVY,
+            Self::Loading => SIZE,
+            Self::Loaded => Color32::LIGHT_GREEN,
+            Self::Ready => weak,
+        }
+    }
+}
+
+pub(super) fn kit_state(
+    plugins: &[crate::ffi::PluginInfo],
+    requests: &crate::patch_browser_requests::Requests,
+    candidate: &Candidate,
+) -> KitState {
+    let installed = plugins.iter().any(|p| {
+        p.id == candidate.plugin_id
+            && p.format == candidate.format
+            && p.kind == crate::plugin_list::PluginKind::Instrument
+    });
+    let key = identity(candidate);
+    let loading = requests
+        .preparing
+        .as_ref()
+        .or(requests.applying.as_ref())
+        .is_some_and(|t| same(&identity(&t.candidate), &key));
+    let applied = requests
+        .applied
+        .as_ref()
+        .is_some_and(|c| same(&identity(c), &key));
+    if !installed {
+        KitState::Unavailable
+    } else if loading {
+        KitState::Loading
+    } else if applied {
+        KitState::Loaded
+    } else if candidate.measurement.is_heavy_offline_load() {
+        KitState::Heavy
+    } else {
+        KitState::Ready
+    }
+}
 
 pub(super) fn kit_name(display: &str) -> &str {
     let name = display.rsplit(['/', '\\']).next().unwrap_or(display);
@@ -20,7 +111,7 @@ pub(super) fn kit_name(display: &str) -> &str {
     }
 }
 
-pub(super) fn kit_parent(candidate: &crate::patch_catalog::Candidate) -> String {
+pub(super) fn kit_parent(candidate: &Candidate) -> String {
     candidate
         .display
         .rsplit_once(['/', '\\'])
@@ -33,11 +124,11 @@ pub(super) fn kit_parent(candidate: &crate::patch_catalog::Candidate) -> String 
         })
 }
 
-pub(super) fn sample_size(candidate: &crate::patch_catalog::Candidate) -> String {
+pub(super) fn sample_size(candidate: &Candidate) -> String {
     candidate
         .measurement
         .sfz_sample_bytes
-        .map_or("unknown".into(), |bytes| {
+        .map_or(t("drum_size_unknown").into(), |bytes| {
             if bytes >= 1_000_000_000 {
                 format!("{:.1} GB", bytes as f64 / 1e9)
             } else {
@@ -106,186 +197,142 @@ fn row(
     response
 }
 
-pub(super) fn note_widths(ui: &egui::Ui, candidate: &crate::patch_catalog::Candidate) -> [f32; 5] {
+fn header(ui: &mut egui::Ui, widths: &[f32], keys: &[&str]) {
+    let weak = ui.visuals().weak_text_color();
+    let cells: Vec<_> = (keys.iter())
+        .map(|key| (if key.is_empty() { "" } else { t(key) }, weak))
+        .collect();
+    row(ui, widths, &cells, false, true, false);
+}
+
+pub(super) fn note_widths(ui: &egui::Ui, candidate: &Candidate) -> [f32; 5] {
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let mut name = 50.0_f32;
-    let mut one_shot = 68.0_f32;
+    let measure = |text: &str| {
+        ui.painter()
+            .layout_no_wrap(text.into(), font.clone(), ui.visuals().text_color())
+            .size()
+            .x
+            + 8.0
+    };
+    let mut name = 50.0_f32.max(measure(t("drum_column_name")));
+    let mut one_shot = 68.0_f32.max(measure(t("drum_column_one_shot")));
     for note in notes(candidate).unwrap_or_default() {
-        let measure = |text: &str| {
-            ui.painter()
-                .layout_no_wrap(text.into(), font.clone(), ui.visuals().text_color())
-                .size()
-                .x
-                + 8.0
-        };
         name = name.max(measure(crate::drum_browser::note_name(candidate, note)));
         one_shot = one_shot.max(measure(crate::drum_browser::one_shot(candidate, note)));
     }
-    [14.0, 30.0, 40.0, name, one_shot]
+    [
+        14.0,
+        30.0_f32.max(measure(t("drum_column_number"))),
+        40.0_f32.max(measure(t("drum_column_pitch"))),
+        name,
+        one_shot,
+    ]
 }
 
-impl App {
-    pub(super) fn drum_kit_rows(&mut self, ui: &mut egui::Ui) {
-        let mut clicked = None;
-        let widths = self.drum_kit_widths(ui);
-        egui::ScrollArea::both()
-            .id_salt("drum_kits")
-            .auto_shrink([false, false])
-            .max_height(ui.available_height())
-            .show(ui, |ui| {
-                let weak = ui.visuals().weak_text_color();
-                row(
+/// The kit pane; returns the clicked kit's index.
+pub(super) fn kits(
+    ui: &mut egui::Ui,
+    browser: &Browser,
+    state: &dyn Fn(&Candidate) -> KitState,
+) -> Option<usize> {
+    let mut clicked = None;
+    let widths = super::layout::kit_widths(browser, ui);
+    egui::ScrollArea::both()
+        .id_salt("drum_kits")
+        .auto_shrink([false, false])
+        .max_height(ui.available_height())
+        .show(ui, |ui| {
+            let weak = ui.visuals().weak_text_color();
+            header(ui, &widths, &KIT_COLUMNS);
+            for &index in &browser.results {
+                let candidate = &browser.kits[index];
+                let state = state(candidate);
+                let heavy = candidate.measurement.is_heavy_offline_load();
+                let count = notes(candidate).map_or("?".into(), |n| n.len().to_string());
+                let size = sample_size(candidate);
+                let selected = browser.selected == Some(index);
+                let parent = kit_parent(candidate);
+                let response = row(
                     ui,
                     &widths,
                     &[
-                        ("Plugin", weak),
-                        ("Kit / SFZ", weak),
-                        ("Path", weak),
-                        ("Notes", weak),
-                        ("Samples", weak),
-                        ("Status", weak),
+                        (&candidate.plugin_name, PLUGIN),
+                        (kit_name(&candidate.display), ui.visuals().text_color()),
+                        (&parent, weak),
+                        (&count, COUNT),
+                        (&size, if heavy { HEAVY } else { SIZE }),
+                        (state.text(), state.color(weak)),
                     ],
+                    selected,
                     false,
-                    true,
-                    false,
+                    browser.saved.focus == Focus::Kits,
                 );
-                for &index in &self.drum_browser.results {
-                    let candidate = &self.drum_browser.kits[index];
-                    let installed = self.plugins.iter().any(|p| {
-                        p.id == candidate.plugin_id
-                            && p.format == candidate.format
-                            && p.kind == crate::plugin_list::PluginKind::Instrument
-                    });
-                    let requests = &self.patch_browser.requests;
-                    let key = identity(candidate);
-                    let loading = requests
-                        .preparing
-                        .as_ref()
-                        .or(requests.applying.as_ref())
-                        .is_some_and(|t| same(&identity(&t.candidate), &key));
-                    let applied = requests
-                        .applied
-                        .as_ref()
-                        .is_some_and(|c| same(&identity(c), &key));
-                    let heavy = candidate.measurement.is_heavy_offline_load();
-                    let (state, state_color) = if !installed {
-                        ("unavailable", HEAVY)
-                    } else if loading {
-                        ("loading...", SIZE)
-                    } else if applied {
-                        ("loaded", Color32::LIGHT_GREEN)
-                    } else if heavy {
-                        ("Space: load", HEAVY)
-                    } else {
-                        ("ready", weak)
-                    };
-                    let count = notes(candidate).map_or("?".into(), |n| n.len().to_string());
-                    let size = sample_size(candidate);
-                    let selected = self.drum_browser.selected == Some(index);
-                    let parent = kit_parent(candidate);
-                    let response = row(
-                        ui,
-                        &widths,
-                        &[
-                            (&candidate.plugin_name, PLUGIN),
-                            (kit_name(&candidate.display), ui.visuals().text_color()),
-                            (&parent, weak),
-                            (&count, COUNT),
-                            (&size, if heavy { HEAVY } else { SIZE }),
-                            (state, state_color),
-                        ],
-                        selected,
-                        false,
-                        self.drum_browser.saved.focus == Focus::Kits,
-                    );
-                    if selected && self.drum_browser.scroll {
-                        response.scroll_to_me(Some(egui::Align::Center));
-                    }
-                    if response.clicked() {
-                        clicked = Some(index);
-                    }
+                if selected && browser.scroll {
+                    response.scroll_to_me(Some(egui::Align::Center));
                 }
-            });
-        if let Some(index) = clicked {
-            self.drum_browser.saved.focus = Focus::Kits;
-            self.select_drum_kit(index);
-            self.save_drum_cursor();
-        }
-    }
+                if response.clicked() {
+                    clicked = Some(index);
+                }
+            }
+        });
+    clicked
+}
 
-    pub(super) fn drum_note_rows(&mut self, ui: &mut egui::Ui) {
-        let Some(candidate) = self.drum_browser.selected().cloned() else {
-            ui.label("No kit selected");
-            return;
-        };
-        let Some(available) = notes(&candidate) else {
-            ui.label("Note assignments unknown");
-            return;
-        };
-        if available.is_empty() {
-            ui.label("No assigned notes");
-            return;
-        }
-        let selected = self.drum_browser.saved.note(&candidate);
-        let widths = note_widths(ui, &candidate);
-        let mut clicked = None;
-        egui::ScrollArea::both()
-            .id_salt("drum_notes")
-            .auto_shrink([false, false])
-            .max_height(ui.available_height())
-            .show(ui, |ui| {
-                let weak = ui.visuals().weak_text_color();
-                row(
+/// The note pane of the selected kit; `playing` is the note sounding now. Returns the clicked
+/// note.
+pub(super) fn notes_of_kit(
+    ui: &mut egui::Ui,
+    browser: &Browser,
+    playing: Option<u8>,
+) -> Option<u8> {
+    let Some(candidate) = browser.selected() else {
+        ui.label(t("drum_no_kit"));
+        return None;
+    };
+    let Some(available) = notes(candidate) else {
+        ui.label(t("drum_notes_unknown"));
+        return None;
+    };
+    if available.is_empty() {
+        ui.label(t("drum_no_notes"));
+        return None;
+    }
+    let selected = browser.saved.note(candidate);
+    let widths = note_widths(ui, candidate);
+    let mut clicked = None;
+    egui::ScrollArea::both()
+        .id_salt("drum_notes")
+        .auto_shrink([false, false])
+        .max_height(ui.available_height())
+        .show(ui, |ui| {
+            header(ui, &widths, &NOTE_COLUMNS);
+            for note in available {
+                let marker = if playing == Some(note) { "▶" } else { "" };
+                let number = note.to_string();
+                let pitch = super::feedback::pitch(note);
+                let name = crate::drum_browser::note_name(candidate, note);
+                let shot = crate::drum_browser::one_shot(candidate, note);
+                let response = row(
                     ui,
                     &widths,
                     &[
-                        ("", weak),
-                        ("No.", weak),
-                        ("Pitch", weak),
-                        ("Name", weak),
-                        ("One-shot", weak),
+                        (marker, Color32::LIGHT_GREEN),
+                        (&number, COUNT),
+                        (&pitch, PLUGIN),
+                        (name, ui.visuals().text_color()),
+                        (shot, SIZE),
                     ],
+                    selected == Some(note),
                     false,
-                    true,
-                    false,
+                    browser.saved.focus == Focus::Notes,
                 );
-                for note in available {
-                    let marker = if self.current_drum_note() == Some(note) {
-                        "▶"
-                    } else {
-                        ""
-                    };
-                    let number = note.to_string();
-                    let pitch = super::feedback::pitch(note);
-                    let name = crate::drum_browser::note_name(&candidate, note);
-                    let shot = crate::drum_browser::one_shot(&candidate, note);
-                    let response = row(
-                        ui,
-                        &widths,
-                        &[
-                            (marker, Color32::LIGHT_GREEN),
-                            (&number, COUNT),
-                            (&pitch, PLUGIN),
-                            (name, ui.visuals().text_color()),
-                            (shot, SIZE),
-                        ],
-                        selected == Some(note),
-                        false,
-                        self.drum_browser.saved.focus == Focus::Notes,
-                    );
-                    if selected == Some(note) && self.drum_browser.scroll {
-                        response.scroll_to_me(Some(egui::Align::Center));
-                    }
-                    if response.clicked() {
-                        clicked = Some(note);
-                    }
+                if selected == Some(note) && browser.scroll {
+                    response.scroll_to_me(Some(egui::Align::Center));
                 }
-            });
-        if let Some(note) = clicked {
-            self.drum_browser.saved.focus = Focus::Notes;
-            self.drum_browser.saved.set_note(&candidate, note);
-            self.request_drum_audition(Audition::Note(note), false);
-            self.save_drum_cursor();
-        }
-    }
+                if response.clicked() {
+                    clicked = Some(note);
+                }
+            }
+        });
+    clicked
 }

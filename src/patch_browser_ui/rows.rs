@@ -28,9 +28,10 @@ impl Browser {
         if self.snapshot.is_none() {
             return;
         }
-        ui.label(format!("Patches ({} results)", self.results.len()));
+        let count = self.results.len().to_string();
+        ui.label(render("patch_results", &[("count", &count)]));
         if self.results.is_empty() {
-            ui.label("No results. Edit search or choose another Role / Type.");
+            ui.label(t("patch_no_results"));
         }
         let row_height = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
         // Reserve scrollbar space so a column never disappears when scrolling starts.
@@ -398,15 +399,23 @@ fn details(snapshot: &Snapshot, index: usize) -> String {
         .selector_category()
         .filter(|category| !category.trim().is_empty())
     {
-        text.push_str(&format!("\nCategory: {category}"));
+        text.push('\n');
+        text.push_str(&render("patch_detail_category", &[("category", category)]));
     }
     if candidate.entry.merged_count() > 1 {
-        text.push_str(&format!("\n{} merged", candidate.entry.merged_count()));
+        let count = candidate.entry.merged_count().to_string();
+        text.push('\n');
+        text.push_str(&render("patch_detail_merged", &[("count", &count)]));
     }
     for (role, presets) in snapshot.memberships(index) {
-        text.push_str(&format!("\nRole: {role}"));
+        text.push('\n');
+        text.push_str(&render("patch_detail_role", &[("role", role)]));
         if !presets.is_empty() {
-            text.push_str(&format!("\nType: {}", presets.join(", ")));
+            text.push('\n');
+            text.push_str(&render(
+                "patch_detail_type",
+                &[("types", &presets.join(", "))],
+            ));
         }
     }
     text

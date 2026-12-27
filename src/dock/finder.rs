@@ -32,7 +32,7 @@ impl Finder {
             });
             let field = ui.add(
                 egui::TextEdit::singleline(&mut self.query)
-                    .hint_text("Fold")
+                    .hint_text(crate::i18n::t("dock_fold"))
                     .desired_width(300.0),
             );
             field.request_focus();

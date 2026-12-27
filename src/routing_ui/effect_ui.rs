@@ -1,5 +1,6 @@
 //! One-key editor toggle for a single effect, letter picker for an effect chain.
 use crate::App;
+use crate::i18n::t;
 use eframe::egui::{self, Event, Key, Modifiers};
 
 const KEYS: [Key; 26] = [
@@ -119,8 +120,8 @@ fn show(
         }
         if !cancel && selected.is_none() {
             let response = egui::Modal::new(id()).show(ctx, |ui| {
-                ui.heading("Effect UI");
-                ui.label("a–z: show / hide and close   Esc: cancel");
+                ui.heading(t("routing_effect_ui"));
+                ui.label(t("routing_effect_ui_keys"));
                 egui::ScrollArea::vertical()
                     .max_height((ctx.content_rect().height() - 160.0).max(60.0))
                     .show(ui, |ui| {
@@ -128,7 +129,11 @@ fn show(
                             let letter =
                                 (index < KEYS.len()).then(|| char::from(b'a' + index as u8));
                             let key = letter.map_or(String::new(), |key| format!("{key}: "));
-                            let action = if *visible { "Hide UI" } else { "Show UI" };
+                            let action = t(if *visible {
+                                "routing_hide_ui"
+                            } else {
+                                "routing_show_ui"
+                            });
                             if ui.button(format!("{key}{label} — {action}")).clicked() {
                                 selected = Some(*instance);
                             }

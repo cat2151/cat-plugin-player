@@ -1,5 +1,6 @@
 //! Effect browser state: Category / Kind / search filtering and the target slot.
 //! Filtering follows the clap-mml-render-tui effect selector.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     effect_catalog::Candidate,
@@ -406,12 +407,10 @@ impl App {
         let target = self.effect_browser.target;
         // A resident player has no chain of its own; the editor checks the slot.
         if self.resident.is_none() && self.instrument_id().is_none() {
-            self.status = "Browse effect unavailable: load an instrument first".into();
+            self.status = StatusLine::new("status_effect_needs_instrument", &[]);
         } else if self.effect_plugin_taken(&candidate.plugin_id, target) {
-            self.status = format!(
-                "Browse effect unavailable: {} is already connected in another slot",
-                candidate.plugin_name
-            );
+            self.status =
+                StatusLine::new("status_effect_taken", &[("plugin", &candidate.plugin_name)]);
         } else {
             self.start_effect(candidate, target, ctx);
         }

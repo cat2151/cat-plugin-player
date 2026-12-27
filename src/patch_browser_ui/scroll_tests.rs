@@ -27,7 +27,7 @@ fn draw(browser: &mut Browser, ctx: &egui::Context) -> Vec<(String, egui::Pos2)>
             )),
             ..Default::default()
         },
-        |ui| browser.show(ui, None, "test"),
+        |ui| browser.show(ui, None, &"test".into()),
     ));
     output
         .shapes
@@ -60,7 +60,8 @@ fn press(browser: &mut Browser, ctx: &egui::Context, keys: &[Key]) {
         events,
         ..Default::default()
     };
-    let _ = crate::egui_frame::headless(ctx.run_ui(input, |ui| browser.show(ui, None, "test")));
+    let _ =
+        crate::egui_frame::headless(ctx.run_ui(input, |ui| browser.show(ui, None, &"test".into())));
 }
 
 #[test]

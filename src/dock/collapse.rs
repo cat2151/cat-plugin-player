@@ -8,12 +8,10 @@ use super::{
     geometry::{self, Group, Side},
     panes::Panes,
 };
+use crate::i18n::t;
 use eframe::egui;
 use egui_tiles::{TileId, Tiles, Tree};
 use std::collections::HashSet;
-
-const FOLD: &str = "Fold";
-const UNFOLD: &str = "Unfold";
 
 /// The groups of one frame and what was clicked on them.
 #[derive(Default)]
@@ -297,10 +295,12 @@ impl<C: Contents> Panes<'_, C> {
                 egui::TextStyle::Button.resolve(ui.style()),
                 ui.visuals().text_color(),
             );
-            response.clone().on_hover_text(UNFOLD);
+            response.clone().on_hover_text(t("dock_unfold"));
         } else {
             side_title(ui, &painter, rect, button.bottom(), title);
-            response.clone().on_hover_text(format!("{title}\n{UNFOLD}"));
+            response
+                .clone()
+                .on_hover_text(format!("{title}\n{}", t("dock_unfold")));
         }
         if response.clicked() {
             self.collapse.toggle = Some(group);
@@ -322,7 +322,7 @@ impl<C: Contents> Panes<'_, C> {
         let (button, response) =
             ui.allocate_exact_size(egui::Vec2::splat(TAB_BAR), egui::Sense::click());
         chevron(ui, ui.painter(), &response, button, side, false);
-        if response.on_hover_text(FOLD).clicked() {
+        if response.on_hover_text(t("dock_fold")).clicked() {
             self.collapse.toggle = Some(tile);
         }
         if let Some(mut header) = tiles.rect(tile) {

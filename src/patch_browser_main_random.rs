@@ -1,5 +1,6 @@
 //! Main-window `r`: the browser's own Random over its saved filter, with the window closed.
 use super::*;
+use crate::status_line::StatusLine;
 
 /// The closed browser starts native work only for this request.
 #[derive(Default, PartialEq, Debug)]
@@ -35,7 +36,7 @@ impl App {
 
 impl Browser {
     /// Chooses now when the snapshot is ready, so the first overlay frame names the patch.
-    pub(crate) fn begin_main_random(&mut self, ctx: &eframe::egui::Context) -> Option<String> {
+    pub(crate) fn begin_main_random(&mut self, ctx: &eframe::egui::Context) -> Option<StatusLine> {
         self.main_random_overlay = true;
         self.main_random = MainRandom::Catalog;
         // Native preparation can block. Let the keypress frame paint before starting it.
@@ -71,7 +72,7 @@ impl Browser {
         ));
         let center = ctx.content_rect().center();
         let text = painter.layout_no_wrap(
-            "Changing patch...".into(),
+            crate::i18n::t("patch_changing").into(),
             FontId::proportional(24.0),
             Color32::WHITE,
         );
@@ -116,7 +117,7 @@ impl Browser {
     }
 
     /// Returns the status to show when no sound will start.
-    pub(crate) fn poll_main_random(&mut self) -> Option<String> {
+    pub(crate) fn poll_main_random(&mut self) -> Option<StatusLine> {
         if self.main_random == MainRandom::Start && self.requests.desired.is_none() {
             self.main_random = MainRandom::Idle;
         }
@@ -125,13 +126,13 @@ impl Browser {
         }
         if let Some(error) = &self.build_error {
             self.main_random = MainRandom::Idle;
-            return Some(format!("Random patch failed: {error}"));
+            return Some(StatusLine::new("status_random_failed", &[("error", error)]));
         }
         self.snapshot.as_ref()?;
         self.choose_main_random()
     }
 
-    fn choose_main_random(&mut self) -> Option<String> {
+    fn choose_main_random(&mut self) -> Option<StatusLine> {
         self.select_random();
         self.main_random = MainRandom::Idle;
         if self.requests.desired.is_some() {
@@ -139,8 +140,9 @@ impl Browser {
             return None;
         }
         if let Some(error) = &self.error {
-            return Some(format!(
-                "Random patch failed: invalid browser search: {error}"
+            return Some(StatusLine::new(
+                "status_random_bad_search",
+                &[("error", error)],
             ));
         }
         let Some(ticket) = self
@@ -149,19 +151,17 @@ impl Browser {
             .as_ref()
             .filter(|_| !self.results.is_empty())
         else {
-            return Some("Random patch: no patch matches the browser filter".into());
+            return Some(StatusLine::new("status_random_no_match", &[]));
         };
         let candidate = &ticket.candidate;
+        let values = [
+            ("plugin", candidate.plugin_name.as_str()),
+            ("patch", candidate.display.as_str()),
+        ];
         Some(if candidate.measurement.is_heavy_offline_load() {
-            format!(
-                "Random chose {} — {}: open Browse patches (T) and press Space to load it",
-                candidate.plugin_name, candidate.display
-            )
+            StatusLine::new("status_random_heavy", &values)
         } else {
-            format!(
-                "Random chose the current patch again: {} — {}",
-                candidate.plugin_name, candidate.display
-            )
+            StatusLine::new("status_random_same", &values)
         })
     }
 }

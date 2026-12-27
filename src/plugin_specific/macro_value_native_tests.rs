@@ -78,7 +78,8 @@ fn moved(parameter: &Parameter) -> AutomationEvent {
 }
 
 /// The first saved favorite of the CLAP `id_of_plugin` routing a non-CC1 macro:
-/// (its name, plugin, state).
+/// (its name, plugin, state). Taiko patches are skipped: their samples vary from note to
+/// note, which hides what a macro changes.
 pub(super) fn routing_favorite(id_of_plugin: &str) -> (String, PluginKey, Vec<u8>) {
     let config = crate::config::path().unwrap();
     let saved: Library = toml::from_str(
@@ -90,6 +91,7 @@ pub(super) fn routing_favorite(id_of_plugin: &str) -> (String, PluginKey, Vec<u8
         .entries
         .iter()
         .filter(|e| e.plugin.format == "CLAP" && e.plugin.id == id_of_plugin)
+        .filter(|e| !e.name.contains("Taiko"))
         .find_map(|e| {
             let state = saved.state(&config, &e.id).ok()?;
             let macros = instrument.routed("CLAP", &state)?;
@@ -131,6 +133,10 @@ fn check((name, plugin, state): (String, PluginKey, Vec<u8>)) {
     let (host, id) = open(&plugin, 48000);
     host.load_state(id, &state).unwrap();
     render(&host, id, |_| vec![], 50);
+    // The favorite may come from an older version, whose state is not compared.
+    let first = host.save_state(id).unwrap();
+    host.load_state(id, &first).unwrap();
+    render(&host, id, |_| vec![], 50);
     let settled = host.save_state(id).unwrap();
     let positions = |state: &[u8]| -> Vec<_> {
         instrument
@@ -162,7 +168,7 @@ fn check((name, plugin, state): (String, PluginKey, Vec<u8>)) {
         positions(&settled),
         "the macro values must reach the state"
     );
-    assert!(super::same_favorite_state(&plugin, &state, &settled));
+    assert!(super::same_favorite_state(&plugin, &first, &settled));
     assert!(super::same_favorite_state(&plugin, &settled, &played));
 
     // A sound parameter next to the macros still makes a different favorite.

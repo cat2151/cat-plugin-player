@@ -30,7 +30,7 @@ impl Drag {
 pub(super) fn drag_bar(ui: &mut egui::Ui, value: u8) -> Drag {
     let response = value_bar(ui, value, egui::Sense::drag())
         .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-        .on_hover_text("Drag horizontally to send a fixed value");
+        .on_hover_text(crate::i18n::t("sequence_value_drag"));
     let id = response.id;
     if response.drag_started() {
         ui.data_mut(|data| data.insert_temp(id, value));
@@ -73,7 +73,11 @@ pub(super) fn value_bar(ui: &mut egui::Ui, value: u8, sense: egui::Sense) -> egu
         egui::FontId::monospace(12.0),
         ui.visuals().text_color(),
     );
-    response.on_hover_text(format!("Current value: {value} / 127"))
+    let value = value.to_string();
+    response.on_hover_text(crate::i18n::render(
+        "sequence_value_current",
+        &[("value", &value)],
+    ))
 }
 
 #[cfg(test)]

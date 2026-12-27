@@ -164,3 +164,26 @@ fn native_main_letters_cycle_controls_and_toggle_library_and_analysis() {
     assert!(!app.patch_browser.open);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+fn draw_browse_buttons() -> egui::FullOutput {
+    let ctx = egui::Context::default();
+    crate::egui_frame::headless(ctx.run_ui(Default::default(), |ui| {
+        browse_buttons(ui, Some(true), true, true);
+    }))
+}
+
+#[test]
+fn browse_buttons_are_in_japanese() {
+    crate::i18n::testing::japanese(|| {
+        let output = draw_browse_buttons();
+        let painted = crate::i18n::testing::painted_texts(&output);
+        for text in ["ドラムキット (G)", "音色一覧", "エフェクト一覧"] {
+            assert!(painted.iter().any(|p| p == text), "{text}: {painted:?}");
+        }
+        crate::i18n::testing::no_english(&output, &["playback_"]);
+    });
+    let painted = crate::i18n::testing::painted_texts(&draw_browse_buttons());
+    for text in ["Drum kits (G)", "Browse patches", "Browse effects"] {
+        assert!(painted.iter().any(|p| p == text), "{text}: {painted:?}");
+    }
+}

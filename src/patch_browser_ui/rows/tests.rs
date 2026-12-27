@@ -82,3 +82,23 @@ fn hover_names_the_role_and_presets_holding_the_patch() {
     assert!(!details(&snapshot, 1 - zebra).contains("zebra"));
     assert!(!text.contains("ALL"), "{text}");
 }
+
+#[test]
+fn hover_details_are_in_japanese() {
+    let users = cmrt_patch_select::prepare_user_presets(vec![("bass".into(), "zebra".into())]);
+    let mut zebra = candidate("a", "Alpha", "Zebra", Some("Bass"));
+    zebra.entry = zebra.entry.with_merged(3, vec!["alias".into()]);
+    let snapshot = Snapshot::build(vec![zebra], &users).unwrap();
+    let text = crate::i18n::testing::japanese(|| details(&snapshot, 0));
+    for part in [
+        "\nカテゴリ: Bass",
+        "\n3 件を統合",
+        "\n役割: Bass track",
+        "\n種類: ",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    for english in ["Category:", "merged", "Role:", "Type:"] {
+        assert!(!text.contains(english), "{english}: {text}");
+    }
+}

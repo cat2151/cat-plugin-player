@@ -3,6 +3,7 @@
 //! Closing a browser only hides it. The player ends when the editor's pipes close.
 //! A chosen patch or effect is not loaded here: its state goes to the editor,
 //! which plays it with its own plugin instances.
+use crate::status_line::StatusLine;
 use crate::{
     App,
     cli::Browser,
@@ -205,13 +206,13 @@ impl App {
                 self.patch_browser
                     .requests
                     .finish(result.is_ok() && (!offer.live_kit || current));
-                "patch"
+                ["status_patch_offered", "status_patch_failed"]
             }
-            Browser::Effect => "effect",
+            Browser::Effect => ["status_effect_offered", "status_effect_failed"],
         };
         self.status = match result {
-            Ok(()) => format!("Browse {kind}: {}", offer.label),
-            Err(error) => format!("Browse {kind} failed: {error}"),
+            Ok(()) => StatusLine::new(kind[0], &[("label", &offer.label)]),
+            Err(error) => StatusLine::new(kind[1], &[("error", &error)]),
         };
     }
 
@@ -283,7 +284,7 @@ impl App {
             resident_ipc::ToEditor::BrowserClosed { target }
         };
         if let Err(error) = resident.sender.send(&event) {
-            self.status = error.to_string();
+            self.status = error.to_string().into();
         }
     }
 

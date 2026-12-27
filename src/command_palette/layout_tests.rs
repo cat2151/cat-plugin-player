@@ -8,10 +8,9 @@ fn draw(ctx: &egui::Context, size: egui::Vec2) -> egui::FullOutput {
         },
         |ui| {
             let mut commands = vec![
-                Command::new(
+                Command::named(
                     "random-patch",
-                    "Random patch",
-                    "ランダムに音色を選択",
+                    ["Random patch", "ランダムに音色を選択"],
                     "音色",
                     "R",
                     &[Key::R],
@@ -19,10 +18,9 @@ fn draw(ctx: &egui::Context, size: egui::Vec2) -> egui::FullOutput {
                 );
                 23
             ];
-            commands.push(Command::new(
+            commands.push(Command::named(
                 "next-velocity",
-                "Next velocity",
-                "次のベロシティへ",
+                ["Next velocity", "次のベロシティへ"],
                 "",
                 "V",
                 &[Key::V],
@@ -61,9 +59,8 @@ fn all_24_rows_fit_and_height_recovers_after_filtering_and_reopening() {
         .iter()
         .filter_map(|shape| match &shape.shape {
             egui::Shape::Text(text)
-                if text.galley.job.text.contains(" / ")
-                    && (text.galley.job.text.starts_with("Main: Random patch")
-                        || text.galley.job.text.starts_with("Main: Next velocity")) =>
+                if text.galley.job.text == "Main: Random patch"
+                    || text.galley.job.text == "Main: Next velocity" =>
             {
                 Some((shape, text))
             }
@@ -116,12 +113,15 @@ fn list_fills_small_screen_and_recovers_when_screen_grows() {
 
 #[test]
 fn japanese_function_name_is_painted_and_searchable() {
-    let ctx = egui::Context::default();
-    let size = egui::vec2(1200.0, 1000.0);
-    settle(&ctx, size, "次のベロシティ");
-    let output = draw(&ctx, size);
-    assert!(output.shapes.iter().any(|shape| {
-        matches!(&shape.shape, egui::Shape::Text(text)
-            if text.galley.job.text == "Main: Next velocity / 次のベロシティへ")
-    }));
+    let painted = |ctx: &egui::Context| {
+        let size = egui::vec2(1200.0, 1000.0);
+        settle(ctx, size, "次のベロシティ");
+        crate::i18n::testing::painted_texts(&draw(ctx, size))
+    };
+    let english = painted(&egui::Context::default());
+    assert!(english.iter().any(|t| t == "Main: Next velocity"));
+    assert!(!english.iter().any(|t| t.contains("次のベロシティへ")));
+    let japanese = crate::i18n::testing::japanese(|| painted(&egui::Context::default()));
+    assert!(japanese.iter().any(|t| t == "メイン: 次のベロシティへ"));
+    assert!(!japanese.iter().any(|t| t.contains("Next velocity")));
 }
