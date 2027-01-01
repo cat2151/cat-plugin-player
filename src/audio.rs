@@ -1,13 +1,17 @@
 //! Audio output for one instrument and its serial effects: a cpal stream whose callback pulls
 //! audio from the shim and the sequencer that plays the selected phrase.
 
+mod output;
+
+use crate::auto_gain::{AutoGain, Limiter};
 use crate::macro_parameters::{self, Bindings};
 use crate::seq::{EventBuf, Sequencer};
 use crate::sequence_modulation::{MACROS, MacroLanes, MacroTarget, SequenceModulation};
 use crate::sequence_velocity::SequenceVelocity;
 use crate::startup::{self, Stage};
 use crate::{ffi, sequence_pattern::SequencePattern};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, StreamTrait};
+pub use output::Output;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU16, AtomicU64, Ordering};
 
@@ -16,37 +20,6 @@ use crate::seq::note_off;
 /// The largest block handed to the plugin at once. The device may ask for
 /// more frames per callback; those are rendered in several blocks.
 pub const MAX_BLOCK_FRAMES: u32 = 1024;
-
-/// The default output device and the format it runs at.
-pub struct Output {
-    device: cpal::Device,
-    config: cpal::StreamConfig,
-}
-
-impl Output {
-    pub fn open_default() -> Result<Self, String> {
-        let device = cpal::default_host()
-            .default_output_device()
-            .ok_or("no audio output device")?;
-        let supported = device
-            .default_output_config()
-            .map_err(|e| format!("cannot query the audio device: {e}"))?;
-        if supported.sample_format() != cpal::SampleFormat::F32 {
-            return Err(format!(
-                "audio device format {:?} is not supported yet (need f32)",
-                supported.sample_format()
-            ));
-        }
-        Ok(Self {
-            device,
-            config: supported.config(),
-        })
-    }
-
-    pub fn sample_rate(&self) -> u32 {
-        self.config.sample_rate.0
-    }
-}
 
 /// A running audio stream for one instance.
 ///
@@ -104,8 +77,13 @@ impl Voice {
             Arc<AtomicBool>,
         )>,
         preview_chain: Option<crate::chain::Chain>,
+        drum_kit: bool,
     ) -> Result<Self, String> {
         let has_macro_parameters = macro_parameters.iter().any(Option::is_some);
+        // A selected phrase keeps its own dynamics, as the drums of a kit do.
+        let balanced = drum_kit || selection.is_some();
+        let mut gain = AutoGain::new(output.sample_rate());
+        let mut limiter = Limiter::new(output.sample_rate());
         let mut fade = crate::audio_fade::Fade::new(output.sample_rate(), fade_in);
         let fade_out = Arc::new(AtomicBool::new(false));
         let fade_out_flag = Arc::clone(&fade_out);
@@ -246,6 +224,8 @@ impl Voice {
                         if !rendered && let Some(failed) = &selection_failure {
                             failed.store(true, Ordering::Release);
                         }
+                        gain.process(chunk, channels, events.iter().copied(), balanced);
+                        limiter.process(chunk, channels);
                         fade.apply(chunk, channels, fading_out);
                         note_tracker.record(events, &note_meter);
                         let (velocity, modulation, macro_value) = sequencer.current_values();

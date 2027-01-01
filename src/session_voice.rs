@@ -128,6 +128,7 @@ impl App {
                 .and_then(|s| s.preview_chain.as_ref())
                 .map(|settings| crate::chain::Chain::open(self.sample_rate(), settings))
                 .transpose()?,
+            self.drum_kit_active(),
         )
         .map(Some)
     }

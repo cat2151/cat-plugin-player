@@ -239,6 +239,7 @@ fn live(id_of_plugin: &str) {
         false,
         None,
         None,
+        false,
     )
     .unwrap();
     let wait = |seconds: f64| {

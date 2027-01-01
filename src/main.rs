@@ -5,6 +5,8 @@
 mod app_events;
 mod audio;
 mod audio_fade;
+#[path = "../shared/auto_gain.rs"]
+mod auto_gain;
 mod boot;
 mod browser_load;
 mod cli;
